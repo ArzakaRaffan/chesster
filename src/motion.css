@@ -448,7 +448,7 @@ h1.paper-head { font-size: clamp(2rem, 5.2vw, 3.6rem); line-height: 1.02; margin
   .hero .mute-m .iconbtn { width: 32px; height: 32px; }
   .hero .mute-m .iconbtn .ic { width: 17px; height: 17px; }
   .hero h1 { padding-right: 118px; }
-  .panel .coach { overflow-y: auto; overscroll-behavior: contain; min-height: 50px; } /* long notes scroll instead of spilling over the controls */
+  .panel .coach { overflow-y: auto; overscroll-behavior: contain; min-height: 50px; scrollbar-gutter: stable; } /* long notes scroll instead of spilling over the controls; the fixed gutter stops a pressed button (3px nudge) from popping a scrollbar, reflowing the row and dodging the click */
   .game:has(.ctrl) { --pm: 256px; } /* replay viewer: controls + slider + moves need room under the board */
   .acct-grid { grid-template-columns: minmax(0, 1fr); }
   .perks { grid-template-columns: minmax(0, 1fr); gap: 8px; }
@@ -465,6 +465,7 @@ h1.paper-head { font-size: clamp(2rem, 5.2vw, 3.6rem); line-height: 1.02; margin
   .themes .tile h3 { flex-direction: row; justify-content: flex-start; }
   .themes .tile .txt { align-items: flex-start; text-align: left; }
   .themes .progress { width: 100%; }
+  .game { --pm: 256px; } /* the board is height-bound here: leave the coach room for a note + its buttons */
 }
 .resume .av { flex: none; }
 @media (hover: none) { .tile:hover, .bot:hover:not(.sel), .btn:hover:not(:disabled), .tc-board button:hover:not(:disabled) { transform: none; } .tile:hover { box-shadow: none; } }
