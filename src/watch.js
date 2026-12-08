@@ -9,6 +9,7 @@ import { L } from './i18n.js';
 import { icon } from './icons.js';
 import { avatar } from './avatars.js';
 import { stamp, sfx } from './fx.js';
+import { miniBoard, fenAfter } from './mini.js';
 
 const nm = (p) => (typeof p === 'string' ? p : L(p));
 const AV = [['Fischer', 'fischer'], ['Kasparov', 'kasparov'], ['Carlsen', 'carlsen'], ['Polgar', 'polgar']];
@@ -30,9 +31,9 @@ function list(app) {
   app.innerHTML = `<section class="page">
     <div class="page-head"><h1 class="grow">${L('Arsip Partai Legendaris', 'Legendary Games')}</h1>
       <span class="muted small">${L('Tonton ulang, coba langkahmu sendiri, lalu lanjutkan lawan bot.', 'Replay, try your own moves, then play on vs a bot.')}</span></div>
-    <div class="grid fill scroll stagger">${ARCHIVE.map((a, i) => `<a class="tile" href="#/archive/${a.id}" style="--i:${i}">
-      <span class="year">${a.year}</span>
-      <div class="txt"><h3>${nm(a.name)}</h3><p>${nm(a.white)} – ${nm(a.black)}</p><small>${nm(a.event)} · ${a.result}</small></div></a>`).join('')}</div>
+    <div class="grid fill scroll stagger archive-grid">${ARCHIVE.map((a, i) => `<a class="tile" href="#/archive/${a.id}" style="--i:${i}">
+      <span class="thumb">${miniBoard(fenAfter(a.pgn), { orientation: a.result === '0-1' ? 'black' : 'white' })}</span>
+      <div class="txt"><span class="year">${a.year}</span><h3>${nm(a.name)}</h3><p>${nm(a.white)} – ${nm(a.black)}</p><small>${nm(a.event)} · ${a.result}</small></div></a>`).join('')}</div>
   </section>`;
   return null;
 }

@@ -9,7 +9,9 @@ import { youAvatar } from './avatars.js';
 import { stamp, confetti, sfx } from './fx.js';
 import { makeClock, TIME_CONTROLS, tcOf, tcLabel } from './clock.js';
 import { VALUE } from './coach.js';
-import { session, initAccount } from './account.js';
+import { session, initAccount, leaders, standingsHtml } from './account.js';
+import { samplePuzzle } from './puzzles.js';
+import { miniBoard } from './mini.js';
 
 const ONLINE_TCS = TIME_CONTROLS.filter((t) => t.id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -59,7 +61,11 @@ export function onlineScreen(app, code) {
     }
     if (m.t === 'game') { clearInterval(seekTimer); view?.destroy(); view = mountGame(app, m, conn, toLobby); status = 'idle'; return; }
     if (view && ['move', 'end', 'draw', 'declined', 'rematch', 'opp'].includes(m.t)) return view.on(m);
-    if (m.t === 'seeking') { status = 'seeking'; const t0 = Date.now(); clearInterval(seekTimer); seekTimer = setInterval(() => { const el = app.querySelector('.wait-t'); if (el) el.textContent = fmtWait(Math.floor((Date.now() - t0) / 1000)); }, 1000); return drawLobby(); }
+    if (m.t === 'seeking') { status = 'seeking'; const t0 = Date.now(); clearInterval(seekTimer); seekTimer = setInterval(() => {
+      const s = Math.floor((Date.now() - t0) / 1000), el = app.querySelector('.wait-t'), w = app.querySelector('.win-r');
+      if (el) el.textContent = fmtWait(s);
+      if (w) w.textContent = Math.min(1000, 100 + 25 * s); // same widening window the server matches with
+    }, 1000); return drawLobby(); }
     if (m.t === 'invite') { status = 'inviting'; invite = m.code; return drawLobby(); }
     if (m.t === 'idle') { status = 'idle'; clearInterval(seekTimer); return drawLobby(); }
     if (m.t === 'error') {
@@ -70,37 +76,68 @@ export function onlineScreen(app, code) {
 
   function toLobby() { view?.destroy(); view = null; status = 'idle'; invite = null; code = null; if (location.hash !== '#/online') history.replaceState(null, '', '#/online'); drawLobby(); }
 
+  let drawn = false, board = null;
+  const warm = samplePuzzle('mix');
+  const players = (n) => L(`${n} pemain online`, `${n} player${n === 1 ? '' : 's'} online`);
+  leaders().then((p) => { board = p; if (!view) drawLobby(); }).catch(() => {});
+  const MINS = { 'Bullet': L('kilat', 'lightning'), 'Blitz': L('cepat', 'fast'), 'Rapid': L('santai', 'steady') };
+
   function drawLobby(note = '') {
     if (view) return;
     const link = invite && `${location.origin}${location.pathname}#/online/${invite}`;
     const who = !me ? `<p class="muted"><span class="dots">${L('Nyambung ke server', 'Connecting')}</span></p>`
       : !me.guest ? `<p class="who">${icon('user')} <b>${esc(me.name)}</b> <span class="chip">${me.rating}</span> <span class="muted small">${L('game ranked', 'rated games')}</span></p>`
-        : `<label class="field"><span>${L('Nama (tamu)', 'Name (guest)')}</span><input data-name maxlength="14" value="${esc(store.name || '')}" placeholder="${L('Tamu', 'Guest')}"></label>
-           <p class="muted small">${L('Tamu main unrated.', 'Guests play unrated.')} <a href="#/account">${L('Masuk', 'Sign in')}</a> ${L('buat dapat rating.', 'to get a rating.')}</p>`;
+        : `<div class="who guest"><label class="field"><span>${L('Nama (tamu)', 'Name (guest)')}</span><input data-name maxlength="14" value="${esc(store.name || '')}" placeholder="${L('Tamu', 'Guest')}"></label>
+           <p class="muted small">${L('Tamu main unrated.', 'Guests play unrated.')} <a class="link" href="#/account">${L('Masuk', 'Sign in')}</a> ${L('buat dapat rating.', 'to get a rating.')}</p></div>`;
     const busy = status !== 'idle';
-    app.innerHTML = `<section class="page online">
-      <div class="page-head"><a href="#/play" class="back">${icon('left')}</a><div class="grow"><p class="kicker">${online ? L(`${online} pemain online`, `${online} players online`) : L('Lawan manusia', 'Real opponents')}</p><h1>${L('Main online', 'Play online')}</h1></div></div>
-      <div class="invite-box">
-        ${who}
-        ${status === 'joining' ? `<p class="lede">${L('Nyambung ke undangan temanmu…', "Joining your friend's game…")}</p>` : `
-        <p class="muted small">${L('Waktu', 'Time')}</p>
-        <div class="seg tc" data-k="tc">${ONLINE_TCS.map((t) => `<button data-v="${t.id}" class="${t.id === tc ? 'on' : ''}" ${busy ? 'disabled' : ''}><small>${t.kind}</small>${t.id}</button>`).join('')}</div>
-        <div class="row"><button class="btn primary big" data-a="seek" ${busy || !me ? 'disabled' : ''}>${icon('swords')} ${L('Cari lawan', 'Find opponent')}</button><button class="btn big" data-a="invite" ${busy || !me ? 'disabled' : ''}>${icon('user')} ${L('Undang teman', 'Invite a friend')}</button></div>`}
-        <div class="invite">
-          ${status === 'seeking' ? `<p class="waiting"><span class="dots">${L('Nyari lawan', 'Looking for an opponent')}</span> · ${tcLabel(tcOf(tc))} · <span class="wait-t">0:00</span></p><button class="btn" data-a="cancel">${L('Batal', 'Cancel')}</button>` : ''}
-          ${status === 'inviting' ? `<p>${L('Kirim link ini ke temanmu. Biarkan halaman ini terbuka.', 'Send this link to your friend. Keep this page open.')}</p>
-            <div class="link-row"><input readonly value="${link}"><button class="btn" data-a="copy">${L('Salin', 'Copy')}</button>${navigator.share ? `<button class="btn" data-a="share">${L('Kirim', 'Share')}</button>` : ''}</div>
-            <p class="waiting"><span class="dots">${L('Nunggu temanmu', 'Waiting for your friend')}</span> · ${tcLabel(tcOf(tc))}</p><button class="btn" data-a="cancel">${L('Batal', 'Cancel')}</button>` : ''}
+    const t = tcOf(tc);
+    // the wire: a ticker like the bottom of a news channel, built only from real data
+    const wire = [`<b class="live">${L('LANGSUNG', 'LIVE')}</b>`, online ? players(online) : L('Server nyala', 'Server up'),
+      ...(board || []).slice(0, 5).map((p, i) => `#${i + 1} ${esc(p.name)} <b>${p.rating}</b>`),
+      L('Bullet 1+0: satu menit per pemain', 'Bullet 1+0: one minute each'), L('Tamu main unrated, akun dapat rating', 'Guests play unrated, accounts get a rating'), L('Undang teman lewat link, tanpa login', 'Invite a friend by link, no login')];
+    const ticker = wire.map((w) => `<span>${w}</span>`).join('');
+    const state = status === 'joining' ? `<div class="seek"><p class="kicker">${L('Undangan', 'Invite')}</p><p class="lede">${L('Nyambung ke undangan temanmu…', "Joining your friend's game…")}</p></div>`
+      : status === 'seeking' ? `<div class="seek">
+          <div class="hop-row cg-wrap" aria-hidden="true">${'<i></i>'.repeat(8)}<piece class="white knight"></piece></div>
+          <p class="kicker">${L('Mencari lawan', 'Finding an opponent')} · ${tcLabel(t)}</p>
+          <b class="wait-t">0:00</b>
+          ${!me?.guest ? `<p class="muted small">${L('Rentang rating', 'Rating window')} ${me.rating} ± <span class="win-r">100</span></p>` : `<p class="muted small">${L('Tamu dipasangkan sama tamu lain', 'Guests are paired with other players')}</p>`}
+          <button class="btn" data-a="cancel">${L('Batal', 'Cancel')}</button></div>`
+      : status === 'inviting' ? `<div class="seek invite">
+          <p class="kicker">${L('Undangan terbuka', 'Invite open')} · ${tcLabel(t)}</p>
+          <p>${L('Kirim link ini ke temanmu. Biarkan halaman ini terbuka.', 'Send this link to your friend. Keep this page open.')}</p>
+          <div class="link-row"><input readonly value="${link}"><button class="btn primary" data-a="copy">${L('Salin', 'Copy')}</button>${navigator.share ? `<button class="btn" data-a="share">${L('Kirim', 'Share')}</button>` : ''}</div>
+          <p class="waiting"><span class="dots">${L('Nunggu temanmu', 'Waiting for your friend')}</span></p><button class="btn" data-a="cancel">${L('Batal', 'Cancel')}</button></div>`
+      : `<div class="row cta"><button class="btn primary big" data-a="seek" ${!me ? 'disabled' : ''}>${icon('swords')} ${L('Cari lawan', 'Find opponent')}</button><button class="btn big" data-a="invite" ${!me ? 'disabled' : ''}>${icon('user')} ${L('Undang teman', 'Invite a friend')}</button></div>
+        ${warm ? `<a class="warmup" href="#/puzzles/mix"><span class="thumb">${miniBoard(warm.fen, { orientation: warm.side, mark: warm.mark })}</span>
+          <span><span class="kicker">${L('Pemanasan', 'Warm-up')}</span><b>${L('Satu puzzle dulu sebelum ranked?', 'One puzzle before a rated game?')}</b>
+          <span class="muted small">${L(`Cek dulu: skak, makan, ancaman. Giliran ${warm.side === 'white' ? 'putih' : 'hitam'}.`, `Check first: checks, captures, threats. ${warm.side === 'white' ? 'White' : 'Black'} to move.`)}</span></span>${icon('right')}</a>` : ''}`;
+    app.innerHTML = `<section class="page online ${drawn ? 'again' : ''}">
+      <div class="page-head"><a href="#/play" class="back">${icon('left')}</a><div class="grow"><p class="kicker"><i class="pulse"></i>${online ? players(online) : L('Lawan manusia', 'Real opponents')}</p><h1>${L('Main online', 'Play online')}</h1></div></div>
+      <div class="wire" aria-hidden="true"><div class="wire-track">${ticker}${ticker}</div></div>
+      <div class="lobby">
+        <div class="invite-box">
+          ${who}
+          <div class="tc-board ${busy ? 'busy' : ''}">${ONLINE_TCS.map((x, i) => `<button data-v="${x.id}" class="${x.id === tc ? 'on' : ''}" style="--i:${i}" ${busy ? 'disabled' : ''}><small>${x.kind}</small><b>${x.id}</b><span>${MINS[x.kind] || ''}</span></button>`).join('')}</div>
+          ${state}
           ${error || note ? `<p class="bad-note">${error || note}</p>` : ''}
         </div>
+        <aside class="lobby-side">
+          <div class="standings"><h3>${icon('trophy')} ${L('Klasemen', 'Standings')}</h3>${board ? standingsHtml(board, 8) : `<p class="muted small dots">${L('Memuat', 'Loading')}</p>`}</div>
+          <div class="how"><h3>${L('Cara main', 'How it works')}</h3><ol>
+            <li>${L('Pilih waktu. Jam baru jalan setelah langkah pertama dua-duanya.', "Pick a time control. Clocks start after both players' first move.")}</li>
+            <li>${L('Server yang jadi wasit: langkah dan jam dicek di sana.', 'The server referees: it checks every move and runs the clocks.')}</li>
+            <li>${L('Menang naik rating, kalah turun. Tamu nggak kena rating.', 'Win and your rating goes up, lose and it drops. Guests stay unrated.')}</li></ol></div>
+        </aside>
       </div></section>`;
+    drawn = true;
     error = '';
     const name = app.querySelector('[data-name]');
     if (name) name.onchange = () => { store.name = name.value.trim().slice(0, 14); save(); conn.send({ t: 'name', name: guestName() }); };
     app.querySelector('.invite-box').onclick = (e) => {
       const b = e.target.closest('button');
       if (!b || b.disabled) return;
-      if (b.closest('.seg')) { tc = b.dataset.v; store.lastTc = tc; save(); app.querySelectorAll('.seg.tc button').forEach((x) => x.classList.toggle('on', x === b)); return; }
+      if (b.closest('.tc-board')) { tc = b.dataset.v; store.lastTc = tc; save(); sfx('pop'); app.querySelectorAll('.tc-board button').forEach((x) => x.classList.toggle('on', x === b)); return; }
       const a = b.dataset.a;
       if (a === 'seek') conn.send({ t: 'seek', tc });
       if (a === 'invite') conn.send({ t: 'invite', tc, color: 'random' });

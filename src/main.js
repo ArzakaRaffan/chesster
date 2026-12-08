@@ -5,6 +5,7 @@ import '@fontsource/ibm-plex-mono/600.css';
 import '@lichess-org/chessground/assets/chessground.base.css';
 import '@lichess-org/chessground/assets/chessground.cburnett.css';
 import './style.css';
+import './motion.css';
 import { store, save, resetAll } from './store.js';
 import { L, setLang } from './i18n.js';
 import { icon } from './icons.js';
@@ -24,11 +25,15 @@ import { pathScreen, currentUnit, dueUnits, dueRedo } from './path.js';
 import { UNITS } from './data/curriculum.js';
 import { ARCHIVE } from './data/archive.js';
 import { LESSONS } from './data/content.js';
+import { initMotion as initPrint, transition } from './motion.js';
+import { miniBoard, fenAfter } from './mini.js';
+import { samplePuzzle } from './puzzles.js';
 
 initMotion();
 setLang(store.lang);
 const app = document.getElementById('app');
 const rail = document.getElementById('rail');
+initPrint(app);
 
 const NAV = [
   ['', 'home', () => L('Beranda', 'Home')],
@@ -46,7 +51,7 @@ const toolBtns = () => `<a class="iconbtn acct ${session.user ? 'in' : ''}" href
 
 function renderRail() {
   rail.innerHTML = `<a href="#/" class="logo">${mascot('happy')}<b>Chesster</b></a>
-    <nav>${NAV.map(([r, ic, label]) => `<a href="#/${r}" data-r="${r}">${icon(ic)}<span>${label()}</span></a>`).join('')}</nav>
+    <nav>${NAV.map(([r, ic, label]) => `<a href="#/${r}" data-r="${r}"><i class="mk"></i>${icon(ic)}<span>${label()}</span></a>`).join('')}</nav>
     <div class="tools-r">${toolBtns()}</div>`;
   markNav();
 }
@@ -98,8 +103,16 @@ function home(el) {
   const unit = currentUnit(), due = dueUnits().length + Math.min(2, dueRedo().length);
   const tile = (i, href, ic, c, title, desc, foot, extra = '', cls = '') => `<a class="tile ${cls}" href="${href}" style="--i:${i};--c:${c}">
     <span class="tile-ic">${icon(ic)}</span><h3>${title}</h3><p>${desc}</p>${extra}<small>${foot}</small></a>`;
+  const art = (html) => `<div class="tile-art">${html}</div>`;
+  const pz = samplePuzzle('mateIn1');
+  const real = LESSONS.filter((l) => l.diagram && !l.diagram.fen.startsWith('rnbqkbnr/pppppppp/8/8/8/8/'));
+  const lesson = real.find((l) => !store.lessons[l.id]) || real[0];
+  const today = new Date();
+  const issue = Math.floor((today - new Date(2026, 0, 1)) / 864e5) + 1;
+  const dateline = `${new Intl.DateTimeFormat(store.lang === 'en' ? 'en-GB' : 'id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(today)} · ${L('Edisi', 'No.')} ${issue} · ${L('Gratis', 'Free')}`;
   el.innerHTML = `<section class="home">
     <div class="home-left">
+      <p class="dateline">${dateline}</p>
       <div class="hero">${floaters()}
         <div class="mute-m">${toolBtns()}</div>
         ${mascot('happy', { crown: s >= 1000 })}
@@ -127,10 +140,14 @@ function home(el) {
     <div class="modes stagger">
       ${tile(0, '#/climb', 'climb', 'var(--green)', 'Climb', L('Bawa Pino dari baris 2 ke baris 8. Puzzle, duel bot, dan promosi jadi ratu.', 'Take Pino from rank 2 to rank 8. Puzzles, bot duels, then promotion.'),
         store.climb ? L(`Run aktif · baris ${store.climb.rank}`, `Run in progress · rank ${store.climb.rank}`) : L(`Rekor: baris ${store.bestFloor || 2}`, `Best: rank ${store.bestFloor || 2}`), `<div class="climb-art">${climbArt()}</div>`, 'feature')}
-      ${tile(1, '#/play', 'swords', 'var(--red)', L('Main vs Bot', 'Play a Bot'), L(`${BOTS.length} bot latihan dan ${LEGENDS.length} legenda, dari Dewa Kipas sampai Magnus.`, `${BOTS.length} training bots and ${LEGENDS.length} legends, from Dewa Kipas to Magnus.`), L(`Bot terkuat dikalahkan: ${store.bestBot || '-'}`, `Strongest bot beaten: ${store.bestBot || '-'}`))}
-      ${tile(2, '#/puzzles', 'puzzle', 'var(--blue)', 'Puzzle', L('Lebih dari 1.000 puzzle dari game asli.', '1,000+ puzzles from real games.'), L(`Rating puzzle: ${store.puzzleRating}`, `Puzzle rating: ${store.puzzleRating}`))}
-      ${tile(3, '#/learn', 'book', 'var(--purple)', L('Belajar', 'Learn'), L('Pelajaran, opening, latihan mat, Kelas Master.', 'Lessons, openings, mate drills, master games.'), L(`${Object.keys(store.lessons).length}/${LESSONS.length} pelajaran`, `${Object.keys(store.lessons).length}/${LESSONS.length} lessons`))}
-      ${tile(4, '#/archive', 'history', 'var(--yellow)', L('Arsip Partai', 'Game Archive'), L('Tonton ulang partai legendaris, lalu lanjutkan sendiri.', 'Replay legendary games, then play on yourself.'), L(`${ARCHIVE.length} partai`, `${ARCHIVE.length} games`))}
+      ${tile(1, '#/play', 'swords', 'var(--red)', L('Main vs Bot', 'Play a Bot'), L(`${BOTS.length} bot latihan dan ${LEGENDS.length} legenda, dari Dewa Kipas sampai Magnus.`, `${BOTS.length} training bots and ${LEGENDS.length} legends, from Dewa Kipas to Magnus.`), L(`Bot terkuat dikalahkan: ${store.bestBot || '-'}`, `Strongest bot beaten: ${store.bestBot || '-'}`),
+        art(`<div class="lineup">${BOTS.slice(0, 6).map((b, k) => `<span style="--k:${k}">${avatar(b.av)}</span>`).join('')}</div>`))}
+      ${tile(2, '#/puzzles', 'puzzle', 'var(--blue)', 'Puzzle', L('3.000 puzzle dari game asli. Bisa nemu mat di diagram ini?', '3,000 puzzles from real games. Can you find the mate here?'), L(`Rating puzzle: ${store.puzzleRating}`, `Puzzle rating: ${store.puzzleRating}`),
+        pz ? art(miniBoard(pz.fen, { orientation: pz.side })) : '')}
+      ${tile(3, '#/learn', 'book', 'var(--purple)', L('Belajar', 'Learn'), L('Pelajaran, opening, latihan mat, Kelas Master.', 'Lessons, openings, mate drills, master games.'), L(`${Object.keys(store.lessons).length}/${LESSONS.length} pelajaran`, `${Object.keys(store.lessons).length}/${LESSONS.length} lessons`),
+        art(miniBoard(lesson.diagram.fen)))}
+      ${tile(4, '#/archive', 'history', 'var(--yellow)', L('Arsip Partai', 'Game Archive'), L('Tonton ulang partai legendaris, lalu lanjutkan sendiri.', 'Replay legendary games, then play on yourself.'), L(`${ARCHIVE.length} partai`, `${ARCHIVE.length} games`),
+        art(miniBoard(fenAfter(ARCHIVE[0].pgn))))}
     </div>
   </section>`;
   el.querySelector('[data-reset]').onclick = async () => {
@@ -144,12 +161,14 @@ const routes = { '': home, path: pathScreen, play: playScreen, online: onlineScr
 
 let cleanup = null;
 export function route() {
-  cleanup?.();
-  cleanup = null;
-  const [name = '', ...args] = location.hash.replace(/^#\/?/, '').split('/');
-  markNav();
-  app.innerHTML = '';
-  cleanup = (routes[name] || home)(app, ...args) || null;
+  transition(() => {
+    cleanup?.();
+    cleanup = null;
+    const [name = '', ...args] = location.hash.replace(/^#\/?/, '').split('/');
+    markNav();
+    app.innerHTML = '';
+    cleanup = (routes[name] || home)(app, ...args) || null;
+  });
 }
 window.addEventListener('hashchange', route);
 renderRail();

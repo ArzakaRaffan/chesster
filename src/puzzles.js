@@ -9,6 +9,7 @@ import { icon } from './icons.js';
 import { stamp, confetti, sfx, countUp } from './fx.js';
 import { motif, explain, uciToMove } from './coach.js';
 import { analyse } from './engine.js';
+import { miniBoard } from './mini.js';
 
 export const THEMES = {
   mix: { icon: 'dice', c: 'var(--yellow)', name: { id: 'Campur', en: 'Mixed' }, desc: { id: 'Semua tema diacak. Paling mirip game beneran.', en: 'Every theme, shuffled. Closest to a real game.' } },
@@ -33,6 +34,16 @@ export const THEMES = {
 };
 
 export const poolFor = (theme) => (theme === 'mix' ? PUZZLES : PUZZLES.filter((p) => p.themes.includes(theme)));
+
+/** The position the solver actually sees (after the opponent's setup move), for diagrams. */
+export function samplePuzzle(theme) {
+  const p = poolFor(theme).reduce((a, x) => (!a || Math.abs(x.rating - store.puzzleRating) < Math.abs(a.rating - store.puzzleRating) ? x : a), null);
+  if (!p) return null;
+  const c = new Chess(p.fen);
+  const m = p.moves[0];
+  try { c.move({ from: m.slice(0, 2), to: m.slice(2, 4), promotion: m[4] }); } catch { return null; }
+  return { fen: c.fen(), side: c.turn() === 'w' ? 'white' : 'black', mark: [m.slice(0, 2), m.slice(2, 4)] };
+}
 
 /** Unsolved puzzles nearest the target rating, picked at random from the closest few. */
 export function pickPuzzle(theme, rating, exclude = []) {
@@ -234,8 +245,9 @@ export function puzzleScreen(app, theme) {
           <div class="txt"><h3>Puzzle Rush</h3><p>${L('3 menit, 3 nyawa. Soal makin susah. Berapa yang bisa kamu selesaikan?', '3 minutes, 3 strikes, rising difficulty. How many can you solve?')}</p><small>${L('Rekor', 'Best')}: ${store.rushBest}</small></div></a>${Object.entries(THEMES).filter(([k]) => poolFor(k).length).map(([k, t], i) => {
         const pool = poolFor(k);
         const solved = pool.filter((p) => store.solved[p.id]).length;
-        return `<a class="tile" href="#/puzzles/${k}" style="--i:${i};--c:${t.c}"><span class="tile-ic">${icon(t.icon)}</span>
-          <div class="txt"><h3>${L(t.name)}</h3><p>${L(t.desc)}</p><div class="progress"><div style="width:${(100 * solved) / pool.length}%"></div></div><small>${solved}/${pool.length}</small></div></a>`;
+        const s = samplePuzzle(k);
+        return `<a class="tile" href="#/puzzles/${k}" style="--i:${i + 1};--c:${t.c}">${s ? `<span class="thumb">${miniBoard(s.fen, { orientation: s.side, mark: s.mark })}</span>` : ''}
+          <div class="txt"><h3><span class="tile-ic">${icon(t.icon)}</span>${L(t.name)}</h3><p>${L(t.desc)}</p><div class="progress"><div style="width:${(100 * solved) / pool.length}%"></div></div><small>${solved}/${pool.length}</small></div></a>`;
       }).join('')}</div></section>`;
     return null;
   }

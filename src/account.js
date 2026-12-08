@@ -66,17 +66,33 @@ const ERR = () => ({
 const errText = (e) => ERR()[e.code] || L('Ada yang error. Coba lagi.', 'Something went wrong. Try again.');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
+let board = null, boardAt = 0;
+/** Leaderboard, cached for 30 s so the lobby and account page don't refetch on every redraw. */
+export async function leaders() {
+  if (board && Date.now() - boardAt < 30e3) return board;
+  board = (await api('/api/leaderboard')).players;
+  boardAt = Date.now();
+  return board;
+}
+/** Standings table like the sports page: rank, name, games, rating. */
+export function standingsHtml(players, n = 50) {
+  if (!players.length) return `<p class="muted small">${L('Belum ada yang main ranked. Jadilah yang pertama!', 'No rated games yet. Be the first!')}</p>`;
+  return `<ol>${players.slice(0, n).map((p, i) => `<li class="${p.id === session.user?.id ? 'me' : ''} ${i < 3 ? 'top' : ''}">
+    <span class="rk">${i + 1}</span><span class="nm">${esc(p.name)}</span><small>${p.games} ${L('game', 'games')}</small><b>${p.rating}</b></li>`).join('')}</ol>`;
+}
+
 /** #/account */
 export function accountScreen(app) {
   const draw = () => {
     const u = session.user;
     const left = session.offline
       ? `<p class="bad-note">${L('Server akun belum jalan di sini, jadi login dan main online belum bisa. Progresmu tetap tersimpan di browser ini.', "The account server isn't running here, so sign-in and online play are off. Your progress is still saved in this browser.")}</p>`
-      : u ? `<div class="acct-card">
-          <p class="kicker">${L('Akunmu', 'Your account')}</p>
-          <h2>${esc(u.name)}</h2>
-          <p class="muted small">${esc(u.email || '')}</p>
-          <div class="acct-stats"><span><b>${u.rating}</b>${L('rating', 'rating')}</span><span><b>${u.wins}</b>${L('menang', 'wins')}</span><span><b>${u.losses}</b>${L('kalah', 'losses')}</span><span><b>${u.draws}</b>${L('remis', 'draws')}</span></div>
+      : u ? `<div class="acct-card press">
+          <p class="kicker">${L('Kartu pemain', 'Player card')} · Chesster</p>
+          <div class="pc-head"><span class="pc-av">${esc(u.name[0]?.toUpperCase())}</span><div><h2>${esc(u.name)}</h2><p class="muted small">${esc(u.email || '')}</p></div></div>
+          <div class="pc-rating"><small>${L('Rating', 'Rating')}</small><b data-count="${u.rating}">${u.rating}</b></div>
+          ${u.games ? `<div class="wdl" title="${u.wins} / ${u.draws} / ${u.losses}"><i class="w" style="--p:${u.wins / u.games}"></i><i class="d" style="--p:${u.draws / u.games}"></i><i class="l" style="--p:${u.losses / u.games}"></i></div>` : ''}
+          <div class="acct-stats"><span><b data-count="${u.games}">${u.games}</b>${L('game', 'games')}</span><span><b data-count="${u.wins}">${u.wins}</b>${L('menang', 'wins')}</span><span><b data-count="${u.draws}">${u.draws}</b>${L('remis', 'draws')}</span><span><b data-count="${u.losses}">${u.losses}</b>${L('kalah', 'losses')}</span></div>
           <label class="field"><span>${L('Ganti nama', 'Change name')}</span><span class="link-row"><input data-name maxlength="20" value="${esc(u.name)}"><button class="btn" data-save>${L('Simpan', 'Save')}</button></span></label>
           <p class="note-line" data-msg></p>
           <p class="muted small">${icon('check')} ${L('Progres (puzzle, pelajaran, kurikulum, bot) disinkron otomatis ke akun ini.', 'Progress (puzzles, lessons, path, bots) syncs to this account automatically.')}</p>
@@ -85,8 +101,10 @@ export function accountScreen(app) {
         </div>`
         : `<div class="acct-card">
           <p class="kicker">${L('Gratis, tanpa password', 'Free, no password')}</p>
-          <h2>${L('Masuk ke Chesster', 'Sign in to Chesster')}</h2>
-          <p>${L('Dengan akun: progresmu ikut ke HP dan laptop mana pun, kamu dapat <b>rating</b>, dan bisa main <b>ranked</b> lawan pemain lain.', 'With an account your progress follows you to any device, you get a <b>rating</b>, and you can play <b>rated</b> games against other players.')}</p>
+          <h2 class="big-h">${L('Jadi pemain tetap Chesster', 'Become a Chesster regular')}</h2>
+          <ol class="perks"><li><b>${L('Rating', 'A rating')}</b>${L('Main ranked lawan pemain lain, naik di klasemen.', 'Play rated games and climb the standings.')}</li>
+            <li><b>${L('Satu progres', 'One progress')}</b>${L('Puzzle, pelajaran, dan mahkota bot ikut ke HP dan laptop.', 'Puzzles, lessons and bot crowns follow you to any device.')}</li>
+            <li><b>${L('Tanpa password', 'No password')}</b>${L('Masuk pakai Google atau link sekali pakai di email.', 'Sign in with Google or a one-time email link.')}</li></ol>
           ${session.google ? `<a class="btn big google" href="/api/auth/google">${L('Masuk dengan Google', 'Continue with Google')}</a><p class="or">${L('atau', 'or')}</p>` : ''}
           <form class="mail-form"><label class="field"><span>Email</span><input type="email" name="email" required autocomplete="email" placeholder="kamu@email.com"></label>
             ${session.turnstile ? `<div class="ts" data-sitekey="${esc(session.turnstile)}"></div>` : ''}
@@ -95,18 +113,15 @@ export function accountScreen(app) {
           <p class="muted small">${L('Tanpa akun juga tetap bisa main semuanya, termasuk online sebagai tamu (unrated).', 'You can still play everything without one, including online as a guest (unrated).')}</p>
         </div>`;
     app.innerHTML = `<section class="page account"><div class="page-head"><h1 class="grow">${L('Akun', 'Account')}</h1></div>
-      <div class="acct-grid">${left}<div class="board-list"><h3>${icon('trophy')} ${L('Papan peringkat', 'Leaderboard')}</h3><ol class="leaders"><li class="muted">…</li></ol></div></div></section>`;
+      <div class="acct-grid">${left}<div class="standings"><h3>${icon('trophy')} ${L('Klasemen', 'Standings')}</h3><div class="st-body"><p class="muted small dots">${L('Memuat', 'Loading')}</p></div></div></div></section>`;
     wire();
     loadLeaders();
   };
   const msg = (t, bad = false) => { const m = app.querySelector('[data-msg]'); if (m) { m.textContent = t; m.classList.toggle('bad-note', bad); } };
   async function loadLeaders() {
-    const ol = app.querySelector('.leaders');
-    try {
-      const { players } = await api('/api/leaderboard');
-      ol.innerHTML = players.length ? players.map((p) => `<li class="${p.id === session.user?.id ? 'me' : ''}"><span>${esc(p.name)}</span><b>${p.rating}</b><small class="muted">${p.games} ${L('game', 'games')}</small></li>`).join('')
-        : `<li class="muted">${L('Belum ada yang main ranked. Jadilah yang pertama!', 'No rated games yet. Be the first!')}</li>`;
-    } catch { ol.innerHTML = `<li class="muted">${L('Nggak bisa dimuat.', "Couldn't load.")}</li>`; }
+    const body = app.querySelector('.st-body');
+    try { const p = await leaders(); if (body.isConnected) body.innerHTML = standingsHtml(p); }
+    catch { body.innerHTML = `<p class="muted small">${L('Nggak bisa dimuat.', "Couldn't load.")}</p>`; }
   }
   function wire() {
     // Cloudflare Turnstile (bot check) on the email form, only when the server has a site key

@@ -15,6 +15,7 @@ import { L } from './i18n.js';
 import { icon } from './icons.js';
 import { pname } from './coach.js';
 import { stamp, confetti, sfx } from './fx.js';
+import { miniBoard, fenAfter } from './mini.js';
 
 export const LINES = [...OPENINGS, ...DEEP_LINES, ...MASTER_GAMES];
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -51,12 +52,17 @@ export function learnScreen(app, kind, id) {
   const tile = (i, href, head, title, sub, foot = '', c = 'var(--green)') => `<a class="tile" href="${href}" style="--i:${i};--c:${c}">${head}
     <div class="txt"><h3>${title}</h3>${sub ? `<p>${sub}</p>` : ''}${foot ? `<small>${foot}</small>` : ''}</div></a>`;
   const ic = (name, cls = '') => `<span class="tile-ic">${icon(name, cls)}</span>`;
+  // diagram tile: the position on top like a newspaper chess column, caption underneath
+  const dtile = (i, href, fen, head, title, foot = '', opts = {}) => `<a class="tile dg" href="${href}" style="--i:${i}">${miniBoard(fen, opts)}
+    <div class="cap">${head}<div class="txt"><h3>${title}</h3>${foot ? `<small>${foot}</small>` : ''}</div></div></a>`;
   const draw = () => {
     app.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === tab));
+    grid.classList.toggle('diagrams', tab !== 'openings');
     const done = store.lessons;
     grid.innerHTML = {
-      lessons: () => LESSONS.map((l, i) => tile(i, `#/learn/lesson/${l.id}`, `<span class="num ${done[l.id] ? 'done' : ''}">${done[l.id] ? icon('check') : i + 1}</span>`, L(l.title), '', L(l.tag))).join('')
-        + tile(LESSONS.length, '#/learn/coords', ic('target'), L('Latihan Petak', 'Square Drill'), L('Klik petak yang disebut, 30 detik.', 'Click the named square, 30 seconds.'), L(`Rekor: ${store.coordsBest || 0}`, `Best: ${store.coordsBest || 0}`), 'var(--blue)'),
+      lessons: () => LESSONS.map((l, i) => dtile(i, `#/learn/lesson/${l.id}`, l.diagram?.fen || START, `<span class="num ${done[l.id] ? 'done' : ''}">${done[l.id] ? icon('check') : i + 1}</span>`, L(l.title), L(l.tag),
+        { mark: (l.diagram?.shapes || []).filter((s) => !s.dest).map((s) => s.orig) })).join('')
+        + dtile(LESSONS.length, '#/learn/coords', '8/8/8/8/8/8/8/8 w - - 0 1', ic('target'), L('Latihan Petak: 30 detik', 'Square Drill: 30 seconds'), L(`Rekor: ${store.coordsBest || 0}`, `Best: ${store.coordsBest || 0}`), { mark: ['e4', 'g7', 'b3', 'd6'] }),
       openings: () => FAMILIES.map((f) => `<section class="family"><header><h3>${L(f.name)}</h3><p class="muted small">${L(f.who)}</p>
           <ul class="ideas">${L(f.ideas).map((x) => `<li>${x}</li>`).join('')}</ul></header>
           <div class="family-lines">${f.lines.map((lid) => {
@@ -66,11 +72,11 @@ export function learnScreen(app, kind, id) {
               <span class="nm">${L(o.name)}</span><small class="muted">${o.moves.length} ${L('langkah', 'plies')}</small>
               <span class="st">${lineDue(lid) ? `<b class="due">${L('ulang', 'review')}</b>` : st === 2 ? icon('check', 'ok') : st ? '·' : ''}</span></a>`;
           }).join('')}</div></section>`).join(''),
-      middle: () => MIDDLEGAMES.map((m, i) => tile(i, `#/learn/middle/${m.id}`, ic('swords'), `${L(m.title)} ${store.middle?.[m.id] ? icon('check', 'ok') : ''}`, L(m.theme), '', 'var(--red)')).join(''),
-      mates: () => MATE_DRILLS.map((d, i) => tile(i, `#/learn/mate/${d.id}`, ic('king'), L(d.name), `<span class="stars">${stars(store.mates[d.id] || 0)}</span>`,
-        L(`Maksimal ${d.limit} langkah`, `${d.limit} moves max`), 'var(--purple)')).join(''),
-      masters: () => MASTER_GAMES.map((g, i) => tile(i, `#/learn/line/${g.id}`, ic('crown'), `${L(g.name)} ${store.openings[g.id] ? icon('check', 'ok') : ''}`, L(g.desc),
-        `${g.players} · ${L(g.event)}`, 'var(--yellow)')).join(''),
+      middle: () => MIDDLEGAMES.map((m, i) => dtile(i, `#/learn/middle/${m.id}`, fenAfter(m.setup), ic('swords'), `${L(m.title)} ${store.middle?.[m.id] ? icon('check', 'ok') : ''}`, L(m.theme))).join(''),
+      mates: () => MATE_DRILLS.map((d, i) => dtile(i, `#/learn/mate/${d.id}`, d.fen, ic('king'), L(d.name),
+        `<span class="stars">${stars(store.mates[d.id] || 0)}</span> · ${L(`maks ${d.limit} langkah`, `${d.limit} moves max`)}`)).join(''),
+      masters: () => MASTER_GAMES.map((g, i) => dtile(i, `#/learn/line/${g.id}`, fenAfter(g.moves.map((m) => m[0])), ic('crown'), `${L(g.name)} ${store.openings[g.id] ? icon('check', 'ok') : ''}`,
+        `${g.players} · ${L(g.event)}`, { orientation: g.side })).join(''),
     }[tab]();
     grid.scrollTop = 0;
     grid.classList.remove('stagger'); void grid.offsetWidth; grid.classList.add('stagger');
