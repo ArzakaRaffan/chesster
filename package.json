@@ -1,0 +1,29 @@
+{
+  "name": "chesster",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Game belajar catur: jalan dari 400 ke 1000 ELO",
+  "type": "module",
+  "scripts": {
+    "engine": "node -e \"require('fs').cpSync('node_modules/stockfish/bin/stockfish-19-lite-single.js','public/stockfish/stockfish-19-lite-single.js');require('fs').cpSync('node_modules/stockfish/bin/stockfish-19-lite-single.wasm','public/stockfish/stockfish-19-lite-single.wasm')\"",
+    "dev": "npm run engine && vite --host",
+    "build": "npm run engine && vite build --base=./",
+    "preview": "vite preview --host",
+    "check": "node scripts/check.mjs",
+    "puzzles": "node scripts/build-puzzles.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ArzakaRaffan/chesster.git"
+  },
+  "license": "GPL-3.0-or-later",
+  "dependencies": {
+    "@lichess-org/chessground": "^10.5.0",
+    "chess.js": "^1.4.0",
+    "stockfish": "^19.0.1"
+  },
+  "devDependencies": {
+    "fzstd": "^0.1.1",
+    "vite": "^8.4.1"
+  }
+}
