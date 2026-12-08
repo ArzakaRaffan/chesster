@@ -15,6 +15,7 @@ import { confirmBox } from './ui.js';
 import { playScreen, findBot, BOTS } from './play.js';
 import { LEGENDS } from './data/legends.js';
 import { puzzleScreen } from './puzzles.js';
+import { onlineScreen } from './online.js';
 import { learnScreen } from './learn.js';
 import { climbScreen } from './climb.js';
 import { archiveScreen } from './watch.js';
@@ -48,7 +49,8 @@ function renderRail() {
   markNav();
 }
 function markNav() {
-  const name = location.hash.replace(/^#\/?/, '').split('/')[0];
+  let name = location.hash.replace(/^#\/?/, '').split('/')[0];
+  if (name === 'online') name = 'play';
   rail.querySelectorAll('nav a').forEach((a) => a.classList.toggle('on', a.dataset.r === name));
 }
 // Lang + mute buttons live in the rail (and on the home hero on phones).
@@ -136,7 +138,7 @@ function home(el) {
   return null;
 }
 
-const routes = { '': home, path: pathScreen, play: playScreen, puzzles: puzzleScreen, learn: learnScreen, climb: climbScreen, archive: archiveScreen };
+const routes = { '': home, path: pathScreen, play: playScreen, online: onlineScreen, puzzles: puzzleScreen, learn: learnScreen, climb: climbScreen, archive: archiveScreen };
 
 let cleanup = null;
 export function route() {
