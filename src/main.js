@@ -1,152 +1,142 @@
+import '@fontsource/lilita-one';
+import '@fontsource-variable/nunito';
 import '@lichess-org/chessground/assets/chessground.base.css';
-import '@lichess-org/chessground/assets/chessground.brown.css';
 import '@lichess-org/chessground/assets/chessground.cburnett.css';
 import './style.css';
 import { store, save, resetAll } from './store.js';
+import { L, setLang } from './i18n.js';
+import { icon } from './icons.js';
+import { avatar } from './avatars.js';
 import { mascot } from './mascot.js';
-import { BOTS, mountGame } from './play.js';
-import { puzzleScreen, bumpDaily } from './puzzles.js';
+import { initMotion, toggleMute, sfx } from './fx.js';
+import { playScreen, findBot, BOTS } from './play.js';
+import { LEGENDS } from './data/legends.js';
+import { puzzleScreen } from './puzzles.js';
 import { learnScreen } from './learn.js';
 import { climbScreen } from './climb.js';
+import { archiveScreen } from './watch.js';
+import { ARCHIVE } from './data/archive.js';
+import { LESSONS } from './data/content.js';
 
+initMotion();
+setLang(store.lang);
 const app = document.getElementById('app');
+const rail = document.getElementById('rail');
+
+const NAV = [
+  ['', 'home', () => L('Beranda', 'Home')],
+  ['climb', 'climb', () => 'Climb'],
+  ['play', 'swords', () => L('Main', 'Play')],
+  ['puzzles', 'puzzle', () => 'Puzzle'],
+  ['learn', 'book', () => L('Belajar', 'Learn')],
+  ['archive', 'history', () => L('Arsip', 'Archive')],
+];
+
+const toolBtns = () => `<button class="iconbtn" data-lang title="${L('Ganti ke English', 'Ganti ke Bahasa Indonesia')}">${store.lang === 'en' ? 'EN' : 'ID'}</button>
+  <button class="iconbtn" data-mute title="${L('Suara', 'Sound')}">${icon(store.muted ? 'mute' : 'sound')}</button>`;
+
+function renderRail() {
+  rail.innerHTML = `<a href="#/" class="logo">${mascot('happy')}<b>Chesster</b></a>
+    <nav>${NAV.map(([r, ic, label]) => `<a href="#/${r}" data-r="${r}">${icon(ic)}<span>${label()}</span></a>`).join('')}</nav>
+    <div class="tools-r">${toolBtns()}</div>`;
+  markNav();
+}
+function markNav() {
+  const name = location.hash.replace(/^#\/?/, '').split('/')[0];
+  rail.querySelectorAll('nav a').forEach((a) => a.classList.toggle('on', a.dataset.r === name));
+}
+// Lang + mute buttons live in the rail (and on the home hero on phones).
+document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-lang]')) {
+    store.lang = store.lang === 'en' ? 'id' : 'en';
+    setLang(store.lang); save();
+    renderRail(); route();
+  } else if (e.target.closest('[data-mute]')) {
+    const m = toggleMute();
+    document.querySelectorAll('[data-mute]').forEach((b) => (b.innerHTML = icon(m ? 'mute' : 'sound')));
+    if (!m) sfx('pop');
+  }
+});
 
 // Piece-named ranks, like ChessKid / chess.com "Learning Rank".
-const RANKS = [[400, 'Pion', '♙'], [600, 'Kuda', '♘'], [750, 'Gajah', '♗'], [900, 'Benteng', '♖'], [1000, 'Ratu', '♕'], [1200, 'Raja', '♔']];
+const RANKS = [[400, 'pawn', 'Pion', 'Pawn'], [600, 'knight', 'Kuda', 'Knight'], [750, 'bishop', 'Gajah', 'Bishop'], [900, 'rook', 'Benteng', 'Rook'], [1000, 'queen', 'Ratu', 'Queen'], [1200, 'king', 'Raja', 'King']];
 function skill() {
   const s = Math.round((store.puzzleRating + Math.max(store.bestBot, 400)) / 2);
   const i = Math.max(0, RANKS.findLastIndex(([min]) => s >= min));
   return { s, rank: RANKS[i], next: RANKS[i + 1] };
 }
 
+const FLOAT = [['knight', 8, 12, 44], ['queen', 78, 8, 38], ['star', 88, 64, 26], ['crown', 60, 70, 34], ['pawn', 30, 74, 30], ['bishop', 46, 4, 28]];
+const floaters = () => `<div class="floaters">${FLOAT.map(([n, x, y, s], i) => icon(n).replace('class="ic ', `style="left:${x}%;top:${y}%;--s:${s}px;--d:${5 + i}s;--dl:-${i * 1.3}s;--dx:${i % 2 ? 14 : -12}px;--dy:${i % 3 ? -16 : 12}px" class="ic `)).join('')}</div>`;
+
+// Pino hopping up a staircase of board squares toward a crown.
+const climbArt = () => {
+  const steps = [0, 1, 2, 3, 4].map((i) => `<rect x="${12 + i * 36}" y="${130 - i * 22}" width="36" height="${30 + i * 22}" rx="3" fill="${i % 2 ? '#739552' : '#ebecd0'}" stroke="#0d0b13" stroke-width="3"/>`).join('');
+  const pino = mascot('happy').replace(/^<svg[^>]*>|<\/svg>\s*$/g, '');
+  return `<svg viewBox="0 0 200 170" aria-hidden="true">${steps}
+    <g transform="translate(160 14) scale(1.4)">${icon('crown').replace(/^<svg[^>]*>|<\/svg>$/g, '').replace(/<path /g, '<path fill="#ffd24d" stroke="#0d0b13" stroke-width="2" ')}</g>
+    <g transform="translate(46 62)"><g class="hop" transform-origin="20 58"><g transform="scale(.34)">${pino}</g></g></g></svg>`;
+};
+
 function home(el) {
   const { s, rank, next } = skill();
   const d = store.daily?.date === new Date().toISOString().slice(0, 10) ? store.daily : { puzzles: 0, games: 0, learn: 0 };
-  const goal = (n, max, label, href) => `<a class="goal ${n >= max ? 'done' : ''}" href="${href}"><span>${n >= max ? '✅' : '◻️'}</span>${label}<b>${Math.min(n, max)}/${max}</b></a>`;
+  const goal = (n, max, label, href) => `<a class="goal ${n >= max ? 'done' : ''}" href="${href}"><span class="tick">${icon('check')}</span><span>${label}</span><b>${Math.min(n, max)}/${max}</b></a>`;
   const pct = next ? Math.max(4, Math.min(100, ((s - rank[0]) / (next[0] - rank[0])) * 100)) : 100;
-  el.innerHTML = `<section class="page home">
-    <div class="hero">
-      ${mascot('happy', { crown: s >= 1000 })}
-      <div>
-        <h1>Halo! Aku Pino 👋</h1>
-        <p>Pion kecil yang mau jadi ratu. Yuk naik bareng dari <b>400</b> ke <b>1000</b>.</p>
-        <div class="rankbox">
-          <span class="rank-icon">${rank[2]}</span>
-          <div><b>Pangkat: ${rank[1]}</b> <small class="muted">skor latihan ${s}</small>
-            <div class="progress"><div style="width:${pct}%"></div></div>
-            <small class="muted">${next ? `Menuju ${next[1]} (${next[0]})` : 'Pangkat tertinggi!'}</small></div>
+  const name = (r) => L(r[2], r[3]);
+  const cur = store.current && findBot(store.current.bot, store.current.elo);
+  const tile = (i, href, ic, c, title, desc, foot, extra = '', cls = '') => `<a class="tile ${cls}" href="${href}" style="--i:${i};--c:${c}">
+    <span class="tile-ic">${icon(ic)}</span><h3>${title}</h3><p>${desc}</p>${extra}<small>${foot}</small></a>`;
+  el.innerHTML = `<section class="home">
+    <div class="home-left">
+      <div class="hero">${floaters()}
+        <div class="mute-m">${toolBtns()}</div>
+        ${mascot('happy', { crown: s >= 1000 })}
+        <div>
+          <h1>${L('Halo, aku Pino!', "Hi, I'm Pino!")}</h1>
+          <p class="intro">${L('Pion kecil yang pengin jadi ratu. Yuk, naik bareng dari <b>400</b> ke <b>1000</b>.', "A little pawn who wants to be a queen. Let's climb from <b>400</b> to <b>1000</b> together.")}</p>
+          <div class="rankbox"><span class="rank-badge">${icon(rank[1])}</span>
+            <div><b>${L('Pangkat', 'Rank')}: ${name(rank)}</b> <small class="muted">· ${L('skor', 'score')} ${s}</small>
+              <div class="progress"><div style="width:${pct}%"></div></div>
+              <small class="muted">${next ? L(`Berikutnya: ${name(next)} (${next[0]})`, `Next: ${name(next)} (${next[0]})`) : L('Pangkat tertinggi!', 'Top rank!')}</small></div>
+          </div>
         </div>
       </div>
+      ${cur ? `<a class="resume" href="#/play/game">${avatar(cur.av)}<span>${L(`Lanjutkan game lawan <b>${cur.name}</b>`, `Continue your game vs <b>${cur.name}</b>`)}</span>${icon('right')}</a>` : ''}
+      <div class="daily">
+        <h2>${L('Target hari ini', "Today's goals")} <small class="muted">${L('±20 menit', '~20 min')}</small></h2>
+        <div class="goals">
+          ${goal(d.puzzles, 10, L('10 puzzle taktik', '10 tactics puzzles'), '#/puzzles/mix')}
+          ${goal(d.learn, 1, L('1 pelajaran', '1 lesson'), '#/learn')}
+          ${goal(d.games, 1, L('1 game lawan bot', '1 game vs a bot'), '#/play')}
+        </div>
+      </div>
+      <p class="foot">${L('Progres disimpan di browser ini.', 'Progress is saved in this browser.')} <button class="link" data-reset>${L('Reset progres', 'Reset progress')}</button></p>
     </div>
-    ${store.current ? `<a class="resume" href="#/play/game">♟ Lanjutkan game vs ${BOTS.find((b) => b.elo === store.current.elo)?.name} →</a>` : ''}
-    <div class="daily">
-      <h2>Latihan hari ini <small class="muted">±20 menit</small></h2>
-      ${goal(d.puzzles, 10, '10 puzzle taktik', '#/puzzles/mix')}
-      ${goal(d.learn, 1, '1 pelajaran / opening', '#/learn')}
-      ${goal(d.games, 1, '1 game lawan bot + review', '#/play')}
+    <div class="modes stagger">
+      ${tile(0, '#/climb', 'climb', 'var(--green)', 'Climb', L('Bawa Pino dari baris 2 ke baris 8. Puzzle, duel bot, dan promosi jadi ratu.', 'Take Pino from rank 2 to rank 8. Puzzles, bot duels, then promotion.'),
+        store.climb ? L(`Run aktif · baris ${store.climb.rank}`, `Run in progress · rank ${store.climb.rank}`) : L(`Rekor: baris ${store.bestFloor || 2}`, `Best: rank ${store.bestFloor || 2}`), `<div class="climb-art">${climbArt()}</div>`, 'feature')}
+      ${tile(1, '#/play', 'swords', 'var(--red)', L('Main vs Bot', 'Play a Bot'), L(`${BOTS.length} bot latihan dan ${LEGENDS.length} legenda, dari Dewa Kipas sampai Magnus.`, `${BOTS.length} training bots and ${LEGENDS.length} legends, from Dewa Kipas to Magnus.`), L(`Bot terkuat dikalahkan: ${store.bestBot || '-'}`, `Strongest bot beaten: ${store.bestBot || '-'}`))}
+      ${tile(2, '#/puzzles', 'puzzle', 'var(--blue)', 'Puzzle', L('Lebih dari 1.000 puzzle dari game asli.', '1,000+ puzzles from real games.'), L(`Rating puzzle: ${store.puzzleRating}`, `Puzzle rating: ${store.puzzleRating}`))}
+      ${tile(3, '#/learn', 'book', 'var(--purple)', L('Belajar', 'Learn'), L('Pelajaran, opening, latihan mat, Kelas Master.', 'Lessons, openings, mate drills, master games.'), L(`${Object.keys(store.lessons).length}/${LESSONS.length} pelajaran`, `${Object.keys(store.lessons).length}/${LESSONS.length} lessons`))}
+      ${tile(4, '#/archive', 'history', 'var(--yellow)', L('Arsip Partai', 'Game Archive'), L('Tonton ulang partai legendaris, lalu lanjutkan sendiri.', 'Replay legendary games, then play on yourself.'), L(`${ARCHIVE.length} partai`, `${ARCHIVE.length} games`))}
     </div>
-    <div class="grid modes">
-      <a class="card mode climb" href="#/climb"><div class="icon">🏔</div><h3>Climb</h3><p>Mode roguelike: bawa Pino dari baris 2 ke 8. Puzzle + duel bot.</p>${store.climb ? `<small>Run aktif · baris ${store.climb.rank}</small>` : `<small>Run terbaik: baris ${store.bestFloor || 2}</small>`}</a>
-      <a class="card mode" href="#/play"><div class="icon">🤖</div><h3>Main vs Bot</h3><p>7 bot dari 400 sampai 1500, dengan coach Pino.</p><small>Bot terkuat dikalahkan: ${store.bestBot || '-'}</small></a>
-      <a class="card mode" href="#/puzzles"><div class="icon">🧩</div><h3>Puzzle</h3><p>1.000+ puzzle asli: fork, pin, mate, dll.</p><small>Rating puzzle: ${store.puzzleRating}</small></a>
-      <a class="card mode" href="#/learn"><div class="icon">📚</div><h3>Belajar</h3><p>Pelajaran, opening, skakmat dasar, Kelas Master.</p><small>${Object.keys(store.lessons || {}).length}/10 pelajaran</small></a>
-    </div>
-    <p class="muted small center">Progres tersimpan di browser ini. <button class="link" data-reset>Reset progres</button></p>
   </section>`;
-  el.querySelector('[data-reset]').onclick = () => confirm('Hapus semua progres?') && resetAll();
+  el.querySelector('[data-reset]').onclick = () => confirm(L('Hapus semua progres?', 'Erase all progress?')) && resetAll();
   return null;
 }
 
-function playSetup(el) {
-  let color = 'white', assisted = true, elo = store.lastElo || 400;
-  const crowns = store.crowns || {};
-  el.innerHTML = `<section class="page">
-    <h1>Main vs Bot</h1>
-    <p class="muted">Menang tanpa bantuan apa pun = 👑. Dapat 👑 di satu bot? Naik ke bot berikutnya.</p>
-    <div class="bots">${BOTS.map((b) => `<button class="bot ${b.elo === elo ? 'sel' : ''}" data-elo="${b.elo}">
-      <span class="avatar big">${b.emoji}</span><b>${b.name}</b><span class="elo">${b.elo}</span><small>${b.bio}</small>
-      <span class="crown">${crowns[b.elo] === 2 ? '👑' : crowns[b.elo] === 1 ? '⭐' : ''}</span></button>`).join('')}</div>
-    <div class="opts">
-      <div class="seg" data-k="color"><button data-v="white" class="on">♔ Putih</button><button data-v="black">♚ Hitam</button><button data-v="random">🎲 Acak</button></div>
-      <div class="seg" data-k="help"><button data-v="1" class="on">🤝 Dibantu</button><button data-v="0">🔥 Tanpa bantuan</button></div>
-    </div>
-    <p class="muted small help-note">Dibantu: hint, undo, peringatan blunder, panah ancaman, eval bar & feedback tiap langkah.</p>
-    <button class="btn primary big" data-go>Mulai main</button>
-  </section>`;
-  el.querySelector('.bots').onclick = (e) => {
-    const b = e.target.closest('.bot');
-    if (!b) return;
-    elo = +b.dataset.elo;
-    el.querySelectorAll('.bot').forEach((x) => x.classList.toggle('sel', x === b));
-  };
-  el.querySelectorAll('.seg').forEach((seg) => (seg.onclick = (e) => {
-    const b = e.target.closest('button');
-    if (!b) return;
-    seg.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
-    if (seg.dataset.k === 'color') color = b.dataset.v;
-    else {
-      assisted = b.dataset.v === '1';
-      el.querySelector('.help-note').textContent = assisted
-        ? 'Dibantu: hint, undo, peringatan blunder, panah ancaman, eval bar & feedback tiap langkah.'
-        : 'Tanpa bantuan: seperti game asli. Pino diam sampai game selesai, lalu kasih review.';
-    }
-  }));
-  el.querySelector('[data-go]').onclick = () => {
-    const c = color === 'random' ? (Math.random() < 0.5 ? 'white' : 'black') : color;
-    store.lastElo = elo;
-    store.current = { elo, color: c, assisted, pgn: '' };
-    save();
-    location.hash = '#/play/game';
-  };
-  return null;
-}
-
-function playGame(el) {
-  const cur = store.current;
-  if (!cur) { location.hash = '#/play'; return null; }
-  const bot = BOTS.find((b) => b.elo === cur.elo);
-  const help = cur.assisted
-    ? { warn: Infinity, hints: Infinity, undo: Infinity, threats: true, feedback: true }
-    : { warn: 0, hints: 0, undo: 0, threats: false, feedback: false };
-  return mountGame(el, {
-    bot, color: cur.color, pgn: cur.pgn, help,
-    onSave: (pgn) => { cur.pgn = pgn; save(); },
-    onEnd: (result, { usedHelp }) => {
-      store.current = null;
-      store.games++;
-      if (result === 'win') {
-        store.wins++;
-        store.bestBot = Math.max(store.bestBot, bot.elo);
-        store.crowns = store.crowns || {};
-        store.crowns[bot.elo] = Math.max(store.crowns[bot.elo] || 0, usedHelp ? 1 : 2);
-      }
-      save();
-      bumpDaily('games');
-    },
-    endActions: [
-      { label: 'Main lagi', fn: () => { store.current = { ...cur, pgn: '' }; save(); route(); } },
-      { label: 'Ganti bot', href: '#/play' },
-    ],
-  });
-}
-
-const routes = {
-  '': home,
-  play: (el, sub) => (sub === 'game' ? playGame(el) : playSetup(el)),
-  puzzles: puzzleScreen,
-  learn: learnScreen,
-  climb: climbScreen,
-};
+const routes = { '': home, play: playScreen, puzzles: puzzleScreen, learn: learnScreen, climb: climbScreen, archive: archiveScreen };
 
 let cleanup = null;
-function route() {
+export function route() {
   cleanup?.();
   cleanup = null;
   const [name = '', ...args] = location.hash.replace(/^#\/?/, '').split('/');
-  document.querySelectorAll('nav a').forEach((a) => a.classList.toggle('on', a.dataset.r === name));
+  markNav();
   app.innerHTML = '';
-  window.scrollTo(0, 0);
   cleanup = (routes[name] || home)(app, ...args) || null;
 }
 window.addEventListener('hashchange', route);
+renderRail();
 route();

@@ -1,25 +1,42 @@
-// A game vs a bot, with Pino coaching. Used by free play and by the Climb run.
-import { Board } from './board.js';
+// Play vs a bot (training bots + legends), with Pino coaching. mountGame is also used by Climb.
+import { Board, gameHtml } from './board.js';
 import { botMove, coachAnalyse } from './engine.js';
-import { classify, explain, hanging, openingTip, winChance, MARK, VALUE } from './coach.js';
+import { classify, explain, hanging, openingTip, winChance, MARK, BADGE, VALUE } from './coach.js';
 import { say } from './mascot.js';
+import { store, save } from './store.js';
+import { L } from './i18n.js';
+import { icon } from './icons.js';
+import { avatar, youAvatar } from './avatars.js';
+import { LEGENDS, LEGEND_NOTE, bookMove } from './data/legends.js';
+import { stamp, badge, confetti, versus, sfx } from './fx.js';
+import { bumpDaily } from './puzzles.js';
 
 export const BOTS = [
-  { elo: 400, name: 'Udin', emoji: '🐣', bio: 'Baru belajar. Sering lupa bidaknya lagi diserang.' },
-  { elo: 550, name: 'Sari', emoji: '🐢', bio: 'Santai, suka tukar-tukaran bidak.' },
-  { elo: 700, name: 'Joko', emoji: '🦊', bio: 'Hobi pasang jebakan murahan. Awas Scholar\'s mate!' },
-  { elo: 850, name: 'Rina', emoji: '🦉', bio: 'Main rapi dan jarang gantung bidak.' },
-  { elo: 1000, name: 'Pak Bambang', emoji: '🐯', bio: 'Juara catur RT. Target pertamamu!' },
-  { elo: 1200, name: 'Mbak Laras', emoji: '🦅', bio: 'Jago taktik. Satu kesalahan langsung dihukum.' },
-  { elo: 1500, name: 'Prof. Kuda', emoji: '🐉', bio: 'Bos terakhir. Kalau menang, kamu sudah jauh lewat 1000.' },
-];
+  { id: 'kiki', elo: 250, name: 'Kiki', bio: { id: 'Umur 7 tahun, baru hafal cara jalan kuda. Pas buat pemanasan.', en: "Seven years old and just learned how the knight moves. Perfect warm-up." } },
+  { id: 'udin', elo: 400, name: 'Udin', bio: { id: 'Baru belajar catur minggu lalu. Sering lupa bidaknya lagi diserang.', en: 'Started chess last week. Often forgets his pieces are under attack.' } },
+  { id: 'sari', elo: 550, name: 'Sari', bio: { id: 'Santai banget. Hobinya tukar-tukaran bidak.', en: 'Super chill. Loves trading pieces.' } },
+  { id: 'joko', elo: 700, name: 'Joko', bio: { id: "Doyan jebakan murahan. Awas Scholar's Mate!", en: "Loves cheap traps. Watch out for Scholar's Mate!" } },
+  { id: 'rina', elo: 850, name: 'Rina', bio: { id: 'Mainnya rapi, jarang ngasih bidak gratis.', en: 'Plays tidy and rarely gives anything away.' } },
+  { id: 'bambang', elo: 1000, name: 'Pak Bambang', bio: { id: 'Juara catur se-RT. Dia target pertamamu!', en: 'Neighborhood champion. Your first big target!' } },
+  { id: 'rudi', elo: 1100, name: 'Om Rudi', bio: { id: 'Raja catur warung kopi. Mainnya cepat, suka nyerang raja.', en: 'King of the coffee-stall board. Plays fast and loves a kingside attack.' } },
+  { id: 'laras', elo: 1200, name: 'Mbak Laras', bio: { id: 'Jago taktik. Salah dikit, langsung dihukum.', en: 'Sharp tactician. One slip and she pounces.' } },
+  { id: 'dewi', elo: 1350, name: 'Bu Dewi', bio: { id: 'Guru matematika. Ngitung variasi serapi ngitung rumus, jarang kepeleset.', en: 'Math teacher. Calculates lines like formulas and rarely slips.' } },
+  { id: 'prof', elo: 1500, name: 'Prof. Kuda', bio: { id: 'Bos terakhir. Kalau bisa ngalahin dia, kamu udah jauh di atas 1000.', en: "The final boss. Beat him and you're well past 1000." } },
+  { id: 'robo', elo: 1800, name: 'Robo-X', bio: { id: 'Robot latihan tingkat atas. Nggak kenal capek, nggak kenal kasihan.', en: 'Top-tier training robot. Never tired, never merciful.' } },
+].map((b) => ({ ...b, av: b.id }));
+const LEGEND_BOTS = LEGENDS.map((l) => ({ ...l, av: l.id, legend: true }));
+export const ALL = [...BOTS, ...LEGEND_BOTS];
+/** Bot by id (falls back to elo for saves from v1). */
+export const findBot = (id, elo) => ALL.find((b) => b.id === id) || BOTS.find((b) => b.elo === elo);
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const PRAISE = ['Langkah terbaik! 👌', 'Mantap, sama dengan pilihan engine!', 'Top! Itu langkahnya.', 'Rapi sekali.'];
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const PRAISE = { id: ['Langkah terbaik!', 'Persis pilihan engine!', 'Mantap, itu langkahnya.', 'Rapi banget.'], en: ['Best move!', 'Exactly what the engine wanted!', "That's the one.", 'Very clean.'] };
+const sideName = (c) => (c === 'white' ? L('putih', 'White') : L('hitam', 'Black'));
+const restart = () => window.dispatchEvent(new HashChangeEvent('hashchange'));
 
 /**
- * opts: { bot, color: 'white'|'black', pgn?, help: { warn, hints, undo, threats, feedback },
+ * opts: { bot, color: 'white'|'black', pgn?, help: { warn, hints, undo, threats, feedback }, intro?, greet?,
  *         onSave(pgn), onHelp(help), onEnd(result, { usedHelp }), endActions: [{ label, href?, fn? }] }
  * Returns a cleanup function.
  */
@@ -27,31 +44,21 @@ export function mountGame(root, opts) {
   const { bot, color } = opts;
   const help = opts.help;
   const me = color[0];
-  root.innerHTML = `
-  <div class="game">
-    <div class="board-col">
-      <div class="pbar"><span class="avatar">${bot.emoji}</span><b>${bot.name}</b><span class="elo">${bot.elo}</span><span class="mat" data-side="opp"></span><span class="think"></span></div>
-      <div class="board-row">
-        <div class="evalbar ${help.feedback ? '' : 'hidden'}"><div></div></div>
-        <div class="board"></div>
-      </div>
-      <div class="pbar"><span class="avatar">🙂</span><b>Kamu</b><span class="mat" data-side="me"></span><span class="think shields"></span></div>
-    </div>
-    <aside class="panel">
-      <div class="coach"></div>
-      <div class="tools">
-        <button data-a="hint">💡 Hint <small></small></button>
-        <button data-a="threat" class="${help.threats ? '' : 'hidden'}">👁 Ancaman</button>
-        <button data-a="undo">↩ Undo <small></small></button>
-        <button data-a="resign">🏳 Nyerah</button>
-      </div>
-      <ol class="moves"></ol>
-    </aside>
-  </div>`;
+  const tool = (a, ic, label, cls = '') => `<button data-a="${a}" class="${cls}">${icon(ic)}<span>${label}</span><small></small></button>`;
+  root.innerHTML = gameHtml({
+    top: `<div class="pbar opp">${avatar(bot.av)}<span class="name">${bot.name}</span><span class="elo">${bot.elo}</span><span class="mat"></span><span class="right"><span class="think"></span></span></div>`,
+    bottom: `<div class="pbar me">${youAvatar()}<span class="name">${L('Kamu', 'You')}</span><span class="mat"></span><span class="right"></span></div>`,
+    ev: help.feedback,
+    panel: `<div class="coach"></div>
+      <div class="tools">${tool('hint', 'bulb', 'Hint')}${help.threats ? tool('threat', 'eye', L('Ancaman', 'Threats')) : ''}${tool('undo', 'undo', 'Undo')}${tool('resign', 'flag', L('Nyerah', 'Resign'))}</div>
+      <ol class="moves"></ol>`,
+  });
   const $ = (s) => root.querySelector(s);
   const coachEl = $('.coach');
-  const board = new Board($('.board'), { orientation: color });
+  const board = new Board($('.board'), { orientation: color, premove: true });
+  const wrap = board.wrap;
   if (opts.pgn) { try { board.chess.loadPgn(opts.pgn); } catch { /* bad save -> new game */ } }
+  board.sync();
 
   let pre = null;          // engine lines for the position where it's my turn
   let lastScore = null;    // my score after my previous move
@@ -63,79 +70,80 @@ export function mountGame(root, opts) {
 
   function render() {
     const c = board.chess;
-    // threats overlay
     if (showThreats && !over) {
       const mine = hanging(c, me).map((sq) => ({ orig: sq, brush: 'red' }));
       const theirs = c.turn() === me ? hanging(c, me === 'w' ? 'b' : 'w').map((sq) => ({ orig: sq, brush: 'green' })) : [];
       board.layers.threat = [...mine, ...theirs];
     } else board.layers.threat = [];
     board.cg.setAutoShapes(Object.values(board.layers).flat());
-    // material
     let diff = 0;
     for (const row of c.board()) for (const p of row) if (p && p.type !== 'k') diff += (p.color === me ? 1 : -1) * VALUE[p.type];
-    $('[data-side=me]').textContent = diff > 0 ? `+${diff}` : '';
-    $('[data-side=opp]').textContent = diff < 0 ? `+${-diff}` : '';
-    // move list
+    $('.me .mat').textContent = diff > 0 ? `+${diff}` : '';
+    $('.opp .mat').textContent = diff < 0 ? `+${-diff}` : '';
+    $('.me').classList.toggle('turn', !over && c.turn() === me);
+    $('.opp').classList.toggle('turn', !over && c.turn() !== me);
     const h = c.history();
     let html = '';
     for (let i = 0; i < h.length; i += 2) {
       const cell = (j) => {
         if (j >= h.length) return '<span></span>';
         const r = review[j];
-        return `<span class="${r ? r.cls : ''}">${h[j]}${r ? MARK[r.cls] || '' : ''}</span>`;
+        return `<span class="${r ? r.cls : ''} ${h[j].endsWith('#') ? 'mate-mv' : ''}">${h[j]}${r ? MARK[r.cls] || '' : ''}</span>`;
       };
       html += `<li><span class="n">${i / 2 + 1}.</span>${cell(i)}${cell(i + 1)}</li>`;
     }
     const ol = $('.moves');
     ol.innerHTML = html;
     ol.scrollTop = ol.scrollHeight;
-    // buttons
-    $('.shields').textContent = Number.isFinite(help.warn) && help.feedback ? `🛡 ${help.warn} shield` : '';
-    $('[data-a=hint] small').textContent = Number.isFinite(help.hints) ? help.hints : '';
-    $('[data-a=undo] small').textContent = Number.isFinite(help.undo) ? help.undo : '';
-    $('[data-a=hint]').disabled = !help.hints || over;
-    $('[data-a=undo]').disabled = !help.undo || over || c.history().length < 2;
-    $('[data-a=resign]').disabled = over;
-    $('[data-a=threat]').disabled = over;
-    $('[data-a=threat]').classList.toggle('on', showThreats);
+    ol.scrollLeft = ol.scrollWidth;
+    $('.me .right').innerHTML = Number.isFinite(help.warn) && help.feedback ? `<span class="chip shield" title="${L('Tameng blunder', 'Blunder shield')}">${icon('shield')} ${help.warn}</span>` : '';
+    const btn = (a) => $(`[data-a=${a}]`);
+    btn('hint').querySelector('small').textContent = Number.isFinite(help.hints) ? help.hints : '';
+    btn('undo').querySelector('small').textContent = Number.isFinite(help.undo) ? help.undo : '';
+    btn('hint').disabled = !help.hints || over;
+    btn('undo').disabled = !help.undo || over || h.length < 2;
+    btn('resign').disabled = over;
+    if (btn('threat')) { btn('threat').disabled = over; btn('threat').classList.toggle('on', showThreats); }
   }
   board.onSync = render;
 
-  function setEval(myScore) {
-    const pct = 50 + 50 * winChance(myScore);
-    $('.evalbar div').style.height = `${pct}%`;
-  }
+  const setEval = (myScore) => { const e = $('.evalbar div'); if (e) e.style.height = `${50 + 50 * winChance(myScore)}%`; };
 
   async function nextTurn() {
     if (checkEnd()) return;
+    board.setUser(color); // premoves stay allowed during the bot's turn
     if (board.chess.turn() === me) {
       pre = coachAnalyse(board.chess.fen());
       busy = false;
-      board.setUser(color);
+      board.playPremove();
       return;
     }
     busy = true;
-    board.setUser(null);
-    $('.think').textContent = 'berpikir…';
+    $('.think').textContent = L('mikir…', 'thinking…');
     const fen = board.chess.fen();
-    const [uci] = await Promise.all([botMove(fen, bot.elo), sleep(400 + Math.random() * 500)]);
+    const book = bookMove(bot.book, board.chess.history());
+    const [uci] = await Promise.all([book ? null : botMove(fen, bot.elo), sleep(book ? 350 : 400 + Math.random() * 500)]);
     if (gone || board.chess.fen() !== fen) return;
     $('.think').textContent = '';
-    board.move(uci);
+    badge(board.fx, board.el, null);
+    const mv = board.move(book || uci) || board.move(await botMove(fen, bot.elo));
+    if (gone) return;
+    if (mv && board.chess.inCheck() && !board.chess.isCheckmate()) stamp(wrap, L('SKAK!', 'CHECK!'), 'bad', { hold: 450 });
     opts.onSave?.(board.chess.pgn());
     nextTurn();
   }
 
   board.onMove = async (mv) => {
     busy = true;
-    board.setUser(null);
     board.layers.hint = [];
     board.layers.coach = [];
     const ply = board.chess.history().length - 1;
     const uci = mv.from + mv.to + (mv.promotion || '');
-    if (help.feedback) talk('<span class="dots">Pino lagi mikir</span>', 'think');
-    const before = await pre;
     const mate = board.chess.isCheckmate();
+    if (mv.promotion) stamp(wrap, L('PROMOSI!', 'PROMOTED!'), 'purple');
+    else if (board.chess.inCheck() && !mate) stamp(wrap, L('SKAK!', 'CHECK!'), 'info', { hold: 450 });
+    if (help.feedback && !mate) talk(`<span class="dots">${L('Pino lagi mikir', 'Pino is thinking')}</span>`, 'think');
+    const before = await pre;
     const after = board.chess.isGameOver() ? [] : await coachAnalyse(mv.after);
     if (gone) return;
 
@@ -143,21 +151,25 @@ export function mountGame(root, opts) {
     const myScore = after[0] ? -after[0].score : mate ? 100000 : 0;
     const drop = winChance(best.score) - winChance(myScore);
     const oppErred = lastScore !== null && winChance(best.score) - winChance(lastScore) >= 0.25;
-    let cls = uci === best.move ? 'best' : classify(drop);
+    let cls = uci === best.move || mate ? 'best' : classify(drop);
     if (oppErred && drop >= 0.2 && winChance(myScore) > -0.3) cls = 'miss';
     const entry = { ply, san: mv.san, cls, fenBefore: mv.before, best: best.move, bestScore: best.score };
     if (!['best', 'good'].includes(cls)) Object.assign(entry, explain(mv.before, uci, before, after, cls === 'miss'));
     review[ply] = entry;
-    if (help.feedback) setEval(myScore);
+    if (help.feedback) {
+      setEval(myScore);
+      if (!mate && board.chess.history().length === ply + 1) badge(board.fx, board.el, mv.to, board.orientation, cls, BADGE[cls]);
+    }
     render();
 
     // Blunder shield: offer a take-back before the bot punishes it.
     if (cls === 'blunder' && help.warn > 0 && !mate) {
+      sfx('bad');
       board.setLayer('coach', entry.shapes);
       const undo = await new Promise((resolve) => {
-        talk(`<b>Tunggu!</b> ${entry.text}
-          <div class="row"><button class="btn primary" data-r="1">🛡 Tarik langkah${Number.isFinite(help.warn) ? ` (${help.warn})` : ''}</button>
-          <button class="btn" data-r="0">Lanjut aja</button></div>`, 'worried', 'warn');
+        talk(`<b>${L('Eits, tunggu!', 'Hold on!')}</b> ${entry.text}
+          <div class="row"><button class="btn primary" data-r="1">${icon('shield')} ${L('Tarik langkah', 'Take it back')}${Number.isFinite(help.warn) ? ` (${help.warn})` : ''}</button>
+          <button class="btn" data-r="0">${L('Lanjut aja', 'Play on')}</button></div>`, 'worried', 'warn');
         coachEl.querySelectorAll('[data-r]').forEach((b) => (b.onclick = () => resolve(b.dataset.r === '1')));
       });
       if (gone) return;
@@ -169,25 +181,32 @@ export function mountGame(root, opts) {
         board.undo();
         busy = false;
         board.setUser(color);
-        talk('Oke! Sebelum jalan, cek: bidak mana yang diserang? Setelah langkahku, apa yang jadi tidak terlindungi?', 'happy');
+        talk(L('Oke! Sebelum jalan, cek dulu: bidak mana yang lagi diserang? Habis kamu jalan, apa yang jadi nggak terjaga?', "Okay! Before you move, check: what's under attack? After your move, what's left undefended?"), 'happy');
         return;
       }
     }
 
     lastScore = myScore;
+    const big = mv.captured && VALUE[mv.captured] >= 3;
+    if (!mate) {
+      if (cls === 'blunder') { stamp(wrap, 'BLUNDER!!', 'bad', { big: true }); sfx('bad'); }
+      else if (oppErred && (cls === 'best' || cls === 'good')) stamp(wrap, L('HUKUM!', 'PUNISHED!'), 'gold');
+      else if (cls === 'best' && big && help.feedback) stamp(wrap, L('MANTAP!', 'GREAT!'), 'good');
+      else if (cls === 'best' && help.feedback) sfx('good');
+    }
     if (help.feedback) {
       const tip = ['best', 'good', 'inaccuracy'].includes(cls) ? openingTip(board.chess, mv, seenTips) : null;
-      const tipHtml = tip ? `<p class="tip">💡 ${tip}</p>` : '';
-      if (oppErred && (cls === 'best' || cls === 'good')) talk('🔥 Lawan bikin kesalahan dan kamu langsung menghukumnya!' + tipHtml, 'wow');
-      else if (cls === 'best') talk(pick(PRAISE) + tipHtml, 'happy');
-      else if (cls === 'good') talk('Langkah bagus 👍' + tipHtml, 'happy');
+      const tipHtml = tip ? `<p class="tip">${icon('bulb')}<span>${tip}</span></p>` : '';
+      if (oppErred && (cls === 'best' || cls === 'good')) talk(L('Lawan salah langkah, dan kamu langsung menghukumnya!', 'They slipped, and you punished it right away!') + tipHtml, 'wow');
+      else if (cls === 'best') talk(pick(L(PRAISE)) + tipHtml, 'happy');
+      else if (cls === 'good') talk(L('Langkah bagus.', 'Good move.') + tipHtml, 'happy');
       else {
-        const head = { inaccuracy: 'Kurang akurat (?!)', mistake: 'Kesalahan (?)', miss: 'Kesempatan terlewat', blunder: 'Blunder (??)' }[cls];
+        const head = { inaccuracy: L('Kurang akurat (?!)', 'Inaccuracy (?!)'), mistake: L('Kesalahan (?)', 'Mistake (?)'), miss: L('Kesempatan lewat', 'Missed chance'), blunder: 'Blunder (??)' }[cls];
         const mood = { inaccuracy: 'think', mistake: 'worried', miss: 'think', blunder: 'sad' }[cls];
         talk(`<b>${head}.</b> ${entry.text}${tipHtml}`, mood, cls === 'blunder' ? 'bad' : '');
         board.setLayer('coach', entry.shapes);
       }
-    } else talk('Fokus! Pino kasih review setelah game selesai.', 'think');
+    } else if (!mate) talk(L('Fokus! Review-nya nanti setelah game selesai.', "Focus! You'll get the review after the game."), 'think');
     render();
     opts.onSave?.(board.chess.pgn());
     nextTurn();
@@ -197,41 +216,51 @@ export function mountGame(root, opts) {
     const c = board.chess;
     if (!c.isGameOver()) return false;
     const result = c.isCheckmate() ? (c.turn() === me ? 'loss' : 'win') : 'draw';
-    const why = c.isCheckmate() ? 'Skakmat' : c.isStalemate() ? 'Stalemate (remis)' : c.isThreefoldRepetition() ? 'Posisi berulang 3x' : c.isInsufficientMaterial() ? 'Materi tidak cukup untuk mate' : 'Aturan 50 langkah';
+    const why = c.isCheckmate() ? L('Skakmat', 'Checkmate') : c.isStalemate() ? L('Pat, hasilnya remis', 'Stalemate') : c.isThreefoldRepetition() ? L('Posisi berulang 3 kali', 'Threefold repetition')
+      : c.isInsufficientMaterial() ? L('Bidak nggak cukup buat mat', 'Insufficient material') : L('Aturan 50 langkah', '50-move rule');
     finish(result, why);
     return true;
   }
 
   let showResult = () => {};
-  function finish(result, why) {
+  function finish(result, why, resigned = false) {
     over = true;
     busy = true;
     board.setUser(null);
     board.layers.coach = [];
     const finalPgn = board.chess.pgn();
+    const mate = board.chess.isCheckmate();
+    setTimeout(() => {
+      if (gone) return;
+      if (result === 'win') { stamp(wrap, mate ? L('SKAKMAT #', 'CHECKMATE #') : L('MENANG!', 'YOU WIN!'), 'mate', { big: true, hold: 1500 }); confetti(); sfx('win'); }
+      else if (result === 'loss') { stamp(wrap, resigned ? L('MENYERAH', 'RESIGNED') : L('SKAKMAT #', 'CHECKMATE #'), 'bad', { big: true, hold: 1200 }); sfx('lose'); }
+      else { stamp(wrap, L('REMIS', 'DRAW'), 'info', { big: true, hold: 1200 }); }
+    }, mate ? 500 : 0);
     showResult = () => {
       board.onMove = () => {};
       $('.moves').classList.remove('hidden');
       board.chess.loadPgn(finalPgn);
       board.layers.coach = [];
       board.setUser(null);
-      renderResult(result, why, finalPgn);
+      renderResult(result, why);
     };
-    renderResult(result, why, finalPgn);
+    renderResult(result, why);
     opts.onEnd?.(result, { usedHelp });
   }
 
-  function renderResult(result, why, finalPgn) {
+  function renderResult(result, why) {
     const entries = Object.values(review);
     const count = (k) => entries.filter((e) => e.cls === k).length;
     const crown = result === 'win' && !usedHelp;
-    const title = { win: crown ? '👑 Menang tanpa bantuan!' : '🎉 Kamu menang!', loss: 'Kalah kali ini', draw: 'Remis' }[result];
+    const title = { win: crown ? L('Menang tanpa bantuan!', 'Won with no help!') : L('Kamu menang!', 'You won!'), loss: L('Kalah kali ini', 'Lost this one'), draw: L('Remis', 'Draw') }[result];
     const bad = entries.filter((e) => ['blunder', 'mistake', 'miss'].includes(e.cls));
-    const list = bad.map((e, i) => `<li><button class="link" data-i="${i}">Langkah ${Math.floor(e.ply / 2) + 1}: <b>${e.san}${MARK[e.cls] || ''}</b></button> <span class="muted">${e.cls === 'miss' ? 'kesempatan terlewat' : e.cls === 'blunder' ? 'blunder' : 'kesalahan'}</span></li>`).join('');
+    const kind = (c) => (c === 'miss' ? L('kesempatan lewat', 'missed chance') : c === 'blunder' ? 'blunder' : L('kesalahan', 'mistake'));
+    const list = bad.map((e, i) => `<li><button class="link" data-i="${i}">${L('Langkah', 'Move')} ${Math.floor(e.ply / 2) + 1}: <b>${e.san}${MARK[e.cls] || ''}</b></button> <span class="muted">${kind(e.cls)}</span></li>`).join('');
     const actions = (opts.endActions || []).map((a, i) => `<button class="btn ${i === 0 ? 'primary' : ''}" data-act="${i}">${a.label}</button>`).join('');
-    talk(`<h3>${title}</h3><p class="muted">${why}</p>
-      <div class="summary"><span class="best">✓ ${count('best')} terbaik</span><span class="inaccuracy">?! ${count('inaccuracy')}</span><span class="mistake">? ${count('mistake')}</span><span class="miss">✗ ${count('miss')} terlewat</span><span class="blunder">?? ${count('blunder')}</span></div>
-      ${bad.length ? `<p>Coba lagi momen pentingnya (seperti <i>Retry</i> di Game Review):</p><ol class="review">${list}</ol>` : '<p>Tidak ada kesalahan besar. Mantap!</p>'}
+    const chip = (k, txt, i) => `<span class="${k}" style="--i:${i}">${txt}</span>`;
+    talk(`<h3>${crown ? icon('crown') : ''} ${title}</h3><p class="muted">${why}</p>
+      <div class="summary">${chip('best', `★ ${count('best')} ${L('terbaik', 'best')}`, 0)}${chip('inaccuracy', `?! ${count('inaccuracy')}`, 1)}${chip('mistake', `? ${count('mistake')}`, 2)}${chip('miss', `✗ ${count('miss')} ${L('terlewat', 'missed')}`, 3)}${chip('blunder', `?? ${count('blunder')}`, 4)}</div>
+      ${bad.length ? `<p>${L('Ulangi momen pentingnya, kayak <i>Retry</i> di Game Review:', 'Replay the key moments, like <i>Retry</i> in Game Review:')}</p><ol class="review">${list}</ol>` : `<p>${L('Nggak ada kesalahan besar. Mantap!', 'No big mistakes. Well played!')}</p>`}
       <div class="row">${actions}</div>`, result === 'win' ? 'wow' : result === 'draw' ? 'think' : 'sad', result);
     coachEl.querySelectorAll('[data-act]').forEach((b) => (b.onclick = () => { const a = opts.endActions[+b.dataset.act]; a.fn ? a.fn() : (location.hash = a.href); }));
     coachEl.querySelectorAll('[data-i]').forEach((b) => (b.onclick = () => retry(bad[+b.dataset.i])));
@@ -240,13 +269,13 @@ export function mountGame(root, opts) {
 
   // Replay a mistake position and let the player find a better move.
   function retry(e) {
-    const backHtml = '<div class="row"><button class="btn" data-back>Kembali ke hasil</button></div>';
+    const backHtml = `<div class="row"><button class="btn" data-back>${icon('left')} ${L('Balik ke hasil', 'Back to results')}</button></div>`;
     let fails = 0;
     $('.moves').classList.add('hidden');
     board.load(e.fenBefore);
     board.layers.coach = [];
     board.setUser(color);
-    talk(`<b>Retry:</b> di sini kamu main <b>${e.san}</b>. ${e.text || ''} Cari langkah yang lebih baik!${backHtml}`, 'think');
+    talk(`<b>Retry:</b> ${L(`Di sini kamu main <b>${e.san}</b>.`, `Here you played <b>${e.san}</b>.`)} ${e.text || ''} ${L('Cari langkah yang lebih bagus!', 'Find a better move!')}${backHtml}`, 'think');
     const wireBack = () => (coachEl.querySelector('[data-back]').onclick = () => showResult());
     wireBack();
     board.onMove = async (mv) => {
@@ -259,31 +288,32 @@ export function mountGame(root, opts) {
       } else if (!ok) ok = board.chess.isCheckmate();
       if (gone) return;
       if (ok) {
-        talk(`✅ <b>${mv.san}</b> — benar, itu jauh lebih baik!${backHtml}`, 'wow');
+        stamp(wrap, L('BENAR!', 'CORRECT!'), 'good');
+        talk(L(`<b>${mv.san}</b>, betul! Itu jauh lebih bagus.`, `<b>${mv.san}</b>, correct! Much better.`) + backHtml, 'wow');
       } else {
         fails++;
+        sfx('bad');
         board.undo();
         board.setUser(color);
         if (fails >= 2) board.setLayer('coach', [{ orig: e.best.slice(0, 2), dest: e.best.slice(2, 4), brush: 'green' }]);
-        talk(`Belum tepat. ${fails >= 2 ? 'Lihat panah hijau.' : 'Coba lagi!'}${backHtml}`, 'worried');
+        talk(`${L('Belum pas.', 'Not quite.')} ${fails >= 2 ? L('Ikuti panah hijau.', 'Follow the green arrow.') : L('Coba lagi!', 'Try again!')}${backHtml}`, 'worried');
       }
       wireBack();
     };
   }
 
-  // toolbar
   $('.tools').onclick = async (ev) => {
     const a = ev.target.closest('button')?.dataset.a;
     if (!a || over) return;
     if (a === 'threat') { showThreats = !showThreats; if (showThreats) usedHelp = true; render(); return; }
-    if (a === 'resign') { if (confirm('Yakin menyerah?')) finish('loss', 'Kamu menyerah'); return; }
+    if (a === 'resign') { if (confirm(L('Yakin mau nyerah?', 'Resign this game?'))) finish('loss', L('Kamu menyerah', 'You resigned'), true); return; }
     if (busy || board.chess.turn() !== me) return;
     if (a === 'hint' && help.hints > 0) {
       help.hints--; usedHelp = true; opts.onHelp?.(help);
       const [l] = await pre;
       if (gone || over) return;
       board.setLayer('hint', [{ orig: l.move.slice(0, 2), dest: l.move.slice(2, 4), brush: 'green' }]);
-      talk('Coba ikuti panah hijau 😉 Pikirkan juga <i>kenapa</i> itu langkah bagus.', 'happy');
+      talk(L('Coba ikuti panah hijau. Pikirin juga <i>kenapa</i> itu langkah bagus.', 'Try the green arrow. And think about <i>why</i> it works.'), 'happy');
     }
     if (a === 'undo' && help.undo > 0 && board.chess.history().length >= 2) {
       help.undo--; usedHelp = true;
@@ -295,14 +325,127 @@ export function mountGame(root, opts) {
       pre = coachAnalyse(board.chess.fen());
       pre.then((l) => { if (!gone && help.feedback && l[0]) setEval(l[0].score); });
       board.setUser(color);
-      talk('Langkah ditarik. Coba lagi!', 'happy');
+      talk(L('Langkah ditarik. Coba lagi!', 'Move taken back. Try again!'), 'happy');
     }
     render();
   };
 
-  talk(opts.pgn ? 'Lanjut game sebelumnya. Semangat!' : `Lawanmu: <b>${bot.name}</b>. ${bot.bio} Kamu main <b>${color === 'white' ? 'putih' : 'hitam'}</b>.`, 'happy');
+  talk(opts.greet || (opts.pgn ? L('Lanjut game tadi. Semangat!', 'Picking up where you left off. You got this!')
+    : L(`Lawanmu <b>${bot.name}</b> (${bot.elo}). Kamu pegang <b>${sideName(color)}</b>. Gas!`, `You're facing <b>${bot.name}</b> (${bot.elo}). You have <b>${sideName(color)}</b>. Let's go!`)), 'happy');
   if (help.feedback) setEval(0);
   render();
-  nextTurn();
+  const intro = opts.intro
+    ? versus({ name: L('Kamu', 'You'), sub: sideName(color), av: youAvatar(), color: '#5cc8ff' }, { name: bot.name, sub: `${bot.elo}`, av: avatar(bot.av), color: bot.legend ? '#ffb347' : '#ff6b6b' })
+    : Promise.resolve();
+  intro.then(() => { if (!gone) nextTurn(); });
   return () => { gone = true; board.destroy(); };
+}
+
+/** #/play (pick opponent) and #/play/game */
+export function playScreen(app, sub) {
+  return sub === 'game' ? playGame(app) : setup(app);
+}
+
+let tab = 'bots';
+function setup(app) {
+  let sel = findBot(store.lastBot) || BOTS[0], color = 'white', assisted = true;
+  if (sel.legend) tab = 'legends';
+  const crowns = store.crowns;
+  const helpNote = () => (assisted
+    ? L('Hint, undo, peringatan blunder, panah ancaman, eval bar, dan masukan tiap langkah.', 'Hints, undo, blunder warnings, threat arrows, eval bar, and feedback on every move.')
+    : L('Kayak game beneran. Pino diam sampai game selesai, lalu kasih review.', 'Like a real game. Pino stays quiet until the end, then reviews it.'));
+  app.innerHTML = `<section class="page">
+    <div class="page-head"><h1 class="grow">${L('Main vs Bot', 'Play a Bot')}</h1>
+      <div class="tabs"><button data-t="bots">${icon('swords')}${L('Bot latihan', 'Training bots')}</button><button data-t="legends">${icon('crown')}${L('Legenda', 'Legends')}</button></div></div>
+    <div class="setup">
+      <div class="setup-left"><div class="bots stagger"></div></div>
+      <div class="detail"></div>
+    </div></section>`;
+  const $ = (s) => app.querySelector(s);
+  const drawBots = () => {
+    app.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === tab));
+    const list = tab === 'bots' ? BOTS : LEGEND_BOTS;
+    $('.bots').innerHTML = list.map((b, i) => `<button class="bot ${b === sel ? 'sel' : ''}" data-id="${b.id}" style="--i:${i}">
+      ${avatar(b.av)}<b>${b.name}</b><span class="elo">${b.elo}</span>
+      <span class="crown">${crowns[b.id] === 2 ? icon('crown') : crowns[b.id] === 1 ? icon('star') : ''}</span></button>`).join('');
+  };
+  const drawDetail = () => {
+    $('.detail').innerHTML = `<div class="detail-head">${avatar(sel.av)}<div><h2>${sel.name}</h2>
+        <span class="chip">${icon('bolt')} ${sel.elo}</span> ${sel.tag ? `<span class="tag">${L(sel.tag)}</span>` : ''}</div></div>
+      <div class="bio">${L(sel.bio)}${sel.legend ? `<p class="note">${L(LEGEND_NOTE)}</p>` : `<p class="note">${L('Menang tanpa bantuan = mahkota. Dapat mahkota? Naik ke bot berikutnya.', 'Win with no help to earn a crown, then move up to the next bot.')}</p>`}</div>
+      <div class="opts">
+        <div class="seg" data-k="color"><button data-v="white" class="${color === 'white' ? 'on' : ''}">${icon('king')}${L('Putih', 'White')}</button><button data-v="black" class="${color === 'black' ? 'on' : ''}">${icon('king', 'dark')}${L('Hitam', 'Black')}</button><button data-v="random" class="${color === 'random' ? 'on' : ''}">${icon('dice')}${L('Acak', 'Random')}</button></div>
+        <div class="seg" data-k="help"><button data-v="1" class="${assisted ? 'on' : ''}">${icon('buoy')}${L('Dibantu', 'Assisted')}</button><button data-v="0" class="${assisted ? '' : 'on'}">${icon('fire')}${L('Tanpa bantuan', 'No help')}</button></div>
+        <p class="muted small help-note">${helpNote()}</p>
+      </div>
+      <button class="btn primary big shine" data-go>${icon('play')} ${L('Mulai main', 'Start game')}</button>`;
+  };
+  drawBots(); drawDetail();
+  app.querySelector('.tabs').onclick = (e) => {
+    const b = e.target.closest('button');
+    if (!b || b.dataset.t === tab) return;
+    tab = b.dataset.t;
+    drawBots();
+  };
+  $('.bots').onclick = (e) => {
+    const b = e.target.closest('.bot');
+    if (!b) return;
+    sel = findBot(b.dataset.id);
+    sfx('pop');
+    app.querySelectorAll('.bot').forEach((x) => x.classList.toggle('sel', x === b));
+    drawDetail();
+  };
+  $('.detail').onclick = (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.go !== undefined) {
+      const c = color === 'random' ? (Math.random() < 0.5 ? 'white' : 'black') : color;
+      store.lastBot = sel.id;
+      store.current = { bot: sel.id, color: c, assisted, pgn: '' };
+      save();
+      location.hash = '#/play/game';
+      return;
+    }
+    const seg = b.closest('.seg');
+    if (!seg) return;
+    seg.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+    if (seg.dataset.k === 'color') color = b.dataset.v;
+    else { assisted = b.dataset.v === '1'; $('.help-note').textContent = helpNote(); }
+  };
+  return null;
+}
+
+function playGame(app) {
+  const cur = store.current;
+  const bot = cur && findBot(cur.bot, cur.elo);
+  if (!bot) { store.current = null; location.hash = '#/play'; return null; }
+  cur.bot = bot.id;
+  const help = cur.assisted
+    ? { warn: Infinity, hints: Infinity, undo: Infinity, threats: true, feedback: true }
+    : { warn: 0, hints: 0, undo: 0, threats: false, feedback: false };
+  return mountGame(app, {
+    bot, color: cur.color, pgn: cur.pgn, help,
+    intro: !cur.started,
+    greet: cur.fromArchive && !cur.started ? L(`Posisinya dari partai legendaris. Sekarang kamu pegang <b>${sideName(cur.color)}</b> lawan <b>${bot.name}</b>. Bisa lebih bagus dari aslinya?`, `This position is from a legendary game. Now you have <b>${sideName(cur.color)}</b> against <b>${bot.name}</b>. Can you beat the original?`) : null,
+    onSave: (pgn) => { cur.pgn = pgn; cur.started = true; save(); },
+    onEnd: (result, { usedHelp }) => {
+      store.current = null;
+      store.games++;
+      if (result === 'win') {
+        store.wins++;
+        if (!cur.fromArchive) {
+          store.bestBot = Math.max(store.bestBot, bot.elo);
+          store.crowns[bot.id] = Math.max(store.crowns[bot.id] || 0, usedHelp ? 1 : 2);
+        }
+      }
+      save();
+      bumpDaily('games');
+    },
+    endActions: [
+      cur.fromArchive
+        ? { label: L('Balik ke arsip', 'Back to archive'), href: `#/archive/${cur.fromArchive}` }
+        : { label: L('Main lagi', 'Play again'), fn: () => { store.current = { ...cur, pgn: '', started: false }; save(); restart(); } },
+      { label: L('Ganti lawan', 'New opponent'), href: '#/play' },
+    ],
+  });
 }

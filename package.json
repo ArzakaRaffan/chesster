@@ -18,6 +18,8 @@
   },
   "license": "GPL-3.0-or-later",
   "dependencies": {
+    "@fontsource-variable/nunito": "^5.3.1",
+    "@fontsource/lilita-one": "^5.3.1",
     "@lichess-org/chessground": "^10.5.0",
     "chess.js": "^1.4.0",
     "stockfish": "^19.0.1"

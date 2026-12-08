@@ -1,335 +1,400 @@
-// Lessons, opening lines and checkmate drills. Every FEN/move here is validated by `npm run check`.
+// Lessons, opening lines and checkmate drills (ID + EN). Every FEN/move here is validated by `npm run check`.
+// Text fields are { id, en }; move lists are [SAN, idText, enText].
 
 export const LESSONS = [
   {
     id: 'hanging',
-    title: 'Jangan Gantung Bidak',
-    tag: 'Paling penting',
-    body: `
-<p>Nilai bidak: <b>Pion 1 · Kuda 3 · Gajah 3 · Benteng 5 · Ratu 9</b>. Raja tak ternilai.</p>
-<p>Bidak <b>tergantung</b> (hanging) = diserang tapi <b>tidak dilindungi</b>, atau diserang oleh bidak yang <b>lebih murah</b> (misal ratu diserang pion).</p>
-<p>Di rating 400–800, mayoritas game dimenangkan oleh pemain yang <b>lebih sedikit menggantung bidak</b>. Bukan yang hafal opening paling banyak.</p>
-<p>Di diagram: pion e5 hitam diserang kuda f3 dan tidak ada yang melindungi. Putih bisa ambil gratis.</p>`,
+    title: { id: 'Jangan Gantung Bidak', en: "Don't Hang Your Pieces" },
+    tag: { id: 'Paling penting', en: 'Most important' },
+    body: {
+      id: `<p>Nilai bidak kira-kira: <b>pion 1, kuda 3, gajah 3, benteng 5, ratu 9</b>. Raja nggak ternilai, karena kalau raja kena mat, game selesai.</p>
+<p>Bidak <b>menggantung</b> artinya bidak yang diserang tapi nggak ada yang jaga. Bisa juga diserang bidak yang lebih murah, misalnya ratumu diserang pion.</p>
+<p>Di rating 400 sampai 800, yang menang biasanya bukan yang hafal opening paling banyak, tapi yang <b>paling jarang ngasih bidak gratis</b>.</p>
+<p>Lihat diagram: pion hitam di e5 diserang kuda f3, dan nggak ada yang jaga. Putih tinggal makan.</p>`,
+      en: `<p>Rough piece values: <b>pawn 1, knight 3, bishop 3, rook 5, queen 9</b>. The king is priceless: lose it and the game is over.</p>
+<p>A <b>hanging</b> piece is attacked and not defended. It also counts when a cheaper piece attacks it, like a pawn attacking your queen.</p>
+<p>Between 400 and 800, games aren't won by whoever knows the most openings. They're won by whoever <b>gives away the fewest free pieces</b>.</p>
+<p>In the diagram, Black's pawn on e5 is attacked by the knight on f3 and nothing defends it. White just takes it.</p>`,
+    },
     diagram: { fen: 'rnbqkbnr/ppp2ppp/8/3pp3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 3', shapes: [{ orig: 'f3', dest: 'e5', brush: 'green' }, { orig: 'e5', brush: 'red' }] },
     practice: { theme: 'hangingPiece' },
   },
   {
     id: 'cct',
-    title: 'Rutinitas Sebelum Melangkah',
-    tag: 'Kebiasaan',
-    body: `
-<p>Sebelum <b>setiap</b> langkah, tanya 3 hal (Check · Capture · Threat):</p>
+    title: { id: 'Cek Dulu Sebelum Jalan', en: 'Check Before You Move' },
+    tag: { id: 'Kebiasaan', en: 'Habit' },
+    body: {
+      id: `<p>Sebelum <b>tiap</b> langkah, tanya tiga hal ini:</p>
 <ol>
-<li><b>Langkah lawan barusan mengancam apa?</b> Ada bidakku yang diserang? Ada skak/skakmat mengancam?</li>
-<li><b>Ada skak, makan, atau ancaman untukku?</b> Cek dulu langkah yang paling memaksa.</li>
-<li><b>Setelah langkahku, apa yang jadi tidak terlindungi?</b> Bayangkan bidakmu sudah pindah, lalu lihat dari sisi lawan.</li>
+<li><b>Lawan barusan ngancam apa?</b> Ada bidakku yang diserang? Ada ancaman skak atau mat?</li>
+<li><b>Aku punya skak, makan, atau ancaman?</b> Cek langkah yang paling memaksa dulu.</li>
+<li><b>Habis aku jalan, bidak mana yang jadi nggak terjaga?</b> Bayangin bidakmu udah pindah, terus lihat dari sisi lawan.</li>
 </ol>
-<p>Butuh 10 detik. Ini satu kebiasaan yang paling cepat menaikkan rating dari 500 ke 1000.</p>
-<p>Di mode Main, tombol <b>👁 Ancaman</b> menandai bidak yang tergantung: <span class="red">merah</span> = punyamu, <span class="green">hijau</span> = punya lawan (bisa kamu makan).</p>`,
+<p>Cuma 10 detik, tapi ini kebiasaan paling cepat buat naik dari 500 ke 1000.</p>
+<p>Di mode Main, tombol <b>Ancaman</b> (ikon mata) menandai bidak yang menggantung: <span class="red">merah</span> punyamu, <span class="green">hijau</span> punya lawan yang bisa kamu makan.</p>`,
+      en: `<p>Before <b>every</b> move, ask three questions:</p>
+<ol>
+<li><b>What does their last move threaten?</b> Is something of mine attacked? Is a check or mate coming?</li>
+<li><b>Do I have a check, a capture, or a threat?</b> Look at the most forcing moves first.</li>
+<li><b>After my move, what's left undefended?</b> Picture your piece on its new square and look from their side.</li>
+</ol>
+<p>It takes ten seconds, and it's the fastest habit for going from 500 to 1000.</p>
+<p>In Play mode, the <b>Threats</b> button (the eye) marks hanging pieces: <span class="red">red</span> for yours, <span class="green">green</span> for theirs that you can take.</p>`,
+    },
     practice: { theme: 'hangingPiece' },
   },
   {
     id: 'opening',
-    title: 'Prinsip Pembukaan',
-    tag: 'Opening',
-    body: `
-<ol>
-<li><b>Kuasai tengah</b> dengan pion: e4/d4 (putih), e5/d5 (hitam).</li>
-<li><b>Kembangkan kuda & gajah</b> ke petak aktif. Kuda biasanya sebelum gajah.</li>
-<li><b>Rokade</b> sebelum langkah ~10. Raja di tengah = sasaran empuk.</li>
-<li><b>Jangan gerakkan bidak yang sama dua kali</b> kecuali terpaksa.</li>
-<li><b>Jangan keluarkan ratu terlalu cepat.</b> Lawan akan mengusirnya sambil berkembang.</li>
-<li><b>Hubungkan benteng</b>: setelah bidak kecil keluar & rokade, benteng saling melindungi.</li>
+    title: { id: 'Prinsip Pembukaan', en: 'Opening Principles' },
+    tag: { id: 'Opening', en: 'Opening' },
+    body: {
+      id: `<ol>
+<li><b>Rebut tengah</b> pakai pion: e4/d4 kalau putih, e5/d5 kalau hitam.</li>
+<li><b>Keluarkan kuda dan gajah</b> ke petak yang aktif. Biasanya kuda dulu, baru gajah.</li>
+<li><b>Rokade</b> sebelum sekitar langkah 10. Raja di tengah gampang diserang.</li>
+<li><b>Jangan jalanin bidak yang sama dua kali</b>, kecuali terpaksa.</li>
+<li><b>Jangan buru-buru keluarin ratu.</b> Lawan bakal ngusir ratumu sambil ngembangin bidak.</li>
+<li><b>Sambungkan benteng.</b> Setelah bidak kecil keluar dan kamu rokade, kedua benteng saling jaga.</li>
 </ol>
-<p>Di diagram: kedua pihak sudah ikuti semua prinsip. Tengah dikuasai, kuda & gajah aktif, putih sudah rokade.</p>`,
+<p>Di diagram, dua-duanya udah ikut semua prinsip: tengah direbut, kuda dan gajah aktif, putih udah rokade.</p>`,
+      en: `<ol>
+<li><b>Grab the center</b> with pawns: e4/d4 as White, e5/d5 as Black.</li>
+<li><b>Develop knights and bishops</b> to active squares. Knights usually before bishops.</li>
+<li><b>Castle</b> by around move 10. A king in the middle is an easy target.</li>
+<li><b>Don't move the same piece twice</b> unless you have to.</li>
+<li><b>Don't rush your queen out.</b> They'll chase it while developing.</li>
+<li><b>Connect your rooks.</b> Once your minor pieces are out and you've castled, the rooks protect each other.</li>
+</ol>
+<p>In the diagram, both sides followed every principle: center taken, knights and bishops active, White already castled.</p>`,
+    },
     diagram: { fen: 'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQ1RK1 w kq - 6 5', shapes: [] },
     practice: { openings: true },
   },
   {
     id: 'fork',
-    title: 'Fork (Garpu)',
-    tag: 'Taktik',
-    body: `
-<p><b>Fork</b> = satu bidak menyerang dua (atau lebih) bidak lawan sekaligus. Lawan cuma bisa menyelamatkan satu.</p>
-<p><b>Kuda</b> adalah raja fork karena loncatannya sulit dilihat. Fork paling mematikan: <b>skak + serang ratu/benteng</b> ("royal fork"), karena lawan wajib urus skak dulu.</p>
-<p>Cara mencari: lihat petak yang bisa didatangi bidakmu, lalu cek apakah dari sana ia menyerang 2 target bernilai.</p>
-<p>Di diagram: Nc7+ menyerang raja e8 dan benteng a8. Raja harus menghindar, benteng dimakan.</p>`,
+    title: { id: 'Fork (Garpu)', en: 'The Fork' },
+    tag: { id: 'Taktik', en: 'Tactics' },
+    body: {
+      id: `<p><b>Fork</b> itu satu bidak nyerang dua bidak lawan (atau lebih) sekaligus. Lawan cuma bisa nyelamatin satu.</p>
+<p><b>Kuda</b> rajanya fork, karena lompatannya susah dilihat. Fork paling mematikan: <b>skak sambil nyerang ratu atau benteng</b>. Lawan wajib urus skak dulu, jadi bidak satunya pasti lepas.</p>
+<p>Cara nyarinya: lihat petak yang bisa didatangi bidakmu, terus cek apakah dari sana dia nyerang dua target berharga.</p>
+<p>Di diagram: Nc7+ nyerang raja di e8 dan benteng di a8. Raja harus menghindar, bentengnya dimakan.</p>`,
+      en: `<p>A <b>fork</b> is one piece attacking two (or more) enemy pieces at once. They can only save one.</p>
+<p>The <b>knight</b> is the king of forks because its jumps are hard to see. The deadliest fork is <b>check plus an attack on the queen or a rook</b>. They have to deal with the check, so the other piece falls.</p>
+<p>How to spot one: look at the squares your pieces can reach, then check if any of them hits two valuable targets.</p>
+<p>In the diagram, Nc7+ attacks the king on e8 and the rook on a8. The king has to move, and the rook falls.</p>`,
+    },
     diagram: { fen: 'r3k3/8/8/1N6/8/8/8/4K3 w - - 0 1', shapes: [{ orig: 'b5', dest: 'c7', brush: 'green' }, { orig: 'c7', dest: 'e8', brush: 'red' }, { orig: 'c7', dest: 'a8', brush: 'red' }] },
     practice: { theme: 'fork' },
   },
   {
     id: 'pin',
-    title: 'Pin & Skewer',
-    tag: 'Taktik',
-    body: `
-<p><b>Pin</b>: bidak tidak bisa (atau tidak boleh) bergerak karena di belakangnya ada bidak yang lebih berharga. Kalau di belakangnya raja, bergerak itu ilegal.</p>
-<p>Di diagram: gajah b5 mem-pin kuda c6 ke raja e8. Kuda itu "lumpuh". Serang bidak yang ter-pin dengan pion!</p>
-<p><b>Skewer</b> (tusuk sate) kebalikannya: bidak berharga di depan diserang, saat ia menghindar, bidak di belakangnya dimakan. Contoh: Ra6+ lalu Rxh6 memakan ratu.</p>`,
+    title: { id: 'Pin & Skewer', en: 'Pins & Skewers' },
+    tag: { id: 'Taktik', en: 'Tactics' },
+    body: {
+      id: `<p><b>Pin</b>: bidak nggak bisa (atau nggak boleh) gerak karena di belakangnya ada bidak yang lebih berharga. Kalau di belakangnya raja, gerak malah ilegal.</p>
+<p>Diagram pertama: gajah b5 nge-pin kuda c6 ke raja e8. Kudanya lumpuh. Tips: serang bidak yang ke-pin pakai pion!</p>
+<p><b>Skewer</b> kebalikannya: bidak berharga di depan diserang, dia kabur, lalu bidak di belakangnya dimakan. Diagram kedua: Ra6+ dulu, lalu Rxh6 makan ratu.</p>`,
+      en: `<p><b>Pin</b>: a piece can't (or shouldn't) move because something more valuable sits behind it. If the king is behind it, moving is illegal.</p>
+<p>First diagram: the bishop on b5 pins the knight on c6 to the king on e8. That knight is frozen. Tip: attack pinned pieces with pawns!</p>
+<p>A <b>skewer</b> is the reverse: the valuable piece in front is attacked, it steps aside, and the piece behind it gets taken. Second diagram: Ra6+ first, then Rxh6 wins the queen.</p>`,
+    },
     diagram: { fen: 'r1bqkbnr/ppp2ppp/2np4/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 4', shapes: [{ orig: 'b5', dest: 'e8', brush: 'red' }, { orig: 'c6', brush: 'yellow' }] },
     diagram2: { fen: '8/8/2k4q/8/8/8/8/R5K1 w - - 0 1', shapes: [{ orig: 'a1', dest: 'a6', brush: 'green' }, { orig: 'a6', dest: 'h6', brush: 'red' }] },
     practice: { theme: 'pin' },
   },
   {
     id: 'discovered',
-    title: 'Serangan Terbuka (Discovered Attack)',
-    tag: 'Taktik',
-    body: `
-<p>Satu bidak bergerak dan <b>membuka jalur</b> bidak di belakangnya. Hasilnya dua ancaman dalam satu langkah.</p>
-<p>Paling kuat: <b>discovered check</b>. Bidak yang bergerak bebas menyerang apa saja, karena lawan wajib urus skak dulu.</p>
-<p>Di diagram: Nc5+ membuka skak dari benteng e1 <b>dan</b> kuda menyerang ratu b7. Ratu hilang.</p>`,
+    title: { id: 'Serangan Terbuka', en: 'Discovered Attacks' },
+    tag: { id: 'Taktik', en: 'Tactics' },
+    body: {
+      id: `<p>Satu bidak jalan dan <b>membuka jalur</b> bidak di belakangnya. Hasilnya dua ancaman dalam satu langkah.</p>
+<p>Yang paling kuat: <b>skak terbuka</b> (discovered check). Bidak yang jalan bebas nyerang apa aja, karena lawan wajib urus skaknya dulu.</p>
+<p>Di diagram: Nc5+ membuka skak dari benteng e1, <b>dan</b> kudanya nyerang ratu di b7. Ratunya hilang.</p>`,
+      en: `<p>One piece moves and <b>uncovers</b> the line of a piece behind it. Two threats in one move.</p>
+<p>The strongest version is a <b>discovered check</b>: the piece that moves can attack anything, because they have to answer the check first.</p>
+<p>In the diagram, Nc5+ uncovers a check from the rook on e1 <b>and</b> the knight attacks the queen on b7. The queen is lost.</p>`,
+    },
     diagram: { fen: '4k3/1q6/8/8/4N3/8/8/4R1K1 w - - 0 1', shapes: [{ orig: 'e4', dest: 'c5', brush: 'green' }, { orig: 'e1', dest: 'e8', brush: 'red' }, { orig: 'c5', dest: 'b7', brush: 'red' }] },
     practice: { theme: 'discoveredAttack' },
   },
   {
     id: 'mates',
-    title: 'Pola Skakmat',
-    tag: 'Skakmat',
-    body: `
-<p><b>Back-rank mate</b>: raja terkurung pion sendiri di baris belakang, lalu benteng/ratu masuk. Cegah dengan memberi raja "jendela" (misal h3/h6) saat ada waktu.</p>
-<p><b>Scholar's mate</b>: Qh5/Qf3 + Bc4 menyerang f7. Kalau lawan melakukannya, tutup dengan ...g6 atau ...Qe7, jangan panik.</p>
-<p>Biasakan cek <b>semua skak</b> yang kamu punya setiap langkah. Kadang salah satunya mate.</p>`,
+    title: { id: 'Pola Skakmat', en: 'Checkmate Patterns' },
+    tag: { id: 'Skakmat', en: 'Checkmate' },
+    body: {
+      id: `<p><b>Mat baris belakang</b> (back-rank mate): raja kekurung pion sendiri di baris belakang, lalu benteng atau ratu masuk. Cegahnya gampang: kasih raja "jendela", misalnya h3 atau h6, kalau ada waktu.</p>
+<p><b>Scholar's mate</b>: ratu di h5/f3 plus gajah c4 ngincer f7. Kalau lawan nyoba ini, tutup pakai ...g6 atau ...Qe7. Jangan panik.</p>
+<p>Biasakan cek <b>semua skak</b> yang kamu punya tiap langkah. Siapa tahu salah satunya mat.</p>`,
+      en: `<p><b>Back-rank mate</b>: the king is boxed in by its own pawns on the back rank, then a rook or queen slides in. Easy prevention: give your king an escape square like h3 or h6 when you have time.</p>
+<p><b>Scholar's mate</b>: queen on h5/f3 plus bishop on c4, both hitting f7. If they try it, block with ...g6 or ...Qe7. Don't panic.</p>
+<p>Make it a habit to look at <b>every check</b> you have each move. One of them might be mate.</p>`,
+    },
     diagram: { fen: '6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1', shapes: [{ orig: 'd1', dest: 'd8', brush: 'green' }] },
     diagram2: { fen: 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4', shapes: [{ orig: 'h5', dest: 'f7', brush: 'green' }, { orig: 'c4', dest: 'f7', brush: 'paleGreen' }] },
     practice: { theme: 'mateIn1' },
   },
   {
     id: 'basicmate',
-    title: 'Mematikan Raja Sendirian',
-    tag: 'Skakmat',
-    body: `
-<p>Kalau lawan tinggal raja, kamu <b>wajib</b> bisa menyelesaikan. Kalau tidak, hasilnya remis.</p>
+    title: { id: 'Skakmat Raja Sendirian', en: 'Mating a Lone King' },
+    tag: { id: 'Skakmat', en: 'Checkmate' },
+    body: {
+      id: `<p>Kalau lawan tinggal raja doang, kamu <b>wajib</b> bisa nyelesaiin. Kalau nggak, hasilnya remis.</p>
 <ol>
-<li><b>Kurung</b> raja lawan ke kotak yang makin kecil (ratu jaga jarak "loncatan kuda" dari raja lawan).</li>
-<li><b>Dekatkan rajamu.</b> Ratu/benteng sendirian tidak bisa mate.</li>
-<li><b>Awas stalemate!</b> Kalau raja lawan tidak punya langkah legal & tidak sedang skak = remis.</li>
+<li><b>Kurung</b> raja lawan ke kotak yang makin sempit. Ratumu jaga jarak satu lompatan kuda dari raja lawan.</li>
+<li><b>Bawa rajamu mendekat.</b> Ratu atau benteng sendirian nggak bisa ngasih mat.</li>
+<li><b>Awas pat!</b> Kalau raja lawan nggak bisa jalan ke mana-mana tapi nggak lagi diskak, hasilnya remis.</li>
 </ol>
-<p>Latih sampai bisa tanpa mikir di bagian "Latihan Skakmat".</p>`,
+<p>Latih terus di Latihan Skakmat sampai bisa tanpa mikir.</p>`,
+      en: `<p>When they're down to a bare king, you <b>must</b> be able to finish. If you can't, it's a draw.</p>
+<ol>
+<li><b>Box in</b> their king, shrinking its space. Keep your queen a knight's jump away from it.</li>
+<li><b>Bring your own king.</b> A queen or rook alone can't deliver mate.</li>
+<li><b>Watch out for stalemate!</b> If their king has no legal move and isn't in check, it's a draw.</li>
+</ol>
+<p>Drill it in Checkmate Practice until it's automatic.</p>`,
+    },
     practice: { mates: true },
   },
   {
     id: 'position',
-    title: 'Posisi: Bidak Aktif & Rencana',
-    tag: 'Positioning',
-    body: `
-<ol>
-<li><b>Bidak aktif > bidak pasif.</b> Kuda di tengah, gajah di diagonal terbuka, benteng di file terbuka (tanpa pion).</li>
-<li><b>Benteng di baris ke-7</b> (baris ke-2 untuk hitam) menyerang pion & mengurung raja.</li>
-<li><b>Keamanan raja.</b> Jangan dorong pion di depan raja yang sudah rokade tanpa alasan.</li>
-<li><b>Unggul materi? Tukar bidak.</b> Makin sedikit bidak, makin mudah menang. Tertinggal? Hindari tukar.</li>
-<li><b>Bingung mau ngapain?</b> Cari bidakmu yang paling jelek, lalu perbaiki posisinya.</li>
+    title: { id: 'Posisi: Bidak Aktif & Rencana', en: 'Active Pieces & Plans' },
+    tag: { id: 'Posisi', en: 'Strategy' },
+    body: {
+      id: `<ol>
+<li><b>Bidak aktif lebih kuat dari bidak pasif.</b> Kuda di tengah, gajah di diagonal terbuka, benteng di lajur terbuka (lajur tanpa pion).</li>
+<li><b>Benteng di baris ke-7</b> (baris ke-2 kalau hitam) makan pion dan ngurung raja.</li>
+<li><b>Jaga keamanan raja.</b> Jangan asal dorong pion di depan raja yang udah rokade.</li>
+<li><b>Lagi unggul materi? Tukar bidak.</b> Makin sedikit bidak, makin gampang menang. Lagi kalah materi? Hindari tukar.</li>
+<li><b>Bingung mau ngapain?</b> Cari bidakmu yang posisinya paling jelek, terus perbaiki.</li>
 </ol>
-<p>Di diagram: benteng putih menguasai file d yang terbuka dan siap masuk ke d7.</p>`,
+<p>Di diagram: benteng putih nguasai lajur d yang terbuka dan siap masuk ke d7.</p>`,
+      en: `<ol>
+<li><b>Active pieces beat passive ones.</b> Knights in the center, bishops on open diagonals, rooks on open files (files with no pawns).</li>
+<li><b>A rook on the 7th rank</b> (2nd for Black) eats pawns and traps the king.</li>
+<li><b>Keep your king safe.</b> Don't push the pawns in front of your castled king without a reason.</li>
+<li><b>Ahead in material? Trade pieces.</b> Fewer pieces make it easier to win. Behind? Avoid trades.</li>
+<li><b>No idea what to do?</b> Find your worst piece and improve it.</li>
+</ol>
+<p>In the diagram, White's rook owns the open d-file and is ready to land on d7.</p>`,
+    },
     diagram: { fen: '2r3k1/pp3ppp/8/8/8/8/PP3PPP/3R2K1 w - - 0 1', shapes: [{ orig: 'd1', dest: 'd7', brush: 'green' }] },
     practice: { play: true },
   },
   {
     id: 'endgame',
-    title: 'Endgame Dasar',
-    tag: 'Endgame',
-    body: `
-<ol>
-<li><b>Raja jadi pemain aktif.</b> Di endgame, bawa raja ke tengah.</li>
-<li><b>Passed pawn harus didorong.</b> Pion tanpa penghalang pion lawan adalah calon ratu.</li>
-<li><b>Benteng di belakang passed pawn</b> (punyamu atau punya lawan).</li>
-<li><b>Oposisi</b>: di endgame raja+pion, raja yang berhadapan dengan jarak 1 petak dan <i>bukan</i> giliran jalan = yang menang posisi.</li>
+    title: { id: 'Dasar Endgame', en: 'Endgame Basics' },
+    tag: { id: 'Endgame', en: 'Endgame' },
+    body: {
+      id: `<ol>
+<li><b>Raja ikut main.</b> Di endgame, bawa raja ke tengah.</li>
+<li><b>Dorong pion bebas.</b> Pion yang nggak dihadang pion lawan (passed pawn) itu calon ratu.</li>
+<li><b>Taruh benteng di belakang pion bebas</b>, punyamu ataupun punya lawan.</li>
+<li><b>Oposisi:</b> di endgame raja dan pion, kalau dua raja berhadapan dengan jarak satu petak, yang <i>nggak</i> dapat giliran jalan yang untung.</li>
 </ol>`,
+      en: `<ol>
+<li><b>Your king becomes a fighter.</b> In the endgame, bring it to the center.</li>
+<li><b>Push passed pawns.</b> A pawn with no enemy pawns in its way is a future queen.</li>
+<li><b>Put rooks behind passed pawns</b>, yours or theirs.</li>
+<li><b>Opposition:</b> in king-and-pawn endgames, when the kings face each other one square apart, the side <i>not</i> to move has the upper hand.</li>
+</ol>`,
+    },
     diagram: { fen: '8/8/8/4k3/8/4K3/4P3/8 w - - 0 1', shapes: [{ orig: 'e3', dest: 'd3', brush: 'green' }] },
     practice: { theme: 'endgame' },
   },
 ];
 
-// moves: [SAN, comment] for both sides, starting with white.
 export const OPENINGS = [
   {
-    id: 'italian', name: 'Italian Game', side: 'white',
-    desc: 'Opening klasik 1.e4: cepat berkembang, gajah membidik f7, rokade cepat.',
+    id: 'italian', name: { id: 'Italian Game', en: 'Italian Game' }, side: 'white',
+    desc: { id: 'Pembukaan klasik 1.e4: bidak cepat keluar, gajah ngincer f7, rokade cepat.', en: 'A classic 1.e4 opening: quick development, bishop eyeing f7, early castling.' },
     moves: [
-      ['e4', 'Rebut tengah & buka jalan untuk gajah dan ratu.'],
-      ['e5', 'Hitam juga merebut tengah.'],
-      ['Nf3', 'Kembangkan kuda sambil menyerang pion e5.'],
-      ['Nc6', 'Hitam melindungi e5 sambil berkembang.'],
-      ['Bc4', 'Gajah ke diagonal aktif, membidik f7, titik terlemah hitam.'],
-      ['Bc5', 'Hitam membalas dengan cara yang sama, membidik f2.'],
-      ['c3', 'Menyiapkan d4 dan memberi jalan mundur untuk gajah.'],
-      ['Nf6', 'Hitam berkembang & menyerang e4.'],
-      ['d3', 'Lindungi e4 dengan tenang. Solid!'],
-      ['d6', 'Hitam memperkuat e5.'],
-      ['O-O', 'Rokade: raja aman, benteng siap main.'],
-      ['O-O', 'Hitam juga rokade.'],
-      ['Re1', 'Benteng ke file e, mendukung pion e4.'],
-      ['a6', 'Hitam memberi ruang mundur untuk gajah c5.'],
-      ['Bb3', 'Gajah mundur duluan agar tidak diusir dengan ...d5 atau ...Na5.'],
+      ['e4', 'Rebut tengah dan buka jalan buat gajah dan ratu.', 'Grab the center and open lines for the bishop and queen.'],
+      ['e5', 'Hitam juga ngerebut tengah.', 'Black claims the center too.'],
+      ['Nf3', 'Kuda keluar sambil nyerang pion e5.', 'Develop the knight and hit e5.'],
+      ['Nc6', 'Hitam jaga e5 sambil ngeluarin kuda.', 'Black defends e5 while developing.'],
+      ['Bc4', 'Gajah ke diagonal aktif, ngincer f7, titik paling lemah hitam.', "Bishop to an active diagonal, aiming at f7, Black's weakest square."],
+      ['Bc5', 'Hitam balas dengan cara yang sama, ngincer f2.', 'Black mirrors it, aiming at f2.'],
+      ['c3', 'Siapin d4, sekalian kasih jalan mundur buat gajah.', 'Prepares d4 and gives the bishop a retreat.'],
+      ['Nf6', 'Hitam ngeluarin kuda dan nyerang e4.', 'Black develops and attacks e4.'],
+      ['d3', 'Jaga e4 dengan tenang. Solid!', 'Calmly defend e4. Solid!'],
+      ['d6', 'Hitam memperkuat e5.', 'Black reinforces e5.'],
+      ['O-O', 'Rokade: raja aman, benteng siap main.', 'Castle: king safe, rook ready.'],
+      ['O-O', 'Hitam juga rokade.', 'Black castles too.'],
+      ['Re1', 'Benteng ke lajur e, dukung pion e4.', 'Rook to the e-file, backing up e4.'],
+      ['a6', 'Hitam kasih ruang mundur buat gajah c5.', 'Black makes room for the c5 bishop to retreat.'],
+      ['Bb3', 'Gajah mundur duluan biar nggak diusir ...d5 atau ...Na5.', 'Retreat the bishop now so ...d5 or ...Na5 gains no time.'],
     ],
   },
   {
-    id: 'london', name: 'London System', side: 'white',
-    desc: 'Sistem 1.d4 yang mudah: setup hampir sama melawan apa saja.',
+    id: 'london', name: { id: 'London System', en: 'London System' }, side: 'white',
+    desc: { id: 'Sistem 1.d4 yang gampang: susunan bidaknya hampir sama lawan apa aja.', en: 'An easy 1.d4 system: almost the same setup against anything.' },
     moves: [
-      ['d4', 'Rebut tengah dengan pion d.'],
-      ['d5', 'Hitam membalas di tengah.'],
-      ['Bf4', 'Ciri khas London: gajah keluar SEBELUM e3 supaya tidak terkurung.'],
-      ['Nf6', 'Hitam berkembang.'],
-      ['e3', 'Sekarang e3 aman, gajah sudah di luar. Pusat jadi kokoh.'],
-      ['e6', 'Hitam membuka jalan untuk gajah f8.'],
-      ['Nf3', 'Kembangkan kuda, siap rokade.'],
-      ['c5', 'Hitam menantang pusat dari samping.'],
-      ['c3', 'Perkuat d4. Bentuk "segitiga" pion c3-d4-e3 yang kokoh.'],
-      ['Nc6', 'Hitam menambah tekanan ke d4.'],
-      ['Nbd2', 'Kuda ke d2 (bukan c3) supaya tidak menghalangi pion c.'],
-      ['Bd6', 'Hitam menawarkan tukar gajah.'],
-      ['Bg3', 'Mundur ke g3 menjaga gajah bagus & struktur pion tetap rapi.'],
-      ['O-O', 'Hitam rokade.'],
-      ['Bd3', 'Gajah terakhir keluar. Berikutnya: rokade.'],
+      ['d4', 'Rebut tengah pakai pion d.', 'Take the center with the d-pawn.'],
+      ['d5', 'Hitam balas di tengah.', 'Black answers in the center.'],
+      ['Bf4', 'Ciri khas London: gajah keluar SEBELUM e3, biar nggak kekurung.', "The London trademark: bishop out BEFORE e3 so it doesn't get locked in."],
+      ['Nf6', 'Hitam ngeluarin kuda.', 'Black develops.'],
+      ['e3', 'Sekarang e3 aman karena gajah udah di luar. Tengahnya jadi kokoh.', 'Now e3 is fine, the bishop is already out. Rock-solid center.'],
+      ['e6', 'Hitam buka jalan buat gajah f8.', 'Black frees the f8 bishop.'],
+      ['Nf3', 'Kuda keluar, siap rokade.', 'Knight out, ready to castle.'],
+      ['c5', 'Hitam nantang tengah dari samping.', 'Black challenges the center from the side.'],
+      ['c3', 'Perkuat d4. Pion c3-d4-e3 bentuk segitiga yang kokoh.', 'Shore up d4. The c3-d4-e3 pawns form a sturdy triangle.'],
+      ['Nc6', 'Hitam nambah tekanan ke d4.', 'Black adds pressure on d4.'],
+      ['Nbd2', 'Kuda ke d2, bukan c3, biar pion c nggak kehalang.', 'Knight to d2, not c3, so the c-pawn stays free.'],
+      ['Bd6', 'Hitam nawarin tukar gajah.', 'Black offers a bishop trade.'],
+      ['Bg3', 'Mundur ke g3: gajah bagus tetap hidup, struktur pion tetap rapi.', 'Drop back to g3: keep the good bishop and a tidy pawn structure.'],
+      ['O-O', 'Hitam rokade.', 'Black castles.'],
+      ['Bd3', 'Gajah terakhir keluar. Berikutnya rokade.', 'Last bishop out. Next up: castling.'],
     ],
   },
   {
-    id: 'italian-black', name: 'Membalas 1.e4 dengan …e5', side: 'black',
-    desc: 'Sebagai hitam: balas e4 dengan e5, kembangkan bidak, rokade.',
+    id: 'italian-black', name: { id: 'Balas 1.e4 dengan …e5', en: 'Meeting 1.e4 with …e5' }, side: 'black',
+    desc: { id: 'Main hitam: balas e4 pakai e5, keluarkan bidak, rokade.', en: 'As Black: answer e4 with e5, develop, castle.' },
     moves: [
-      ['e4', 'Putih merebut tengah.'],
-      ['e5', 'Balas langsung di tengah.'],
-      ['Nf3', 'Putih menyerang e5.'],
-      ['Nc6', 'Lindungi e5 sambil mengembangkan kuda.'],
-      ['Bc4', 'Gajah putih membidik f7.'],
-      ['Bc5', 'Balas dengan gajah aktif yang membidik f2.'],
-      ['c3', 'Putih menyiapkan d4.'],
-      ['Nf6', 'Kembangkan kuda & serang e4.'],
-      ['d3', 'Putih melindungi e4.'],
-      ['d6', 'Perkuat e5 & buka jalan gajah c8.'],
-      ['O-O', 'Putih rokade.'],
-      ['O-O', 'Rokade juga. Raja aman, posisi seimbang.'],
+      ['e4', 'Putih ngerebut tengah.', 'White grabs the center.'],
+      ['e5', 'Balas langsung di tengah.', 'Hit back in the center.'],
+      ['Nf3', 'Putih nyerang e5.', 'White attacks e5.'],
+      ['Nc6', 'Jaga e5 sambil ngeluarin kuda.', 'Defend e5 and develop.'],
+      ['Bc4', 'Gajah putih ngincer f7.', "White's bishop eyes f7."],
+      ['Bc5', 'Balas pakai gajah aktif yang ngincer f2.', 'Answer with an active bishop eyeing f2.'],
+      ['c3', 'Putih siapin d4.', 'White prepares d4.'],
+      ['Nf6', 'Keluarkan kuda dan serang e4.', 'Develop and attack e4.'],
+      ['d3', 'Putih jaga e4.', 'White defends e4.'],
+      ['d6', 'Perkuat e5 dan buka jalan gajah c8.', 'Reinforce e5 and free the c8 bishop.'],
+      ['O-O', 'Putih rokade.', 'White castles.'],
+      ['O-O', 'Rokade juga. Raja aman, posisi seimbang.', 'Castle too. King safe, equal game.'],
     ],
   },
   {
-    id: 'scholar', name: "Menangkal Scholar's Mate", side: 'black',
-    desc: 'Lawan 400–800 sering main Qh5 + Bc4. Begini cara menangkalnya lalu menghukumnya.',
+    id: 'scholar', name: { id: "Nangkal Scholar's Mate", en: "Stopping Scholar's Mate" }, side: 'black',
+    desc: { id: 'Lawan 400-800 sering main Qh5 + Bc4. Begini cara nangkalnya, terus balik ngehukum.', en: 'Players at 400-800 love Qh5 + Bc4. Here is how to stop it and punish it.' },
     moves: [
-      ['e4', 'Putih membuka.'],
-      ['e5', 'Rebut tengah.'],
-      ['Qh5', 'Ratu keluar cepat, menyerang e5 dan f7.'],
-      ['Nc6', 'Lindungi e5 dulu.'],
-      ['Bc4', 'Ancaman Qxf7# (skakmat)!'],
-      ['g6', 'Tutup jalur ratu ke f7 sambil mengusirnya. JANGAN ...Nf6?? karena Qxf7#.'],
-      ['Qf3', 'Ratu pindah, masih mengincar f7 lagi.'],
-      ['Nf6', 'Sekarang ...Nf6 menutup diagonal ratu ke f7. Aman!'],
-      ['Ne2', 'Putih berkembang.'],
-      ['Bg7', 'Gajah ke diagonal panjang (fianchetto), siap rokade.'],
-      ['Nbc3', 'Putih berkembang.'],
-      ['d6', 'Kokohkan tengah. Kamu sudah unggul pengembangan, ratu putih cuma buang waktu.'],
+      ['e4', 'Putih buka.', 'White opens.'],
+      ['e5', 'Rebut tengah.', 'Claim the center.'],
+      ['Qh5', 'Ratu keluar cepat, nyerang e5 dan f7.', 'Early queen, hitting e5 and f7.'],
+      ['Nc6', 'Jaga e5 dulu.', 'Defend e5 first.'],
+      ['Bc4', 'Ancaman Qxf7# (skakmat)!', 'Threatening Qxf7# (checkmate)!'],
+      ['g6', 'Tutup jalur ratu ke f7 sambil ngusir ratunya. JANGAN ...Nf6?? karena Qxf7#.', "Block the queen's path to f7 and kick it. NOT ...Nf6?? because of Qxf7#."],
+      ['Qf3', 'Ratu pindah, masih ngincer f7.', 'Queen moves but still eyes f7.'],
+      ['Nf6', 'Sekarang ...Nf6 nutup diagonal ratu ke f7. Aman!', 'Now ...Nf6 blocks the queen from f7. Safe!'],
+      ['Ne2', 'Putih ngeluarin kuda.', 'White develops.'],
+      ['Bg7', 'Gajah ke diagonal panjang (fianchetto), siap rokade.', 'Bishop to the long diagonal (fianchetto), ready to castle.'],
+      ['Nbc3', 'Putih ngeluarin kuda lagi.', 'White develops again.'],
+      ['d6', 'Kokohkan tengah. Kamu unggul perkembangan, ratu putih cuma buang waktu.', "Solidify the center. You're ahead in development; White's queen just wasted time."],
     ],
   },
   {
-    id: 'qgd', name: "Queen's Gambit Declined", side: 'black',
-    desc: 'Balasan paling solid untuk 1.d4 sebagai hitam.',
+    id: 'qgd', name: { id: "Queen's Gambit Declined", en: "Queen's Gambit Declined" }, side: 'black',
+    desc: { id: 'Balasan paling solid buat 1.d4 kalau kamu main hitam.', en: 'The most solid answer to 1.d4 as Black.' },
     moves: [
-      ['d4', 'Putih merebut tengah.'],
-      ['d5', 'Balas langsung di tengah.'],
-      ['c4', "Queen's Gambit: putih menawarkan pion c untuk menarik pion d5 dari tengah."],
-      ['e6', 'Tolak dengan sopan: lindungi d5 dengan pion. Super solid.'],
-      ['Nc3', 'Putih menambah tekanan ke d5.'],
-      ['Nf6', 'Kembangkan kuda, lindungi d5 lagi.'],
-      ['Bg5', 'Putih mem-pin kuda f6 ke ratu.'],
-      ['Be7', 'Lepas pin dengan gajah, sekalian siap rokade.'],
-      ['e3', 'Putih membuka jalan gajah f1.'],
-      ['O-O', 'Rokade. Raja aman.'],
-      ['Nf3', 'Putih berkembang.'],
-      ['Nbd7', 'Kembangkan kuda terakhir. Posisi kokoh, rencana nanti ...c5 atau ...c6.'],
+      ['d4', 'Putih ngerebut tengah.', 'White takes the center.'],
+      ['d5', 'Balas langsung di tengah.', 'Hit back in the center.'],
+      ['c4', "Queen's Gambit: putih nawarin pion c buat narik pion d5 keluar dari tengah.", "The Queen's Gambit: White offers the c-pawn to lure d5 away from the center."],
+      ['e6', 'Tolak baik-baik: jaga d5 pakai pion. Super solid.', 'Politely decline: defend d5 with a pawn. Super solid.'],
+      ['Nc3', 'Putih nambah tekanan ke d5.', 'White adds pressure on d5.'],
+      ['Nf6', 'Keluarkan kuda, jaga d5 lagi.', 'Develop and defend d5 again.'],
+      ['Bg5', 'Putih nge-pin kuda f6 ke ratu.', 'White pins the f6 knight to the queen.'],
+      ['Be7', 'Lepas pin pakai gajah, sekalian siap rokade.', 'Break the pin with the bishop and get ready to castle.'],
+      ['e3', 'Putih buka jalan buat gajah f1.', 'White frees the f1 bishop.'],
+      ['O-O', 'Rokade. Raja aman.', 'Castle. King safe.'],
+      ['Nf3', 'Putih ngeluarin kuda.', 'White develops.'],
+      ['Nbd7', 'Kuda terakhir keluar. Posisi kokoh, rencananya nanti ...c5 atau ...c6.', 'Last knight out. Solid position; the plan is ...c5 or ...c6 later.'],
     ],
   },
   {
-    id: 'scandi', name: 'Scandinavian Defense', side: 'black',
-    desc: 'Balas 1.e4 dengan 1…d5 langsung. Gampang dihafal, mudah dimainkan.',
+    id: 'scandi', name: { id: 'Scandinavian Defense', en: 'Scandinavian Defense' }, side: 'black',
+    desc: { id: 'Balas 1.e4 langsung pakai 1…d5. Gampang dihafal, gampang dimainin.', en: 'Meet 1.e4 with 1…d5 right away. Easy to learn, easy to play.' },
     moves: [
-      ['e4', 'Putih membuka.'],
-      ['d5', 'Langsung tantang pion e4!'],
-      ['exd5', 'Putih makan.'],
-      ['Qxd5', 'Makan balik dengan ratu.'],
-      ['Nc3', 'Putih mengusir ratu sambil berkembang.'],
-      ['Qa5', 'Ratu ke a5: aman, tetap aktif, mem-pin kuda c3 ke raja.'],
-      ['d4', 'Putih merebut tengah.'],
-      ['Nf6', 'Kembangkan kuda.'],
-      ['Nf3', 'Putih berkembang.'],
-      ['c6', 'Beri ratu jalan mundur ke c7 & kokohkan posisi.'],
-      ['Bc4', 'Putih mengembangkan gajah.'],
-      ['Bf5', 'Gajah keluar SEBELUM ...e6 supaya tidak terkurung. Posisi nyaman.'],
+      ['e4', 'Putih buka.', 'White opens.'],
+      ['d5', 'Langsung tantang pion e4!', 'Challenge e4 immediately!'],
+      ['exd5', 'Putih makan.', 'White takes.'],
+      ['Qxd5', 'Makan balik pakai ratu.', 'Recapture with the queen.'],
+      ['Nc3', 'Putih ngusir ratu sambil ngeluarin kuda.', 'White kicks the queen while developing.'],
+      ['Qa5', 'Ratu ke a5: aman, tetap aktif, dan nge-pin kuda c3 ke raja.', 'Queen to a5: safe, active, and pinning the c3 knight.'],
+      ['d4', 'Putih ngerebut tengah.', 'White takes the center.'],
+      ['Nf6', 'Keluarkan kuda.', 'Develop the knight.'],
+      ['Nf3', 'Putih ngeluarin kuda.', 'White develops.'],
+      ['c6', 'Kasih ratu jalan mundur ke c7, sekalian kokohkan posisi.', 'Give the queen a retreat to c7 and firm things up.'],
+      ['Bc4', 'Putih ngeluarin gajah.', 'White develops the bishop.'],
+      ['Bf5', 'Gajah keluar SEBELUM ...e6 biar nggak kekurung. Posisi nyaman.', "Bishop out BEFORE ...e6 so it isn't locked in. Comfortable."],
     ],
   },
 ];
 
 export const MATE_DRILLS = [
   {
-    id: 'kq', name: 'Ratu + Raja vs Raja', fen: '8/8/8/4k3/8/8/8/3QK3 w - - 0 1', limit: 20,
-    tip: 'Taruh ratu sejarak "loncatan kuda" dari raja lawan untuk mengurungnya, lalu bawa rajamu mendekat. Awas stalemate!',
+    id: 'kq', name: { id: 'Ratu + Raja vs Raja', en: 'Queen + King vs King' }, fen: '8/8/8/4k3/8/8/8/3QK3 w - - 0 1', limit: 20,
+    tip: { id: 'Taruh ratu sejarak satu lompatan kuda dari raja lawan buat ngurung dia, lalu bawa rajamu mendekat. Awas pat!', en: "Keep your queen a knight's jump from their king to box it in, then walk your king over. Watch out for stalemate!" },
   },
   {
-    id: 'rr', name: 'Tangga Dua Benteng', fen: '8/8/3k4/8/8/8/8/R3K2R w - - 0 1', limit: 12,
-    tip: 'Benteng bergantian: satu menjaga baris, satu lagi memberi skak di baris berikutnya. Dorong raja ke pinggir seperti naik tangga.',
+    id: 'rr', name: { id: 'Tangga Dua Benteng', en: 'Two-Rook Ladder' }, fen: '8/8/3k4/8/8/8/8/R3K2R w - - 0 1', limit: 12,
+    tip: { id: 'Benteng gantian jalan: satu jaga baris, satu lagi kasih skak di baris berikutnya. Dorong raja ke pinggir kayak naik tangga.', en: 'Rooks take turns: one guards a rank, the other checks on the next. Push the king to the edge like climbing a ladder.' },
   },
   {
-    id: 'kr', name: 'Benteng + Raja vs Raja', fen: '8/8/8/4k3/8/8/8/R3K3 w - - 0 1', limit: 30,
-    tip: 'Benteng memotong raja lawan, rajamu berhadapan dengan raja lawan (oposisi), lalu skak dari samping. Butuh sabar!',
+    id: 'kr', name: { id: 'Benteng + Raja vs Raja', en: 'Rook + King vs King' }, fen: '8/8/8/4k3/8/8/8/R3K3 w - - 0 1', limit: 30,
+    tip: { id: 'Benteng motong jalan raja lawan, rajamu berhadapan sama raja lawan (oposisi), lalu skak dari samping. Butuh sabar!', en: 'The rook cuts off their king, your king faces theirs (opposition), then check from the side. Be patient!' },
   },
 ];
 
-// Real historical games. Moves are historical fact; commentary is ours. side = the winner (player guesses their moves).
+// Real historical games for the guess-the-move trainer. side = the winner (player guesses their moves).
 export const MASTER_GAMES = [
   {
-    id: 'opera', name: 'The Opera Game', side: 'white',
-    players: 'Paul Morphy vs Duke Karl & Count Isouard', event: 'Paris, 1858',
-    bio: 'Paul Morphy (1837–1884), pemain Amerika yang dianggap terkuat di eranya. Gayanya: kembangkan semua bidak dengan cepat, buka jalur, lalu serang.',
-    desc: 'Game paling terkenal untuk belajar: pengembangan cepat mengalahkan materi.',
+    id: 'opera', name: { id: 'The Opera Game', en: 'The Opera Game' }, side: 'white',
+    players: 'Paul Morphy vs Duke Karl & Count Isouard', event: { id: 'Paris, 1858', en: 'Paris, 1858' },
+    bio: { id: 'Paul Morphy (1837–1884), pemain Amerika yang dianggap paling kuat di zamannya. Gayanya: semua bidak cepat keluar, buka jalur, lalu serang.', en: 'Paul Morphy (1837–1884), the American widely seen as the strongest player of his era. His style: develop everything fast, open lines, attack.' },
+    desc: { id: 'Game paling terkenal buat belajar: perkembangan cepat ngalahin materi.', en: 'The most famous teaching game: fast development beats material.' },
     moves: [
-      ['e4', 'Morphy membuka dengan pion raja.'], ['e5', 'Hitam membalas di tengah.'],
-      ['Nf3', 'Kembangkan kuda, serang e5.'], ['d6', 'Philidor Defense: lindungi e5 dengan pion.'],
-      ['d4', 'Langsung tantang tengah.'], ['Bg4', 'Hitam mem-pin kuda f3 ke ratu.'],
-      ['dxe5', 'Makan pion e5.'], ['Bxf3', 'Hitam menukar gajah dengan kuda supaya tidak rugi pion.'],
-      ['Qxf3', 'Makan balik dengan ratu. Putih unggul pengembangan.'], ['dxe5', 'Materi kembali seimbang.'],
-      ['Bc4', 'Gajah membidik f7. Ancaman Qxf7#!'], ['Nf6', 'Hitam menutup ancaman mate.'],
-      ['Qb3', 'Serangan ganda: ratu mengincar f7 DAN b7.'], ['Qe7', 'Hitam melindungi f7, b7 dibiarkan.'],
-      ['Nc3', 'Morphy memilih berkembang daripada makan pion b7. Pengembangan > materi!'], ['c6', 'Hitam memperkuat b5 & d5.'],
-      ['Bg5', 'Pin kuda f6 ke ratu e7. Semua bidak putih aktif.'], ['b5', 'Hitam mencoba mengusir gajah c4.'],
-      ['Nxb5', 'Korbankan kuda untuk membuka jalur ke raja hitam!'], ['cxb5', 'Hitam makan.'],
-      ['Bxb5+', 'Skak! Raja hitam masih di tengah.'], ['Nbd7', 'Satu-satunya cara menutup skak.'],
-      ['O-O-O', 'Rokade panjang: benteng langsung menekan kuda d7 yang ter-pin.'], ['Rd8', 'Hitam melindungi d7.'],
-      ['Rxd7', 'Korbankan benteng untuk menghancurkan pertahanan.'], ['Rxd7', 'Hitam makan.'],
-      ['Rd1', 'Benteng kedua masuk, tekanan ke d7 lagi.'], ['Qe6', 'Hitam melepas pin dan menawarkan tukar ratu.'],
-      ['Bxd7+', 'Makan dengan skak.'], ['Nxd7', 'Hitam makan balik.'],
-      ['Qb8+', 'Korban ratu!! Hitam wajib makan.'], ['Nxb8', 'Terpaksa.'],
-      ['Rd8#', 'Skakmat dengan benteng + gajah g5. Cuma 2 bidak tersisa, tapi dua-duanya aktif!'],
+      ['e4', 'Morphy buka pakai pion raja.', 'Morphy opens with the king pawn.'], ['e5', 'Hitam balas di tengah.', 'Black answers in the center.'],
+      ['Nf3', 'Kuda keluar, serang e5.', 'Develop, attack e5.'], ['d6', 'Pertahanan Philidor: jaga e5 pakai pion.', 'Philidor Defense: defend e5 with a pawn.'],
+      ['d4', 'Langsung tantang tengah.', 'Challenge the center right away.'], ['Bg4', 'Hitam nge-pin kuda f3 ke ratu.', 'Black pins the f3 knight to the queen.'],
+      ['dxe5', 'Makan pion e5.', 'Take on e5.'], ['Bxf3', 'Hitam tukar gajah sama kuda biar nggak rugi pion.', 'Black trades bishop for knight to avoid losing a pawn.'],
+      ['Qxf3', 'Makan balik pakai ratu. Putih unggul perkembangan.', 'Recapture with the queen. White leads in development.'], ['dxe5', 'Materi seimbang lagi.', 'Material is level again.'],
+      ['Bc4', 'Gajah ngincer f7. Ancaman Qxf7#!', 'Bishop eyes f7. Threatening Qxf7#!'], ['Nf6', 'Hitam nutup ancaman mat.', 'Black stops the mate threat.'],
+      ['Qb3', 'Serangan ganda: ratu ngincer f7 DAN b7.', 'Double attack: the queen hits f7 AND b7.'], ['Qe7', 'Hitam jaga f7, b7 dibiarin.', 'Black guards f7 and gives up on b7.'],
+      ['Nc3', 'Morphy milih ngeluarin bidak daripada makan pion b7. Perkembangan lebih penting dari materi!', 'Morphy develops instead of grabbing b7. Development over material!'], ['c6', 'Hitam perkuat b5 dan d5.', 'Black covers b5 and d5.'],
+      ['Bg5', 'Pin kuda f6 ke ratu e7. Semua bidak putih aktif.', 'Pin the f6 knight to the queen. Every white piece is active.'], ['b5', 'Hitam nyoba ngusir gajah c4.', 'Black tries to kick the c4 bishop.'],
+      ['Nxb5', 'Korbankan kuda buat buka jalur ke raja hitam!', 'Sacrifice the knight to open lines to the king!'], ['cxb5', 'Hitam makan.', 'Black takes.'],
+      ['Bxb5+', 'Skak! Raja hitam masih di tengah.', "Check! Black's king is still in the center."], ['Nbd7', 'Satu-satunya cara nutup skak.', 'The only way to block.'],
+      ['O-O-O', 'Rokade panjang: benteng langsung neken kuda d7 yang ke-pin.', 'Queenside castling: the rook instantly piles on the pinned d7 knight.'], ['Rd8', 'Hitam jaga d7.', 'Black defends d7.'],
+      ['Rxd7', 'Korbankan benteng buat ngancurin pertahanan.', 'Give up the rook to smash the defense.'], ['Rxd7', 'Hitam makan.', 'Black takes.'],
+      ['Rd1', 'Benteng kedua masuk, neken d7 lagi.', 'The second rook joins, hitting d7 again.'], ['Qe6', 'Hitam lepas pin dan nawarin tukar ratu.', 'Black unpins and offers a queen trade.'],
+      ['Bxd7+', 'Makan sambil skak.', 'Take with check.'], ['Nxd7', 'Hitam makan balik.', 'Black recaptures.'],
+      ['Qb8+', 'Korban ratu!! Hitam wajib makan.', 'Queen sacrifice!! Black must take.'], ['Nxb8', 'Terpaksa.', 'Forced.'],
+      ['Rd8#', 'Skakmat pakai benteng dan gajah g5. Cuma dua bidak tersisa, tapi dua-duanya aktif!', 'Checkmate with rook and the g5 bishop. Only two pieces left, both fully active!'],
     ],
   },
   {
-    id: 'legal', name: "Légal's Mate", side: 'white',
-    players: 'Sire de Légal vs Saint Brie', event: 'Paris, 1750',
-    bio: 'Sire de Légal (1702–1792), master Prancis di Café de la Régence, Paris. Dikenal sebagai guru Philidor.',
-    desc: 'Pin ke ratu itu bukan pin "asli". Dan hukuman buat yang rakus.',
+    id: 'legal', name: { id: "Légal's Mate", en: "Légal's Mate" }, side: 'white',
+    players: 'Sire de Légal vs Saint Brie', event: { id: 'Paris, 1750', en: 'Paris, 1750' },
+    bio: { id: 'Sire de Légal (1702–1792), master Prancis dari Café de la Régence di Paris, dikenal sebagai guru Philidor.', en: "Sire de Légal (1702–1792), a French master at the Café de la Régence in Paris, known as Philidor's teacher." },
+    desc: { id: 'Pin ke ratu itu bukan pin beneran. Plus hukuman buat yang rakus.', en: "A pin against the queen isn't a real pin. And a lesson for the greedy." },
     moves: [
-      ['e4', 'Pembukaan klasik.'], ['e5', 'Hitam membalas.'],
-      ['Bc4', 'Gajah membidik f7.'], ['d6', 'Hitam memperkuat e5.'],
-      ['Nf3', 'Kembangkan kuda.'], ['Bg4', 'Hitam mem-pin kuda f3 ke ratu d1.'],
-      ['Nc3', 'Putih terus berkembang.'], ['g6', 'Langkah lambat. Hitam tidak mengembangkan bidak.'],
-      ['Nxe5', 'Pin-nya palsu! Kuda kabur dan "membiarkan" ratu dimakan.'], ['Bxd1', 'Rakus! Hitam makan ratu… dan masuk jebakan.'],
-      ['Bxf7+', 'Skak! Raja hitam terpaksa maju.'], ['Ke7', 'Satu-satunya langkah.'],
-      ['Nd5#', 'Skakmat dengan tiga bidak kecil. Inilah Légal\'s Mate.'],
+      ['e4', 'Pembukaan klasik.', 'A classic start.'], ['e5', 'Hitam balas.', 'Black replies.'],
+      ['Bc4', 'Gajah ngincer f7.', 'Bishop eyes f7.'], ['d6', 'Hitam perkuat e5.', 'Black reinforces e5.'],
+      ['Nf3', 'Kuda keluar.', 'Knight out.'], ['Bg4', 'Hitam nge-pin kuda f3 ke ratu d1.', 'Black pins the f3 knight to the d1 queen.'],
+      ['Nc3', 'Putih terus ngeluarin bidak.', 'White keeps developing.'], ['g6', 'Langkah lambat. Hitam nggak ngembangin bidak.', "A slow move. Black isn't developing."],
+      ['Nxe5', 'Pin-nya palsu! Kuda kabur dan "ngebiarin" ratu dimakan.', 'The pin is fake! The knight jumps away and "hangs" the queen.'], ['Bxd1', 'Rakus! Hitam makan ratu… dan masuk jebakan.', 'Greedy! Black grabs the queen… and walks into the trap.'],
+      ['Bxf7+', 'Skak! Raja hitam terpaksa maju.', "Check! Black's king has to step up."], ['Ke7', 'Satu-satunya langkah.', 'The only move.'],
+      ['Nd5#', "Skakmat pakai tiga bidak kecil. Inilah Légal's Mate.", "Checkmate with three minor pieces. That's Légal's Mate."],
     ],
   },
   {
-    id: 'reti', name: 'Korban Ratu Réti', side: 'white',
-    players: 'Richard Réti vs Savielly Tartakower', event: 'Wina, 1910',
-    bio: 'Richard Réti (1889–1929), master Cekoslowakia dan pelopor aliran "hypermodern". Lawannya, Savielly Tartakower, juga grandmaster terkenal.',
-    desc: 'Rokade panjang + file d terbuka = korban ratu yang indah.',
+    id: 'reti', name: { id: 'Korban Ratu Réti', en: "Réti's Queen Sacrifice" }, side: 'white',
+    players: 'Richard Réti vs Savielly Tartakower', event: { id: 'Wina, 1910', en: 'Vienna, 1910' },
+    bio: { id: 'Richard Réti (1889–1929), master Cekoslowakia dan pelopor aliran "hipermodern". Lawannya, Savielly Tartakower, juga grandmaster ternama.', en: 'Richard Réti (1889–1929), a Czechoslovak master and pioneer of the "hypermodern" school. His opponent, Savielly Tartakower, was a famous grandmaster too.' },
+    desc: { id: 'Rokade panjang + lajur d terbuka = korban ratu yang cantik.', en: 'Long castling plus an open d-file equals a beautiful queen sacrifice.' },
     moves: [
-      ['e4', 'Putih membuka.'], ['c6', 'Caro-Kann Defense.'],
-      ['d4', 'Rebut tengah.'], ['d5', 'Hitam menantang e4.'],
-      ['Nc3', 'Lindungi e4.'], ['dxe4', 'Hitam makan.'],
-      ['Nxe4', 'Makan balik.'], ['Nf6', 'Hitam menyerang kuda e4.'],
-      ['Qd3', 'Ratu ke d3 melindungi kuda, siap rokade panjang.'], ['e5', 'Hitam membuka tengah terlalu cepat.'],
-      ['dxe5', 'Makan pion.'], ['Qa5+', 'Skak sambil mengincar e5.'],
-      ['Bd2', 'Tutup skak sambil berkembang.'], ['Qxe5', 'Hitam ambil pion kembali.'],
-      ['O-O-O', 'Rokade panjang! Benteng masuk ke file d. Kuda e4 sengaja dibiarkan.'], ['Nxe4', 'Hitam makan kuda… tapi lupa rajanya ada di file d.'],
-      ['Qd8+', 'Korban ratu!!'], ['Kxd8', 'Terpaksa.'],
-      ['Bg5+', 'Skak ganda: gajah g5 dan benteng d1 sekaligus!'], ['Kc7', 'Kalau ...Ke8, langsung Rd8#.'],
-      ['Bd8#', 'Skakmat. Gajah menutup jaring mate.'],
+      ['e4', 'Putih buka.', 'White opens.'], ['c6', 'Pertahanan Caro-Kann.', 'The Caro-Kann Defense.'],
+      ['d4', 'Rebut tengah.', 'Take the center.'], ['d5', 'Hitam nantang e4.', 'Black challenges e4.'],
+      ['Nc3', 'Jaga e4.', 'Defend e4.'], ['dxe4', 'Hitam makan.', 'Black takes.'],
+      ['Nxe4', 'Makan balik.', 'Recapture.'], ['Nf6', 'Hitam nyerang kuda e4.', 'Black attacks the e4 knight.'],
+      ['Qd3', 'Ratu ke d3 jaga kuda, siap rokade panjang.', 'Queen to d3 guards the knight and prepares long castling.'], ['e5', 'Hitam buka tengah terlalu cepat.', 'Black opens the center too early.'],
+      ['dxe5', 'Makan pion.', 'Take the pawn.'], ['Qa5+', 'Skak sambil ngincer e5.', 'Check, eyeing e5.'],
+      ['Bd2', 'Tutup skak sambil ngeluarin gajah.', 'Block the check while developing.'], ['Qxe5', 'Hitam ambil pionnya lagi.', 'Black wins the pawn back.'],
+      ['O-O-O', 'Rokade panjang! Benteng masuk lajur d. Kuda e4 sengaja dibiarin.', 'Long castles! The rook hits the d-file. The e4 knight is left hanging on purpose.'], ['Nxe4', 'Hitam makan kuda… tapi lupa rajanya ada di lajur d.', 'Black takes the knight… forgetting the king sits on the d-file.'],
+      ['Qd8+', 'Korban ratu!!', 'Queen sacrifice!!'], ['Kxd8', 'Terpaksa.', 'Forced.'],
+      ['Bg5+', 'Skak ganda: gajah g5 dan benteng d1 barengan!', 'Double check: the g5 bishop and the d1 rook at once!'], ['Kc7', 'Kalau ...Ke8, langsung Rd8#.', 'If ...Ke8, then Rd8# right away.'],
+      ['Bd8#', 'Skakmat. Gajah nutup jaring mat.', 'Checkmate. The bishop closes the net.'],
     ],
   },
 ];

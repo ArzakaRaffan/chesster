@@ -1,9 +1,14 @@
-// The "coach": turns engine numbers into plain-language feedback (Bahasa Indonesia).
+// The "coach": turns engine numbers into plain-language feedback (ID/EN).
 import { Chess } from 'chess.js';
+import { L } from './i18n.js';
 export const uciToMove = (u) => ({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
 
 export const VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
-export const NAME = { p: 'pion', n: 'kuda', b: 'gajah', r: 'benteng', q: 'ratu', k: 'raja' };
+const NAMES = {
+  id: { p: 'pion', n: 'kuda', b: 'gajah', r: 'benteng', q: 'ratu', k: 'raja' },
+  en: { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' },
+};
+export const pname = (t) => L(NAMES)[t];
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 
 /** Engine score (centipawns, side-to-move POV) -> winning chances in [-1, 1]. Same curve lichess uses. */
@@ -16,8 +21,8 @@ export function classify(drop) {
   if (drop >= 0.1) return 'inaccuracy';
   return 'good';
 }
-export const LABEL = { best: 'Terbaik', good: 'Bagus', inaccuracy: 'Kurang akurat', mistake: 'Kesalahan', blunder: 'Blunder' };
 export const MARK = { best: '', good: '', inaccuracy: '?!', mistake: '?', blunder: '??' };
+export const BADGE = { best: '★', good: '✓', inaccuracy: '?!', mistake: '?', blunder: '??', miss: '✗' };
 
 export const sanOf = (fen, uci) => {
   try { return new Chess(fen).move(uciToMove(uci)).san; } catch { return uci; }
@@ -42,23 +47,27 @@ export function explain(fenBefore, uci, before, after, opponentBlundered = false
   const played = game.move(uciToMove(uci));
   const parts = [];
   const shapes = [];
-  if (opponentBlundered) parts.push('Lawan barusan blunder, tapi kesempatannya terlewat.');
+  if (opponentBlundered) parts.push(L('Lawan barusan blunder, tapi kamu nggak memanfaatkannya.', 'Your opponent just blundered, but you let it slide.'));
 
   const reply = after?.[0];
   if (reply) {
     const r = new Chess(game.fen()).move(uciToMove(reply.move));
     shapes.push({ orig: r.from, dest: r.to, brush: 'red' });
     if (reply.mate > 0) {
-      parts.push(`Raja kamu jadi tidak aman: lawan punya skakmat dalam ${reply.mate} langkah, mulai dengan <b>${r.san}</b>.`);
+      parts.push(L(`Rajamu jadi bahaya: lawan punya skakmat dalam ${reply.mate} langkah, mulai dari <b>${r.san}</b>.`,
+        `Your king is in danger: they have mate in ${reply.mate}, starting with <b>${r.san}</b>.`));
     } else if (r.captured) {
-      const what = r.to === played.to ? `${NAME[played.piece]} yang barusan kamu gerakkan` : `${NAME[r.captured]} kamu di ${r.to}`;
-      parts.push(`${cap(what)} bisa dimakan: <b>${r.san}</b>.`);
+      const what = r.to === played.to
+        ? L(`${pname(played.piece)} yang barusan kamu jalankan`, `the ${pname(played.piece)} you just moved`)
+        : L(`${pname(r.captured)}mu di ${r.to}`, `your ${pname(r.captured)} on ${r.to}`);
+      parts.push(L(`${cap(what)} bisa dimakan: <b>${r.san}</b>.`, `${cap(what)} can be taken: <b>${r.san}</b>.`));
     } else {
       const forked = bigTargets(new Chess(r.after), r.to, played.color);
       if (forked.length >= 2) {
-        parts.push(`Lawan bisa <b>FORK</b> dengan <b>${r.san}</b>, menyerang ${forked.map((p) => `${NAME[p.type]} (${p.square})`).join(' & ')} sekaligus.`);
+        const list = forked.map((p) => `${pname(p.type)} (${p.square})`).join(L(' dan ', ' and '));
+        parts.push(L(`Lawan bisa <b>FORK</b> lewat <b>${r.san}</b>: ${list} diserang sekaligus.`, `They can <b>FORK</b> with <b>${r.san}</b>, hitting your ${list} at once.`));
       } else {
-        parts.push(`Balasan terkuat lawan: <b>${r.san}</b>.`);
+        parts.push(L(`Balasan terkuat lawan: <b>${r.san}</b>.`, `Their best reply: <b>${r.san}</b>.`));
       }
     }
   }
@@ -66,9 +75,9 @@ export function explain(fenBefore, uci, before, after, opponentBlundered = false
   const best = before[0];
   if (best.move !== uci) {
     const b = new Chess(fenBefore).move(uciToMove(best.move));
-    if (best.mate > 0) parts.push(`Padahal kamu punya skakmat dalam ${best.mate}: <b>${b.san}</b>!`);
-    else if (b.captured) parts.push(`Lebih baik: <b>${b.san}</b> (makan ${NAME[b.captured]}).`);
-    else parts.push(`Lebih baik: <b>${b.san}</b>.`);
+    if (best.mate > 0) parts.push(L(`Padahal kamu punya skakmat dalam ${best.mate}: <b>${b.san}</b>!`, `You had mate in ${best.mate}: <b>${b.san}</b>!`));
+    else if (b.captured) parts.push(L(`Lebih bagus <b>${b.san}</b> (makan ${pname(b.captured)}).`, `Better was <b>${b.san}</b>, winning the ${pname(b.captured)}.`));
+    else parts.push(L(`Lebih bagus <b>${b.san}</b>.`, `Better was <b>${b.san}</b>.`));
   }
   return { text: parts.join(' '), shapes, bestUci: best.move };
 }
@@ -89,13 +98,13 @@ export function hanging(chess, color) {
 
 const HOME = { w: ['b1', 'g1', 'c1', 'f1'], b: ['b8', 'g8', 'c8', 'f8'] };
 const TIPS = {
-  center: 'Langkah pertama terbaik biasanya merebut tengah: <b>e4/d4</b> (putih) atau <b>e5/d5</b> (hitam).',
-  queen: 'Ratu keluar terlalu cepat. Lawan bisa mengusirnya sambil mengembangkan bidak (kamu rugi tempo). Kembangkan kuda & gajah dulu.',
-  rim: '"Kuda di pinggir itu suram." Kuda di file a/h cuma mengontrol sedikit petak. Usahakan ke tengah (c3/f3/c6/f6).',
-  twice: 'Bidak yang sama digerakkan dua kali di pembukaan. Biasanya lebih baik mengembangkan bidak lain dulu.',
-  fpawn: 'Pion f melindungi rajamu. Mendorongnya di awal bikin diagonal ke raja terbuka. Hati-hati!',
-  edge: 'Pion a/h di awal game jarang membantu. Fokus: tengah, kembangkan bidak, rokade.',
-  castle: 'Sudah langkah 10 dan raja masih di tengah. Rokade untuk mengamankan raja & menghubungkan benteng.',
+  center: ['Langkah pertama paling enak biasanya rebut tengah: <b>e4/d4</b> kalau putih, <b>e5/d5</b> kalau hitam.', 'A good first move usually grabs the center: <b>e4/d4</b> as White, <b>e5/d5</b> as Black.'],
+  queen: ['Ratu keluar terlalu cepat. Lawan bisa ngusir ratumu sambil ngembangin bidak, jadi kamu buang waktu. Keluarkan kuda dan gajah dulu.', 'Queen out too early. They can chase it while developing, and you lose time. Bring out knights and bishops first.'],
+  rim: ['Kuda di pinggir papan itu lemah, cuma ngontrol sedikit petak. Taruh di tengah: c3/f3 (putih) atau c6/f6 (hitam).', '"A knight on the rim is dim." From the edge it controls few squares. Aim for c3/f3 or c6/f6.'],
+  twice: ['Bidak yang sama jalan dua kali di pembukaan. Biasanya lebih baik keluarkan bidak lain dulu.', 'Same piece moved twice in the opening. Usually better to develop a new piece first.'],
+  fpawn: ['Pion f itu tameng rajamu. Kalau didorong di awal, jalur ke raja jadi terbuka. Hati-hati!', 'Your f-pawn shields your king. Pushing it early opens lines toward your king. Careful!'],
+  edge: ['Pion a/h di awal game jarang berguna. Fokus aja: rebut tengah, keluarkan bidak, rokade.', 'Edge pawns rarely help early on. Focus: center, develop, castle.'],
+  castle: ['Udah langkah 10, rajamu masih di tengah. Rokade dulu biar raja aman dan benteng saling nyambung.', "Move 10 and your king's still in the middle. Castle to keep it safe and connect your rooks."],
 };
 
 /** One-time opening-principle tips. `seen` is a Set to avoid nagging. */
@@ -105,7 +114,7 @@ export function openingTip(chess, mv, seen) {
   if (n > 12) return null;
   const minorsHome = HOME[mv.color].filter((sq) => { const p = chess.get(sq); return p && p.color === mv.color && 'nb'.includes(p.type); }).length;
   const castled = mine.some((m) => m.san.startsWith('O-O'));
-  const tip = (id) => (seen.has(id) ? null : (seen.add(id), TIPS[id]));
+  const tip = (id) => (seen.has(id) ? null : (seen.add(id), L(...TIPS[id])));
 
   if (n === 1 && !['e4', 'd4', 'c4', 'Nf3', 'e5', 'd5', 'c5', 'e6', 'c6', 'Nf6', 'd6', 'g6'].includes(mv.san)) return tip('center');
   if (mv.piece === 'q' && n <= 5 && minorsHome >= 3 && !mv.captured) return tip('queen');

@@ -41,3 +41,34 @@ for (const o of MASTER_GAMES) {
   assert.ok(c.isCheckmate(), `${o.id} ends in mate`);
 }
 console.log(`ok: ${MASTER_GAMES.length} master games end in mate`);
+
+import { ARCHIVE, plyOf } from '../src/data/archive.js';
+for (const a of ARCHIVE) {
+  const c = new Chess();
+  try { c.loadPgn(a.pgn); } catch (e) { assert.fail(`${a.id}: ${e.message}`); }
+  const h = c.history();
+  const last = a.pgn.trim().split(/\s+/).at(-1).replace(/^\d+\./, '');
+  assert.equal(h.at(-1), last, `${a.id}: parsed to the end`);
+  if (a.pgn.endsWith('#')) assert.ok(c.isCheckmate(), `${a.id} ends in mate`);
+  for (const [label, san] of a.notes) assert.equal(h[plyOf(label)], san, `${a.id} note ${label}`);
+}
+console.log(`ok: ${ARCHIVE.length} archive games legal, notes aligned`);
+
+import { LEGENDS, LEGEND_NOTE, bookMove } from '../src/data/legends.js';
+const bi = (o, where) => assert.ok(o && o.id && o.en, `${where}: needs id + en`);
+for (const l of LEGENDS) {
+  bi(l.bio, l.id); bi(l.tag, l.id);
+  for (const line of l.book) { const c = new Chess(); for (const s of line.split(' ')) assert.ok(c.move(s), `${l.id} book: ${line} @ ${s}`); }
+}
+bi(LEGEND_NOTE, 'note');
+assert.equal(bookMove(['e4 e5 Nf3'], ['e4', 'e5']), 'Nf3');
+assert.equal(bookMove(['e4 e5 Nf3'], ['d4']), null);
+for (const l of LESSONS) { bi(l.title, l.id); bi(l.body, l.id); bi(l.tag, l.id); }
+for (const o of [...OPENINGS, ...MASTER_GAMES]) { bi(o.name, o.id); for (const m of o.moves) assert.ok(m[1] && m[2], `${o.id} ${m[0]} text`); }
+for (const a of ARCHIVE) { bi(a.name, a.id); bi(a.story, a.id); for (const n of a.notes) assert.ok(n[2] && n[3], `${a.id} ${n[0]} text`); }
+// english coach text
+import { setLang } from '../src/i18n.js';
+setLang('en');
+assert.match(explain(fen, 'g8f6', [{ move: 'g7g6', score: 0 }], [{ move: 'h5f7', mate: 1, score: 99999 }]).text, /mate in 1/);
+setLang('id');
+console.log(`ok: ${LEGENDS.length} legend books legal, ID+EN text present`);
