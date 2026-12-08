@@ -5,7 +5,30 @@
 // Every position is checked by `npm run check` (legal, and the listed answers are legal moves).
 const t = (id, en) => ({ id, en });
 
+const readAgain = t('Bukan itu. Baca lagi: huruf = bidaknya, petak di belakang = tujuannya.', 'Not that one. Read it again: the letter is the piece, the square is where it goes.');
 export const LESSON_STEPS = {
+  notation: {
+    tries: [
+      { fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', moves: ['e4'], else: t('Bukan itu. Nggak ada huruf = pion. Pion mana yang bisa ke e4?', 'Not that one. No letter = a pawn. Which pawn can reach e4?'),
+        ask: t('Mainkan <b>1. e4</b>.', 'Play <b>1. e4</b>.'),
+        why: t('Nggak ada huruf bidak, jadi itu pion, dan e4 petak tujuannya.', 'No piece letter means a pawn, and e4 is where it goes.') },
+      { fen: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1', moves: ['c5'], else: readAgain,
+        ask: t('Sekarang kamu hitam. Mainkan <b>1… c5</b>.', "Now you're Black. Play <b>1… c5</b>."),
+        why: t('Titik-titik (…) artinya langkah hitam. Ini Sicilian Defence, pembukaan paling populer lawan e4.', 'The dots (…) mean a Black move. This is the Sicilian Defence, the most popular reply to e4.') },
+      { fen: 'rnbqkbnr/ppp2ppp/8/3pp3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 3', moves: ['Nxe5'], else: readAgain,
+        ask: t('Mainkan <b>Nxe5</b>.', 'Play <b>Nxe5</b>.'),
+        why: t('N = kuda, x = makan, e5 = petaknya. Kuda makan pion di e5.', 'N = knight, x = takes, e5 = the square. The knight takes the pawn on e5.') },
+      { fen: 'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4', moves: ['O-O'], else: t('Bukan itu. O-O itu rokade: geser raja dua petak ke arah benteng.', 'Not that one. O-O is castling: slide the king two squares toward the rook.'),
+        ask: t('Mainkan <b>O-O</b>.', 'Play <b>O-O</b>.'),
+        why: t('Rokade pendek: raja ke g1, benteng loncat ke f1. Tarik rajanya dua petak, bentengnya ikut sendiri.', 'Short castling: king to g1, rook hops to f1. Drag the king two squares and the rook follows.') },
+      { fen: '6k1/4P3/8/8/8/8/8/4K3 w - - 0 1', moves: ['e8=Q+'], else: t('Bukan itu. =Q artinya pionnya jadi ratu (Queen).', 'Not that one. =Q means the pawn becomes a queen.'),
+        ask: t('Mainkan <b>e8=Q+</b>.', 'Play <b>e8=Q+</b>.'),
+        why: t('Pion sampai baris 8 lalu jadi ratu (=Q), dan langsung skak (+).', 'The pawn reaches the 8th rank, becomes a queen (=Q), and gives check (+).') },
+    ],
+    quiz: { q: t('Apa arti <b>Bxf7+</b>?', 'What does <b>Bxf7+</b> mean?'),
+      options: [t('Kuda makan di f7 dan skak', 'A knight takes on f7 with check'), t('Gajah makan di f7 dan skak', 'A bishop takes on f7 with check'), t('Gajah pindah ke f7, skakmat', 'A bishop moves to f7, checkmate')], answer: 1,
+      why: t('B = gajah (bishop), x = makan, f7 = petaknya, + = skak. Kuda itu N, dan mat itu #.', 'B = bishop, x = takes, f7 = the square, + = check. Knight is N, and mate is #.') },
+  },
   hanging: {
     tries: [
       { fen: '4k3/8/8/3b4/8/2N5/8/4K3 w - - 0 1', moves: ['Nxd5'],

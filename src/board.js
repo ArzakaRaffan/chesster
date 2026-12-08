@@ -159,6 +159,7 @@ export class Board {
       lastMove: last ? [last.from, last.to] : undefined,
       movable: { color: can || (this.premove && mine && !c.isGameOver()) ? mine : undefined, dests },
     });
+    this.drawShapes(); // callers reset `layers = {}` before load(); without this the old arrows linger
     this.onSync();
   }
 

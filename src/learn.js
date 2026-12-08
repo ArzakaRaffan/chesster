@@ -38,6 +38,7 @@ let tab = 'lessons';
 export function learnScreen(app, kind, id) {
   if (kind === 'lesson') return lessonPage(app, LESSONS.find((l) => l.id === id));
   if (kind === 'line') return lineTrainer(app, LINES.find((l) => l.id === id));
+  if (kind === 'coords') return coordsDrill(app);
   if (kind === 'mate') return mateDrill(app, MATE_DRILLS.find((d) => d.id === id));
   if (kind === 'middle') return middleChallenge(app, MIDDLEGAMES.find((m) => m.id === id));
 
@@ -54,7 +55,8 @@ export function learnScreen(app, kind, id) {
     app.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === tab));
     const done = store.lessons;
     grid.innerHTML = {
-      lessons: () => LESSONS.map((l, i) => tile(i, `#/learn/lesson/${l.id}`, `<span class="num ${done[l.id] ? 'done' : ''}">${done[l.id] ? icon('check') : i + 1}</span>`, L(l.title), '', L(l.tag))).join(''),
+      lessons: () => LESSONS.map((l, i) => tile(i, `#/learn/lesson/${l.id}`, `<span class="num ${done[l.id] ? 'done' : ''}">${done[l.id] ? icon('check') : i + 1}</span>`, L(l.title), '', L(l.tag))).join('')
+        + tile(LESSONS.length, '#/learn/coords', ic('target'), L('Latihan Petak', 'Square Drill'), L('Klik petak yang disebut, 30 detik.', 'Click the named square, 30 seconds.'), L(`Rekor: ${store.coordsBest || 0}`, `Best: ${store.coordsBest || 0}`), 'var(--blue)'),
       openings: () => FAMILIES.map((f) => `<section class="family"><header><h3>${L(f.name)}</h3><p class="muted small">${L(f.who)}</p>
           <ul class="ideas">${L(f.ideas).map((x) => `<li>${x}</li>`).join('')}</ul></header>
           <div class="family-lines">${f.lines.map((lid) => {
@@ -85,6 +87,7 @@ function lessonPage(app, l) {
   const practice = pr.theme ? { href: `#/puzzles/${pr.theme}`, label: L(`Latihan: ${L(THEMES[pr.theme].name)}`, `Practice: ${L(THEMES[pr.theme].name)}`) }
     : pr.openings ? { href: `#/learn/line/${OPENINGS[0].id}`, label: L('Latihan opening', 'Practice openings') }
       : pr.mates ? { href: `#/learn/mate/${MATE_DRILLS[0].id}`, label: L('Latihan skakmat', 'Practice mates') }
+      : pr.coords ? { href: '#/learn/coords', label: L('Latihan nama petak', 'Square-name drill') }
         : { href: '#/play', label: L('Latihan lawan bot', 'Practice vs a bot') };
   const nextL = LESSONS[LESSONS.indexOf(l) + 1];
   const unit = UNITS.find((u) => u.lesson === l.id && u.task.type === 'puzzles');
@@ -450,4 +453,55 @@ function mateDrill(app, d) {
   app.querySelector('.panel').onclick = (e) => { if (e.target.closest('button')?.dataset.a === 'restart') restart(); };
   restart();
   return () => { gone = true; board.destroy(); };
+}
+
+/** Square-name drill: a square is called out, click it. 30 seconds, as many as you can. */
+function coordsDrill(app) {
+  const FILES = 'abcdefgh';
+  let side = 'white', score = 0, target = '', end = 0, timer = 0;
+  app.innerHTML = gameHtml({
+    panel: `<div class="panel-head">${back()}<h2>${L('Latihan Petak', 'Square Drill')}</h2></div>
+      <div class="text"><p>${L('Klik petak yang disebut secepat mungkin. Pemain kuat bisa baca notasi tanpa mikir karena nama petak udah hafal di luar kepala.', "Click the named square as fast as you can. Strong players read notation without thinking because they know every square by heart.")}</p></div>
+      <div class="seg" data-k="side"><button data-v="white" class="on">${icon('king')}${L('Dari sisi putih', 'As White')}</button><button data-v="black">${icon('king', 'dark')}${L('Dari sisi hitam', 'As Black')}</button></div>
+      <div class="coords-hud"><b class="coords-target">—</b><span class="coords-score"></span><span class="coords-time"></span></div>
+      <button class="btn primary big" data-go>${icon('play')} ${L('Mulai', 'Start')}</button>
+      <p class="muted small">${L('Rekor', 'Best')}: <b class="coords-best">${store.coordsBest || 0}</b></p>`,
+  });
+  const $ = (s) => app.querySelector(s);
+  const board = new Board($('.board'), { fen: START });
+  board.setUser(null);
+  const flash = (sq, brush) => { board.setLayer('flash', [{ orig: sq, brush }]); setTimeout(() => board.setLayer('flash', []), 250); };
+  const pick = () => { let s; do s = FILES[Math.floor(Math.random() * 8)] + (1 + Math.floor(Math.random() * 8)); while (s === target); target = s; $('.coords-target').textContent = s; };
+  const hud = () => { $('.coords-score').textContent = `${score} ${L('benar', 'right')}`; $('.coords-time').textContent = end ? `${Math.max(0, Math.ceil((end - performance.now()) / 1000))}s` : ''; };
+  const stop = () => {
+    clearInterval(timer); end = 0; target = '';
+    const best = score > (store.coordsBest || 0);
+    if (best) { store.coordsBest = score; save(); confetti(); }
+    $('.coords-target').textContent = best ? L('Rekor baru!', 'New best!') : L('Waktu habis', "Time's up");
+    $('.coords-best').textContent = store.coordsBest || 0;
+    $('[data-go]').disabled = false;
+    app.querySelectorAll('[data-k=side] button').forEach((b) => (b.disabled = false));
+    hud(); sfx(best ? 'win' : 'pop');
+  };
+  board.cg.set({ events: { select: (sq) => {
+    if (!end) return;
+    if (sq === target) { score++; flash(sq, 'green'); sfx('move'); pick(); } else { flash(sq, 'red'); sfx('bad'); }
+    hud();
+  } } });
+  $('[data-go]').onclick = (e) => {
+    score = 0; end = performance.now() + 30000;
+    e.currentTarget.disabled = true;
+    app.querySelectorAll('[data-k=side] button').forEach((b) => (b.disabled = true));
+    pick(); hud();
+    timer = setInterval(() => (performance.now() >= end ? stop() : hud()), 200);
+  };
+  $('[data-k=side]').onclick = (e) => {
+    const b = e.target.closest('button');
+    if (!b || end) return;
+    side = b.dataset.v;
+    app.querySelectorAll('[data-k=side] button').forEach((x) => x.classList.toggle('on', x === b));
+    board.cg.set({ orientation: side });
+  };
+  hud();
+  return () => { clearInterval(timer); board.destroy(); };
 }

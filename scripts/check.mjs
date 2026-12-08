@@ -19,7 +19,7 @@ for (const p of puzzles) {
 }
 
 // coach
-assert.deepEqual(hanging(new Chess(LESSONS[0].diagram.fen), 'b'), ['e5']);
+assert.deepEqual(hanging(new Chess(LESSONS.find((l) => l.id === 'hanging').diagram.fen), 'b'), ['e5']);
 assert.equal(classify(0.35), 'blunder');
 assert.equal(classify(0.05), 'good');
 assert.ok(winChance(100000) > 0.99 && winChance(0) === 0);

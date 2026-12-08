@@ -3,6 +3,37 @@
 
 export const LESSONS = [
   {
+    id: 'notation',
+    title: { id: 'Baca Notasi Catur', en: 'Reading Chess Notation' },
+    tag: { id: 'Dasar', en: 'Basics' },
+    body: {
+      id: `<p>Tiap petak punya nama: <b>huruf kolom</b> (a sampai h, dari kiri putih) + <b>angka baris</b> (1 sampai 8, dari sisi putih). Petak di diagram yang dilingkari itu <b>e4</b>.</p>
+<p>Huruf bidak: <b>K</b> raja, <b>Q</b> ratu, <b>R</b> benteng, <b>B</b> gajah, <b>N</b> kuda. Pion nggak pakai huruf, cukup petak tujuannya: <b>e4</b>.</p>
+<p>Langkah = huruf bidak + petak tujuan. Panah di diagram itu <b>Nf3</b>: kuda ke f3.</p>
+<ul>
+<li><b>x</b> = makan: <b>Nxe5</b> kuda makan di e5. Pion yang makan pakai kolom asalnya: <b>exd5</b>.</li>
+<li><b>+</b> = skak, <b>#</b> = skakmat.</li>
+<li><b>O-O</b> rokade pendek (sisi raja), <b>O-O-O</b> rokade panjang.</li>
+<li><b>e8=Q</b> = pion promosi jadi ratu.</li>
+<li><b>1. e4 e5</b> = langkah pertama putih e4, hitam e5. <b>1… c5</b> = langkah hitam.</li>
+<li>Komentar: <b>!</b> bagus, <b>!!</b> brilian, <b>?</b> salah, <b>??</b> blunder, <b>?!</b> meragukan.</li>
+</ul>`,
+      en: `<p>Every square has a name: <b>file letter</b> (a to h, from White's left) + <b>rank number</b> (1 to 8, from White's side). The circled square in the diagram is <b>e4</b>.</p>
+<p>Piece letters: <b>K</b> king, <b>Q</b> queen, <b>R</b> rook, <b>B</b> bishop, <b>N</b> knight. Pawns get no letter, just the square: <b>e4</b>.</p>
+<p>A move = piece letter + target square. The arrow in the diagram is <b>Nf3</b>: knight to f3.</p>
+<ul>
+<li><b>x</b> = capture: <b>Nxe5</b> knight takes on e5. A pawn capture names its starting file: <b>exd5</b>.</li>
+<li><b>+</b> = check, <b>#</b> = checkmate.</li>
+<li><b>O-O</b> castles short (king side), <b>O-O-O</b> castles long.</li>
+<li><b>e8=Q</b> = pawn promotes to a queen.</li>
+<li><b>1. e4 e5</b> = move one, White e4, Black e5. <b>1… c5</b> = a Black move.</li>
+<li>Comments: <b>!</b> good, <b>!!</b> brilliant, <b>?</b> mistake, <b>??</b> blunder, <b>?!</b> dubious.</li>
+</ul>`,
+    },
+    diagram: { fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', shapes: [{ orig: 'e4', brush: 'red' }, { orig: 'g1', dest: 'f3', brush: 'green' }] },
+    practice: { coords: true },
+  },
+  {
     id: 'hanging',
     title: { id: 'Jangan Gantung Bidak', en: "Don't Hang Your Pieces" },
     tag: { id: 'Paling penting', en: 'Most important' },
