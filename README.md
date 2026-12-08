@@ -15,4 +15,22 @@ npm run check    # validasi konten catur + logika coach
 npm run puzzles  # ambil ulang sampel puzzle dari Lichess
 ```
 
+## Deploy (VPS)
+
+Hasil build cuma file statis, jadi nggak ada proses Node yang jalan di server.
+
+1. `npm ci && npm run build`. Hasilnya ada di `dist/` (termasuk `dist/stockfish/`).
+2. Copy `dist/` ke server, misalnya `rsync -av --delete dist/ user@vps:/var/www/chesster/`.
+3. Pakai [deploy/nginx.conf](deploy/nginx.conf), ganti `server_name`, lalu reload nginx.
+4. Pasang HTTPS: `sudo certbot --nginx -d domainmu`. Ini wajib buat tombol Salin/Kirim di HP, dan dianjurkan buat WebRTC.
+
+**Lawan teman** pakai PeerJS. Default-nya server sinyal publik gratis `0.peerjs.com`, yang cuma dipakai buat nyambungin dua pemain. Langkah caturnya tetap langsung antar-browser. Kalau mau pakai server sendiri:
+
+```bash
+npx -p peer peerjs --port 9000 --path /peer   # jalankan di VPS (pakai pm2/systemd biar awet)
+VITE_PEER_HOST=domainmu VITE_PEER_PATH=/peer npm run build
+```
+
+Lalu buka komentar blok `location /peer/` di nginx.conf. Port default 443 (https). Kalau beda, set `VITE_PEER_PORT`.
+
 Engine: Stockfish 19 lite (WASM). Board: Lichess chessground. Lisensi GPL-3.0 (mengikuti keduanya).

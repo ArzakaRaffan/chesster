@@ -12,6 +12,11 @@ import { makeClock, tcOf, tcPicker, tcLabel, DEFAULT_TC } from './clock.js';
 import { VALUE } from './coach.js';
 
 const PREFIX = 'chesster-';
+// Signaling server: PeerJS's free public one unless VITE_PEER_HOST is set at build time (see README, "Deploy").
+const env = import.meta.env;
+const PEER_OPTS = env.VITE_PEER_HOST
+  ? { host: env.VITE_PEER_HOST, port: +(env.VITE_PEER_PORT || 443), path: env.VITE_PEER_PATH || '/', secure: (env.VITE_PEER_PORT || '443') === '443' }
+  : {};
 const esc = (s) => String(s).slice(0, 20).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const myName = () => store.name || L('Pemain', 'Player');
 const sideName = (c) => (c === 'white' ? L('putih', 'White') : L('hitam', 'Black'));
@@ -63,14 +68,18 @@ function lobby(app, setPeer, setGame) {
     app.querySelectorAll('.seg button, [data-name]').forEach((x) => (x.disabled = true));
     store.lastTc = tc; save();
     const mine = color === 'random' ? (Math.random() < 0.5 ? 'white' : 'black') : color;
-    const peer = new Peer(PREFIX + crypto.randomUUID().slice(0, 8));
+    const peer = new Peer(PREFIX + Math.random().toString(36).slice(2, 10), PEER_OPTS);
     setPeer(peer);
     box.innerHTML = `<p class="muted"><span class="dots">${L('Menyiapkan link', 'Preparing link')}</span></p>`;
     peer.on('open', (id) => {
       const link = `${location.origin}${location.pathname}#/online/${id.slice(PREFIX.length)}`;
       box.innerHTML = `<div class="link-row"><input readonly value="${link}"><button class="btn" data-copy>${icon('check')} ${L('Salin', 'Copy')}</button>${navigator.share ? `<button class="btn" data-share>${L('Kirim', 'Share')}</button>` : ''}</div>
         <p class="waiting"><span class="dots">${L('Nunggu temanmu masuk', 'Waiting for your friend')}</span> · ${tcLabel(tcOf(tc))}</p>`;
-      box.querySelector('[data-copy]').onclick = (ev) => { navigator.clipboard?.writeText(link); box.querySelector('input').select(); ev.currentTarget.lastChild.textContent = ` ${L('Tersalin', 'Copied')}`; };
+      box.querySelector('[data-copy]').onclick = (ev) => {
+        box.querySelector('input').select();
+        if (navigator.clipboard) navigator.clipboard.writeText(link); else document.execCommand('copy'); // clipboard API needs https
+        ev.currentTarget.lastChild.textContent = ` ${L('Tersalin', 'Copied')}`;
+      };
       box.querySelector('[data-share]')?.addEventListener('click', () => navigator.share({ title: 'Chesster', text: L('Main catur bareng yuk!', "Let's play chess!"), url: link }).catch(() => {}));
     });
     peer.on('connection', (conn) => {
@@ -93,7 +102,7 @@ function join(app, code, setPeer, setGame) {
   app.querySelector('[data-join]').onclick = (e) => {
     e.currentTarget.disabled = true;
     box.innerHTML = `<p class="muted"><span class="dots">${L('Nyambung ke temanmu', 'Connecting to your friend')}</span></p>`;
-    const peer = new Peer();
+    const peer = new Peer(PEER_OPTS);
     setPeer(peer);
     peer.on('open', () => {
       const conn = peer.connect(PREFIX + code, { reliable: true });
