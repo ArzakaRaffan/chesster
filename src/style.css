@@ -710,6 +710,13 @@ b.due { font: 600 .66rem var(--mono); text-transform: uppercase; color: var(--pa
 .rush-hud .strikes i.x { background: var(--red); border-color: var(--red); }
 .rush-tile { border-top-color: var(--red); }
 
+/* spacing: board sits next to its panel instead of floating in the middle of a wide column */
+.game { grid-template-columns: auto var(--pw); justify-content: center; }
+.moves { border: 0; border-top: 1px solid var(--ink); padding: 2px 0; align-self: stretch; }
+.moves li { grid-template-columns: 2.6em 5.5em 5.5em; padding: 1px 6px; line-height: 1.55; }
+.moves .ply { justify-self: start; padding: 0 5px; }
+.cg-wrap coords { text-transform: lowercase; }
+
 /* ---------- portrait (phones, tablets upright): bottom tab bar, stacked board ---------- */
 @media (orientation: portrait) and (max-width: 900px) {
   :root { --gap: 10px; }

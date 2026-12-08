@@ -20,7 +20,7 @@ export function lShapes(shapes, orientation = 'white') {
     const ex = dx * 100 - ux * 30, ey = dy * 100 - uy * 30;               // stop short for the head
     const c = BRUSH[s.brush];
     const head = `M${dx * 100 - ux * 6} ${dy * 100 - uy * 6} L${ex + uy * 22} ${ey - ux * 22} L${ex - uy * 22} ${ey + ux * 22}Z`;
-    return { orig: s.orig, customSvg: { html: `<g opacity=".8"><path d="M0 0 L${cx} ${cy} L${ex} ${ey}" fill="none" stroke="${c}" stroke-width="15" stroke-linejoin="miter"/><path d="${head}" fill="${c}"/></g>` } };
+    return { orig: s.orig, customSvg: { html: `<g opacity=".8" transform="translate(50 50)"><path d="M0 0 L${cx} ${cy} L${ex} ${ey}" fill="none" stroke="${c}" stroke-width="15" stroke-linejoin="miter"/><path d="${head}" fill="${c}"/></g>` } };
   });
 }
 
