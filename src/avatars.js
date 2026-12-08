@@ -119,13 +119,17 @@ function person(p) {
   return s;
 }
 
+const HEADSET = (c) => `<path d="M25 48 Q25 14 50 14 Q75 14 75 48" fill="none" stroke="${INK}" stroke-width="4"/><rect x="20" y="42" width="9" height="15" rx="4" fill="${c}" ${S.replace('3"', '2.4"')}/><rect x="71" y="42" width="9" height="15" rx="4" fill="${c}" ${S.replace('3"', '2.4"')}/><path d="M24 55 Q26 66 40 64" fill="none" stroke="${INK}" stroke-width="2.4"/>`;
+const BIG_BEARD = (c) => `<path d="M29 52 Q28 88 50 92 Q72 88 71 52 Q66 66 50 66 Q34 66 29 52Z" fill="${c}" ${S.replace('3"', '2"')}/>`;
+
 const LEGEND_AV = {
-  'dewa-kipas': { bg: '#ffcf5c', p: { skin: '#cf9a6b', hair: 'receding', hairColor: '#cfcfcf', clothes: 'batik', shirt: '#9a5b2e', mustache: true, mouth: 'grin',
-    extra: `<g transform="rotate(-25 80 80)"><rect x="77" y="86" width="6" height="16" rx="2" fill="#c98a4b" ${S.replace('3"', '2"')}/><circle cx="80" cy="76" r="12" fill="#e8403a" ${S}/></g>` } },
-  irene: { bg: '#ff9ec4', p: { skin: '#d9a273', hair: 'fringe', long: 'straight', hairColor: '#1b1414', clothes: 'blazer', shirt: '#d43b4f', blush: true } },
   levy: { bg: '#a8d8ff', p: { skin: '#f0c7a2', hair: 'quiff', hairColor: '#3a2618', clothes: 'hoodie', shirt: '#3b3f4a', beard: true } },
-  susanto: { bg: '#9fe39a', p: { skin: '#c8915f', hair: 'short', hairColor: '#151012', clothes: 'batik', shirt: '#2f5f8a' } },
-  utut: { bg: '#ffd19a', p: { skin: '#c99263', hair: 'side', hairColor: '#24201f', clothes: 'suit', shirt: '#2d3142', tie: '#c8323a', glasses: true } },
+  // streamers: headsets and hoodies
+  jynxzi: { bg: '#ffd166', p: { skin: '#f0c7a2', hair: 'short', hairColor: '#4a3020', clothes: 'hoodie', shirt: '#1f2a44', mouth: 'grin', extra: HEADSET('#2b2d42') } },
+  ludwig: { bg: '#b5e48c', p: { skin: '#f3cdaa', hair: 'quiff', hairColor: '#c9a46a', clothes: 'hoodie', shirt: '#e85d4a', mustache: true, mouth: 'smile' } },
+  xqc: { bg: '#a0c4ff', p: { skin: '#f1c9a5', hair: 'fringe', hairColor: '#5a3c26', clothes: 'hoodie', shirt: '#22223b', mouth: 'o', brows: 2.6, extra: HEADSET('#ff4d6d') } },
+  samay: { bg: '#ffb4a2', p: { skin: '#c68e62', hair: 'curly', hairColor: '#1b1414', clothes: 'open', shirt: '#355070', beard: true, mouth: 'grin' } },
+  tyler1: { bg: '#ff8c69', p: { skin: '#efc29c', hair: 'fringe', hairColor: '#c8a26a', clothes: 'hoodie', shirt: '#2b2d42', brows: 4, mouth: 'o', extra: HEADSET('#f2f2f2') } },
   polgar: { bg: '#d6c2ff', p: { skin: '#f3cfae', hair: 'fringe', long: 'wavy', hairColor: '#a8432a', clothes: 'blazer', shirt: '#2b2d42', blush: true } },
   fischer: { bg: '#c7ccd6', p: { skin: '#f0c9a4', hair: 'slick', hairColor: '#2a211c', clothes: 'suit', shirt: '#2a2a33', tie: '#16161c', mouth: 'flat' } },
   kasparov: { bg: '#ff9d7a', p: { skin: '#efc29c', hair: 'curly', hairColor: '#231a16', clothes: 'suit', shirt: '#4a4e5c', tie: '#7b2331', brows: 4, mouth: 'flat' } },
@@ -153,6 +157,16 @@ const LEGEND_AV = {
   humpy: { bg: '#ffc9de', p: { skin: '#b07a52', hair: 'side', long: 'straight', hairColor: '#16100e', clothes: 'blazer', shirt: '#6b2f8a', mouth: 'smile', blush: true } },
   hou: { bg: '#ffe08a', p: { skin: '#f0cfa8', hair: 'fringe', long: 'straight', hairColor: '#16100e', clothes: 'blazer', shirt: '#c8233a', mouth: 'grin', blush: true } },
   finegold: { bg: '#ffe08a', p: { skin: '#f0c6a0', hair: 'receding', hairColor: '#6d6a66', clothes: 'suit', shirt: '#33384a', tie: '#2f7a4a', glasses: true, mouth: 'smirk' } },
+  steinitz: { bg: '#d9c9a3', p: { skin: '#efc6a0', hair: 'receding', hairColor: '#8a5a3a', clothes: 'suit', shirt: '#2a2a33', tie: '#2a2a33', mouth: 'flat', extra: BIG_BEARD('#8a5a3a') } },
+  euwe: { bg: '#ffcc80', p: { skin: '#f2cbab', hair: 'receding', hairColor: '#3a2a20', clothes: 'suit', shirt: '#3b4a5a', tie: '#e07a1f', glasses: true, mouth: 'smile' } },
+  smyslov: { bg: '#c5b3e6', p: { skin: '#f1c9a5', hair: 'side', hairColor: '#b5652e', clothes: 'suit', shirt: '#2d3142', tie: '#7b2331', glasses: true, mouth: 'smile' } },
+  petrosian: { bg: '#a7c4a0', p: { skin: '#e8b98f', hair: 'receding', hairColor: '#1d1512', clothes: 'suit', shirt: '#3a3f4c', tie: '#2a2a33', brows: 3.4, mouth: 'flat' } },
+  spassky: { bg: '#9cc9e8', p: { skin: '#f0c9a4', hair: 'side', hairColor: '#6b4a30', clothes: 'suit', shirt: '#2a3550', tie: '#a8323a', mouth: 'smile' } },
+  anand: { bg: '#ffd27f', p: { skin: '#b07a52', hair: 'curly', hairColor: '#1b1414', clothes: 'suit', shirt: '#26324a', tie: '#3a6a9a', glasses: true, mouth: 'grin' } },
+  ding: { bg: '#ff9f9f', p: { skin: '#f0cfa8', hair: 'fringe', hairColor: '#16100e', clothes: 'suit', shirt: '#2d3142', tie: '#c8323a', glasses: true, mouth: 'flat' } },
+  gukesh: { bg: '#8fd3fe', p: { skin: '#a8714a', hair: 'short', hairColor: '#16100e', clothes: 'blazer', shirt: '#1f3a68', mouth: 'smile', blush: true } },
+  morphy: { bg: '#e8d5b5', p: { skin: '#f2cbab', hair: 'side', hairColor: '#2a1d17', clothes: 'suit', shirt: '#2a2a33', tie: '#16161c', mustache: true, mouth: 'smirk' } },
+  ivanchuk: { bg: '#ffe066', p: { skin: '#f0c6a0', hair: 'curly', hairColor: '#8a8580', clothes: 'suit', shirt: '#3a3f4c', tie: '#2a4a7a', brows: 3, mouth: 'o' } },
 };
 
 /** Avatar markup for a bot or legend id. size via CSS (.av). */

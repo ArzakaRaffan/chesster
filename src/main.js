@@ -23,6 +23,7 @@ import { accountScreen, initAccount, session } from './account.js';
 import { learnScreen } from './learn.js';
 import { climbScreen } from './climb.js';
 import { archiveScreen } from './watch.js';
+import { reviewScreen } from './review.js';
 import { pathScreen, currentUnit, dueUnits, dueRedo } from './path.js';
 import { UNITS } from './data/curriculum.js';
 import { ARCHIVE } from './data/archive.js';
@@ -61,6 +62,7 @@ function markNav() {
   let name = location.hash.replace(/^#\/?/, '').split('/')[0];
   if (name === 'online') name = 'play';
   if (name === 'paper') name = 'archive';
+  if (name === 'review') name = 'play';
   rail.querySelectorAll('nav a').forEach((a) => a.classList.toggle('on', a.dataset.r === name));
 }
 // Mute lives in the rail (and on the home hero on phones); everything else is in #/settings.
@@ -140,7 +142,7 @@ function home(el) {
     <div class="modes stagger">
       ${tile(0, '#/climb', 'climb', 'var(--green)', 'Climb', L('Bawa Pino dari baris 2 ke baris 8: puzzle, duel bot, lalu promosi jadi ratu.', 'Take Pino from rank 2 to rank 8. Puzzles, bot duels, then promotion.'),
         store.climb ? L(`Run aktif · baris ${store.climb.rank}`, `Run in progress · rank ${store.climb.rank}`) : L(`Rekor: baris ${store.bestFloor || 2}`, `Best: rank ${store.bestFloor || 2}`), `<div class="climb-art">${climbArt()}</div>`, 'feature')}
-      ${tile(1, '#/play', 'swords', 'var(--red)', L('Main vs Bot', 'Play a Bot'), L(`${BOTS.length} bot latihan dan ${LEGENDS.length} legenda, dari Dewa Kipas sampai Magnus.`, `${BOTS.length} training bots and ${LEGENDS.length} legends, from Dewa Kipas to Magnus.`), L(`Bot terkuat dikalahkan: ${store.bestBot || '-'}`, `Strongest bot beaten: ${store.bestBot || '-'}`),
+      ${tile(1, '#/play', 'swords', 'var(--red)', L('Main vs Bot', 'Play a Bot'), L(`${BOTS.length} bot latihan dan ${LEGENDS.length} legenda, dari Jynxzi sampai Magnus.`, `${BOTS.length} training bots and ${LEGENDS.length} legends, from Jynxzi to Magnus.`), L(`Bot terkuat dikalahkan: ${store.bestBot || '-'}`, `Strongest bot beaten: ${store.bestBot || '-'}`),
         art(`<div class="lineup">${BOTS.slice(0, 6).map((b, k) => `<span style="--k:${k}">${avatar(b.av)}</span>`).join('')}</div>`))}
       ${tile(2, pz ? `#/puzzles/mateIn1/${pz.id}` : '#/puzzles', 'puzzle', 'var(--blue)', 'Puzzle', L('3.000 puzzle dari game asli. Bisa nemu mat di diagram ini?', '3,000 puzzles from real games. Can you find the mate here?'), L(`Rating puzzle: ${store.puzzleRating}`, `Puzzle rating: ${store.puzzleRating}`),
         pz ? art(miniBoard(pz.fen, { orientation: pz.side })) : '')}
@@ -154,7 +156,7 @@ function home(el) {
   return null;
 }
 
-const routes = { '': home, path: pathScreen, play: playScreen, online: onlineScreen, account: accountScreen, puzzles: puzzleScreen, learn: learnScreen, climb: climbScreen, archive: archiveScreen, paper: paperScreen,
+const routes = { '': home, path: pathScreen, play: playScreen, online: onlineScreen, account: accountScreen, puzzles: puzzleScreen, learn: learnScreen, climb: climbScreen, archive: archiveScreen, paper: paperScreen, review: reviewScreen,
   settings: (el) => settingsScreen(el, (k) => { if (k === 'lang') { renderRail(); route(); } }) };
 
 let cleanup = null;

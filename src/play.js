@@ -36,10 +36,11 @@ const LEVELS = [400, 600, 800, 1000, 1200];
 const LEGEND_BOTS = LEGENDS.map((l) => ({ ...l, av: l.id, legend: true })).sort((a, b) => a.elo - b.elo);
 export const ALL = [...BOTS, ...LEGEND_BOTS];
 const LEGEND_GROUPS = [
-  [{ id: 'Indonesia', en: 'Indonesia' }, ['dewa-kipas', 'irene', 'susanto', 'utut']],
+  [{ id: 'Streamer yang jatuh cinta sama catur', en: 'Streamers who fell for chess' }, ['jynxzi', 'ludwig', 'xqc', 'samay', 'tyler1']],
   [{ id: 'Kreator catur', en: 'Chess creators' }, ['agadmator', 'botez', 'cramling', 'rudolf', 'rosen', 'levy', 'finegold', 'hikaru']],
-  [{ id: 'Juara dunia', en: 'World champions' }, ['lasker', 'capablanca', 'alekhine', 'botvinnik', 'tal', 'fischer', 'karpov', 'kasparov', 'kramnik', 'carlsen']],
+  [{ id: 'Juara dunia', en: 'World champions' }, ['steinitz', 'lasker', 'capablanca', 'alekhine', 'euwe', 'botvinnik', 'smyslov', 'tal', 'petrosian', 'spassky', 'fischer', 'karpov', 'kasparov', 'kramnik', 'anand', 'carlsen', 'ding', 'gukesh']],
   [{ id: 'Ratu catur', en: 'Queens of chess' }, ['polgar', 'menchik', 'gaprindashvili', 'chiburdanidze', 'humpy', 'hou']],
+  [{ id: 'Jenius tanpa mahkota', en: 'Uncrowned geniuses' }, ['morphy', 'ivanchuk']],
 ];
 /** Bot by id (falls back to elo for saves from v1). */
 export const findBot = (id, elo) => ALL.find((b) => b.id === id) || BOTS.find((b) => b.elo === elo);
@@ -315,6 +316,9 @@ export function mountGame(root, opts) {
       board.setUser(null);
       renderResult(result, why);
     };
+    // the full Game Review (#/review/last) reads this
+    store.lastGame = { pgn: finalPgn, color, bot: bot.id, botName: bot.name, elo: bot.elo, result, why, startPly: opts.startPly || 0, date: new Date().toISOString().slice(0, 10) };
+    save();
     renderResult(result, why);
     opts.onEnd?.(result, { usedHelp, why, resigned, pgn: finalPgn, review: Object.values(review) });
   }
@@ -331,7 +335,8 @@ export function mountGame(root, opts) {
     const chip = (k, txt, i) => `<span class="${k}" style="--i:${i}">${txt}</span>`;
     talk(`<h3>${crown ? icon('crown') : ''} ${title}</h3><p class="muted">${why}</p>
       <div class="summary">${count('book') ? chip('book', `${icon('book')} ${count('book')} ${L('teori', 'book')}`, 0) : ''}${chip('best',`★ ${count('best')} ${L('terbaik', 'best')}`, 0)}${chip('inaccuracy', `?! ${count('inaccuracy')}`, 1)}${chip('mistake', `? ${count('mistake')}`, 2)}${chip('miss', `✗ ${count('miss')} ${L('terlewat', 'missed')}`, 3)}${chip('blunder', `?? ${count('blunder')}`, 4)}</div>
-      ${bad.length ? `<p>${L('Coba lagi momen pentingnya (kayak <i>Retry</i> di Game Review):', 'Replay the key moments, like <i>Retry</i> in Game Review:')}</p><ol class="review">${list}</ol>` : `<p>${L('Nggak ada kesalahan besar. Mantap!', 'No big mistakes. Well played!')}</p>`}
+      <a class="btn gold rv-go" href="#/review/last">${icon('chart')} ${L('Analisis game lengkap', 'Full game review')}</a>
+      ${bad.length ? `<p>${L('Atau langsung coba lagi momen pentingnya:', 'Or jump straight into the key moments:')}</p><ol class="review">${list}</ol>` : `<p>${L('Nggak ada kesalahan besar. Mantap!', 'No big mistakes. Well played!')}</p>`}
       <div class="row">${actions}</div>`, result === 'win' ? 'wow' : result === 'draw' ? 'think' : 'sad', result);
     coachEl.querySelectorAll('[data-act]').forEach((b) => (b.onclick = () => { const a = opts.endActions[+b.dataset.act]; a.fn ? a.fn() : (location.hash = a.href); }));
     coachEl.querySelectorAll('[data-i]').forEach((b) => (b.onclick = () => retry(bad[+b.dataset.i])));
@@ -523,7 +528,7 @@ function playGame(app) {
   const tc = tcOf(cur.tc);
   let clipId = null;
   return mountGame(app, {
-    bot, color: cur.color, pgn: cur.pgn, help,
+    bot, color: cur.color, pgn: cur.pgn, help, startPly: cur.startPly || 0,
     clock: tc?.base ? { ...tc, times: cur.clock } : null,
     intro: !cur.started,
     greet: cur.started ? null : cur.fromArchive ? L(`Posisinya dari game legendaris. Sekarang kamu pegang <b>${sideName(cur.color)}</b> lawan <b>${bot.name}</b>. Bisa lebih bagus dari aslinya?`, `This position is from a legendary game. Now you have <b>${sideName(cur.color)}</b> against <b>${bot.name}</b>. Can you beat the original?`)
@@ -531,7 +536,8 @@ function playGame(app) {
     onSave: (pgn, times) => { cur.pgn = pgn; cur.clock = times; cur.started = true; save(); },
     onEnd: (result, { usedHelp, why, resigned, pgn, review }) => {
       store.current = null;
-      if (!cur.fromArchive) clipId = printClip({ bot, color: cur.color, result, why, resigned, pgn, review, level: cur.level });
+      if (!cur.fromArchive) clipId = printClip({ bot, color: cur.color, result, why, resigned, pgn, review, level: cur.level, startPly: cur.startPly || 0 });
+      if (clipId && store.lastGame) store.lastGame.clip = clipId; // one analysis, cached on the clip
       store.games++;
       if (result === 'win') {
         store.wins++;

@@ -27,6 +27,7 @@ const defaults = () => ({
   rivals: {},      // botId -> { w, d, l, streak, last: 'win'|'loss'|'draw' } (bots remember you)
   clips: [],       // newest first: front pages printed after your games (max 30), see paper.js
   clipNo: 0,       // edition counter for those front pages
+  lastGame: null,  // last finished bot game for #/review/last; engine analysis is cached as `an` here or on its clip
   // settings
   theme: 'auto',   // 'auto' | 'light' | 'dark'
   boardTheme: 'koran',

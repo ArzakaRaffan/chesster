@@ -1,14 +1,7 @@
-// Real players as bots. Facts only (sources: chess.com news, Wikipedia, CNN Indonesia, Detik, Tribunnews).
+// Real players as bots. Facts only (sources: chess.com news, Wikipedia, ChessBase).
 // Bots are inspired by these players, not made or endorsed by them. `book`: SAN lines the bot follows while they match.
 export const LEGENDS = [
-  {
-    id: 'dewa-kipas', name: 'Dewa Kipas', elo: 1127, tag: { id: 'Viral 2021', en: 'Viral in 2021' },
-    bio: {
-      id: 'Nama aslinya Dadang Subur, dari Bandung, dulu pengurus Percasi di Singkawang. Julukan "Dewa Kipas" katanya datang dari pukulan tenis mejanya yang ngibas kayak kipas. Maret 2021, akun chess.com Dewa_Kipas (yang dikelola anaknya, Ali Akbar) ngalahin IM Levy Rozman (GothamChess) waktu siaran langsung. Levy ngelaporin dugaan curang, lalu chess.com nutup akunnya. Keluarganya membantah, dan kasusnya heboh banget di Indonesia. Tanggal 22 Maret 2021 dia main langsung lawan Irene Sukandar di studio Deddy Corbuzier: Irene menang 3–0, ditonton sampai 1,25 juta orang bersamaan, rekor siaran catur. Chess.com memperkirakan performanya di laga itu sekitar 1127, jadi bot ini main di level segitu.',
-      en: 'Real name Dadang Subur, from Bandung, a former official of the Indonesian chess federation in Singkawang. He says the nickname "Dewa Kipas" ("Fan God") came from his table-tennis swing. In March 2021 the chess.com account Dewa_Kipas, run by his son Ali Akbar, beat IM Levy Rozman (GothamChess) on stream. Levy reported suspected cheating and chess.com closed the account; the family denied it, and the story blew up in Indonesia. On 22 March 2021 he played Irene Sukandar over the board in Deddy Corbuzier\'s studio. Irene won 3–0 in front of a peak of 1.25 million live viewers, a record for a chess stream. Chess.com estimated his performance in that match at about 1127, so this bot plays at that level.',
-    },
-    book: ['e4 e5 Nf3 Nc6 Bc4', 'd4 d5 c4', 'e4 c5 Nf3', 'd4 Nf6'],
-  },
+
   {
     id: 'agadmator', yt: true, name: 'agadmator', elo: 2010, tag: { id: 'YouTuber · Puncak 2010', en: 'YouTuber · Peak 2010' },
     bio: {
@@ -62,35 +55,14 @@ export const LEGENDS = [
   {
     id: 'levy', yt: true, name: 'Levy Rozman', elo: 2421, tag: { id: 'IM · Puncak 2421', en: 'IM · Peak 2421' },
     bio: {
-      id: 'Lahir di New York (1995), International Master sejak 2018, rating tertinggi 2421. Dia yang punya kanal YouTube GothamChess, kanal catur pertama yang tembus 1 miliar views. Dia juga lawan Dewa Kipas di game yang bikin heboh tahun 2021. Bot ini suka London System, pembukaan yang sering dia bahas.',
-      en: 'Born in New York (1995), International Master since 2018, peak rating 2421. He runs GothamChess, the first chess channel on YouTube to pass a billion views, and was on the other side of the 2021 Dewa Kipas game. This bot likes the London System, an opening he often teaches.',
+      id: 'Lahir di New York (1995), International Master sejak 2018, rating tertinggi 2421. Dia yang punya kanal YouTube GothamChess, kanal catur pertama yang tembus 1 miliar views, dan dia juga yang ngelatih Jynxzi sampai juara PogChamps. Bot ini suka London System, pembukaan yang sering dia bahas.',
+      en: 'Born in New York (1995), International Master since 2018, peak rating 2421. He runs GothamChess, the first chess channel on YouTube to pass a billion views, and he is the coach who took Jynxzi to a PogChamps title. This bot likes the London System, an opening he often teaches.',
     },
     book: ['d4 d5 Bf4 Nf6 e3 e6 Nf3 c5 c3', 'd4 Nf6 Bf4 g6 e3 Bg7 Nf3', 'd4 d5 Bf4 Bf5 e3', 'e4 e5 Nf3 Nc6 Bc4 Bc5', 'e4 c6 d4 d5'],
   },
-  {
-    id: 'irene', name: 'Irene Sukandar', elo: 2432, tag: { id: 'IM · WGM · Puncak 2432', en: 'IM · WGM · Peak 2432' },
-    bio: {
-      id: 'Lahir di Jakarta (1992). Perempuan Indonesia pertama yang dapat gelar WGM (2009) dan IM (2014). Juara Catur Putri Asia 2012 dan 2014, rating tertinggi 2432 (2016). Dia yang ngalahin Dewa Kipas 3–0 di tahun 2021.',
-      en: "Born in Jakarta (1992). The first Indonesian woman to earn both the WGM (2009) and IM (2014) titles. Asian Women's Champion in 2012 and 2014, peak rating 2432 (2016). She's the one who beat Dewa Kipas 3–0 in 2021.",
-    },
-    book: ['e4 e5 Nf3 Nc6 Bc4', 'd4 d5 c4 e6 Nc3 Nf6', 'e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3', 'd4 Nf6 c4 e6 Nc3 Bb4'],
-  },
-  {
-    id: 'susanto', name: 'Susanto Megaranto', elo: 2569, tag: { id: 'GM · Puncak 2569', en: 'GM · Peak 2569' },
-    bio: {
-      id: 'Lahir di Cirebon (1987). Jadi grandmaster di umur 17 (2004), GM termuda Indonesia, mecahin rekor Utut Adianto. Juara nasional empat kali berturut-turut, rating tertinggi 2569 (2007).',
-      en: "Born in Cirebon (1987). Became a grandmaster at 17 (2004), Indonesia's youngest ever, breaking Utut Adianto's record. Four national titles in a row, peak rating 2569 (2007).",
-    },
-    book: ['d4 d5 c4 e6 Nc3 Nf6', 'e4 e5 Nf3 Nc6 Bb5', 'd4 Nf6 c4 g6 Nc3 Bg7', 'e4 c5 Nf3 e6'],
-  },
-  {
-    id: 'utut', name: 'Utut Adianto', elo: 2615, tag: { id: 'GM · Puncak 2615', en: 'GM · Peak 2615' },
-    bio: {
-      id: 'Lahir di Jakarta (1965). Grandmaster sejak 1986, umur 21. Rating tertingginya 2615 (1997), dan sempat bertahan di atas 2600 dari 1995 sampai 1999, era emas catur Indonesia. Dia mendirikan Sekolah Catur Utut Adianto, lalu masuk politik jadi anggota DPR RI.',
-      en: "Born in Jakarta (1965). Grandmaster since 1986, at 21. Peak rating 2615 (1997), and he stayed above 2600 from 1995 to 1999, Indonesia's golden era. He founded the Utut Adianto Chess School and later became a member of Indonesia's parliament.",
-    },
-    book: ['d4 Nf6 c4 e6 Nf3 b6', 'e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3', 'd4 d5 c4 c6', 'e4 e5 Nf3 Nc6 Bb5 a6'],
-  },
+
+
+
   {
     id: 'polgar', name: 'Judit Polgár', elo: 2735, tag: { id: 'GM · Puncak 2735', en: 'GM · Peak 2735' },
     bio: {
@@ -228,6 +200,129 @@ export const LEGENDS = [
       en: 'Born in Norway (1990). Grandmaster at 13 (2004), world champion 2013–2023, and holder of the highest rating in history: 2882 (2014). Plays almost every opening and is famous for squeezing wins out of level-looking endgames.',
     },
     book: ['e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O', 'd4 Nf6 c4 e6 Nf3 d5 Nc3', 'Nf3 d5 g3 Nf6 Bg2', 'e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3', 'c4 e5 Nc3 Nf6 g3', 'e4 e5 Nf3 Nc6 Bb5 Nf6 O-O Nxe4'],
+  },
+  // ---- streamers who fell for chess (facts: chess.com news, Wikipedia). Ratings are chess.com, not FIDE. ----
+  {
+    id: 'jynxzi', yt: true, name: 'Jynxzi', elo: 650, tag: { id: 'Juara PogChamps 2026', en: 'PogChamps champion 2026' },
+    bio: {
+      id: 'Nicholas Stewart, streamer Amerika yang terkenal lewat Rainbow Six Siege dan jadi salah satu channel Twitch dengan subscriber terbanyak. Dia baru serius main catur awal 2026, dilatih IM Levy Rozman. April 2026 dia masuk PogChamps dengan rating blitz di bawah 700, nggak kalah sekali pun, lalu nyapu ohnePixel 2–0 di final. Katanya dia latihan di HP jam 2 pagi sambil ngamuk. Targetnya: tembus 1000 di chess.com, "walaupun butuh dua tahun". Pas banget buat kamu yang lagi di level yang sama! Bot ini buka pakai Jobava London, senjatanya di turnamen itu.',
+      en: 'Nicholas Stewart, an American streamer famous for Rainbow Six Siege and one of the most-subscribed channels on Twitch. He only got serious about chess in early 2026, coached by IM Levy Rozman. In April 2026 he entered PogChamps with a blitz rating under 700, never lost a game, and swept ohnePixel 2–0 in the final. He says he trained on his phone at 2 a.m., raging. His goal: 1000 on chess.com, "even if it takes two years". A perfect match if you are at the same level! This bot opens with the Jobava London, his weapon in that event.',
+    },
+    book: ['d4 d5 Nc3 Nf6 Bf4', 'd4 Nf6 Nc3 d5 Bf4', 'd4 e6 Nc3 d5 Bf4', 'd4 g6 Nc3 Bg7 Bf4'],
+  },
+  {
+    id: 'ludwig', yt: true, name: 'Ludwig', elo: 1100, tag: { id: 'Streamer · PogChamps', en: 'Streamer · PogChamps' },
+    bio: {
+      id: 'Ludwig Ahgren, streamer Amerika. Di PogChamps pertama (2020) dia jadi bintang dadakan: nyapu xChocoBars, ngalahin xQc 2–1, dan tembus final bracket hiburan sebelum kalah dari MoistCr1TiKaL. Setelah itu dia malah diajak jadi komentator PogChamps 2. Waktu balik main di PogChamps 3 (2021), rating rapidnya sekitar 1100, dan dia finis peringkat 3–4.',
+      en: 'Ludwig Ahgren, an American streamer. At the first PogChamps (2020) he was the surprise star: he swept xChocoBars, beat xQc 2–1 and reached the consolation final before losing to MoistCr1TiKaL. He was then hired to commentate PogChamps 2. When he returned as a player for PogChamps 3 (2021), his rapid rating was about 1100, and he finished 3rd–4th.',
+    },
+    book: ['e4 e5 Nf3 Nc6 Bc4', 'd4 d5 c4', 'e4 c5 Nf3'],
+  },
+  {
+    id: 'xqc', yt: true, name: 'xQc', elo: 1200, tag: { id: 'Streamer · PogChamps', en: 'Streamer · PogChamps' },
+    bio: {
+      id: 'Félix Lengyel, streamer Kanada dan mantan pro Overwatch. Dia mulai demen catur bulan Maret 2020, dan hype di stream-nya ikut jadi alasan chess.com bikin turnamen PogChamps. Di PogChamps pertama rating rapidnya masih di bawah 900. Menjelang PogChamps 3 (2021) udah lewat 1200, dan di PogChamps 5 (2023) dia sampai semifinal.',
+      en: 'Félix Lengyel, a Canadian streamer and former Overwatch pro. He got hooked on chess in March 2020, and the buzz on his stream helped lead chess.com to create PogChamps. At the first PogChamps his rapid rating was under 900. By PogChamps 3 (2021) it was over 1200, and at PogChamps 5 (2023) he reached the semifinals.',
+    },
+    book: ['e4 e5 Nf3 Nc6 Bc4 Nf6', 'e4 c5 Nf3 Nc6', 'd4 d5 Bf4'],
+  },
+  {
+    id: 'samay', yt: true, name: 'Samay Raina', elo: 1942, tag: { id: 'Komedian · Puncak 1942', en: 'Comedian · Peak 1942' },
+    bio: {
+      id: 'Komedian stand-up dari India. Tahun 2020 dia mulai streaming catur bareng IM Sagar Shah (ChessBase India), sambil latihan tiap jam 8 pagi. Dia bikin turnamen "Comedians On Board" yang ngajak teman-teman komedian main catur, dan bikin jutaan orang India ikutan nonton. Mei 2021 dia menang Botez Bullet Invitational. Rating rapid tertingginya di chess.com 1942 (Agustus 2023).',
+      en: 'A stand-up comedian from India. In 2020 he started streaming chess with IM Sagar Shah of ChessBase India, taking a lesson every morning at 8. He created "Comedians On Board", a tournament for his comedian friends that pulled millions of Indian viewers into chess. In May 2021 he won the Botez Bullet Invitational. His peak chess.com rapid rating is 1942 (August 2023).',
+    },
+    book: ['e4 e5 Nf3 Nc6 Bc4 Bc5', 'd4 d5 c4 e6', 'e4 c5 Nf3 d6'],
+  },
+  {
+    id: 'tyler1', yt: true, name: 'Tyler1', elo: 1960, style: 'aggro', tag: { id: '199 → 1960 dalam 10 bulan', en: '199 → 1960 in 10 months' },
+    bio: {
+      id: 'Tyler Steinkamp, streamer League of Legends yang terkenal heboh. Juli 2023 dia bikin akun chess.com BIG_TONKA_T dan mulai dari rating rapid 199. Dia grinding tiap hari di stream, dan sekitar Mei 2024 tembus 1960, masuk 0,5% teratas di chess.com. Dia pernah bilang mau berhenti kalau udah 2000. Bukti nyata: latihan rutin bisa bikin rating melesat!',
+      en: 'Tyler Steinkamp, the famously loud League of Legends streamer. In July 2023 he opened the chess.com account BIG_TONKA_T at a rapid rating of 199. He ground games on stream every day, and by around May 2024 he hit 1960, the top 0.5% on chess.com. He said he would quit once he reached 2000. Living proof that steady practice makes ratings fly!',
+    },
+    book: ['e4 e5 Nf3 Nc6 Bc4', 'e4 c6 d4 d5', 'd4 d5 Bf4'],
+  },
+  // ---- more world champions (facts: Wikipedia) ----
+  {
+    id: 'steinitz', name: 'Wilhelm Steinitz', elo: 2600, era: true, style: 'solid', tag: { id: 'Juara Dunia 1886–1894', en: 'World Champion 1886–1894' },
+    bio: {
+      id: 'Lahir di Praha (1836), wafat 1900 di New York. Juara dunia resmi pertama dalam sejarah: tahun 1886 dia ngalahin Johannes Zukertort, lalu pegang gelar sampai kalah dari Emanuel Lasker tahun 1894. Dia yang pertama ngajarin bahwa catur bisa dimenangkan pelan-pelan lewat keunggulan kecil, bukan cuma serangan nekat. Itu awal permainan posisional. Bot ini suka Steinitz Gambit dan Ruy Lopez.',
+      en: 'Born in Prague (1836), died 1900 in New York. The first official world champion in history: he beat Johannes Zukertort in 1886 and held the title until losing to Emanuel Lasker in 1894. He was the first to teach that chess can be won slowly by piling up small advantages, not just by wild attacks. That was the birth of positional play. This bot likes the Steinitz Gambit and the Ruy Lopez.',
+    },
+    book: ['e4 e5 Nc3 Nc6 f4 exf4 d4', 'e4 e5 Nf3 Nc6 Bb5 d6', 'd4 d5 c4 e6'],
+  },
+  {
+    id: 'euwe', name: 'Max Euwe', elo: 2650, era: true, style: 'solid', tag: { id: 'Juara Dunia 1935–1937', en: 'World Champion 1935–1937' },
+    bio: {
+      id: 'Lahir di Amsterdam (1901), wafat 1981. Guru matematika yang jadi juara dunia: tahun 1935 dia ngalahin Alexander Alekhine, lalu kalah di pertandingan ulang dua tahun kemudian. Selama jadi juara dia tetap ngajar di sekolah. Tahun 1970–1978 dia jadi Presiden FIDE. Bot ini main rapi pakai Queen\'s Gambit dan Slav.',
+      en: 'Born in Amsterdam (1901), died 1981. A maths teacher who became world champion: he beat Alexander Alekhine in 1935, then lost the rematch two years later. He kept teaching school while he was champion. From 1970 to 1978 he was President of FIDE. This bot plays tidy chess with the Queen\'s Gambit and the Slav.',
+    },
+    book: ['d4 d5 c4 c6 Nf3 Nf6 Nc3 dxc4', 'd4 Nf6 c4 e6 Nf3 b6', 'e4 e5 Nf3 Nc6 Bb5 a6'],
+  },
+  {
+    id: 'smyslov', name: 'Vasily Smyslov', elo: 2690, era: true, style: 'solid', tag: { id: 'Juara Dunia 1957–1958', en: 'World Champion 1957–1958' },
+    bio: {
+      id: 'Lahir di Moskow (1921), wafat 2010. Juara dunia 1957–1958 setelah ngalahin Mikhail Botvinnik. Selain catur, dia penyanyi opera bariton dan pernah ikut audisi di Teater Bolshoi (1950). Endgame-nya terkenal halus banget, dan di umur 62 dia masih tembus final Kandidat. Bot ini suka Ruy Lopez dan English.',
+      en: 'Born in Moscow (1921), died 2010. World champion 1957–1958 after beating Mikhail Botvinnik. Away from chess he was an operatic baritone who auditioned at the Bolshoi Theatre (1950). His endgames were famously smooth, and at 62 he still reached the Candidates final. This bot likes the Ruy Lopez and the English.',
+    },
+    book: ['e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 d6 c3 O-O h3 h6', 'c4 e5 Nc3 Nc6 g3 g6 Bg2 Bg7', 'd4 Nf6 c4 g6 Nc3 d5 Nf3 Bg7 Qb3'],
+  },
+  {
+    id: 'petrosian', name: 'Tigran Petrosian', elo: 2680, era: true, style: 'solid', tag: { id: 'Juara Dunia 1963–1969', en: 'World Champion 1963–1969' },
+    bio: {
+      id: 'Lahir di Tbilisi (1929) dari keluarga Armenia, wafat 1984. Juara dunia 1963–1969, dijuluki "Tigran Besi" karena susah banget dikalahin. Spesialisnya "profilaksis": matiin rencana lawan sebelum sempat jalan. Dia juga terkenal suka korban kualitas (benteng ditukar bidak ringan) demi posisi yang lebih enak. Bot ini sabar, aman, dan suka Caro-Kann.',
+      en: 'Born in Tbilisi (1929) to an Armenian family, died 1984. World champion 1963–1969, nicknamed "Iron Tigran" because he was so hard to beat. His speciality was "prophylaxis": killing the opponent\'s plan before it starts. He was also famous for exchange sacrifices, giving a rook for a minor piece to get a better position. This bot is patient and safe, and likes the Caro-Kann.',
+    },
+    book: ['d4 Nf6 c4 e6 Nf3 b6 a3', 'e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5', 'd4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Nf3 O-O Be2 e5 d5', 'e4 e6 d4 d5'],
+  },
+  {
+    id: 'spassky', name: 'Boris Spassky', elo: 2690, tag: { id: 'Juara Dunia 1969–1972', en: 'World Champion 1969–1972' },
+    bio: {
+      id: 'Lahir di Leningrad (1937), wafat 2025. Juara dunia 1969–1972 setelah ngalahin Tigran Petrosian, lalu kehilangan gelar ke Bobby Fischer di "Match of the Century" di Reykjavík, di tengah Perang Dingin. Gayanya serba bisa: bisa nyerang, bisa bertahan. Dia juga salah satu yang terakhir masih berani main King\'s Gambit di level tertinggi. Bot ini kadang main King\'s Gambit!',
+      en: 'Born in Leningrad (1937), died 2025. World champion 1969–1972 after beating Tigran Petrosian, then lost the title to Bobby Fischer in the "Match of the Century" in Reykjavík during the Cold War. A universal player who could attack or defend. He was also one of the last to play the King\'s Gambit at the very top. This bot sometimes plays the King\'s Gambit!',
+    },
+    book: ['e4 e5 f4 exf4 Nf3 g5 h4', 'e4 c5 Nc3 Nc6 g3', 'd4 Nf6 c4 e6 Nc3 Bb4', 'e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7'],
+  },
+  {
+    id: 'anand', name: 'Viswanathan Anand', elo: 2817, tag: { id: 'Juara Dunia 2000, 2007–2013', en: 'World Champion 2000, 2007–13' },
+    bio: {
+      id: 'Lahir di Chennai, India (1969). Grandmaster pertama India (1988), dijuluki "Lightning Kid" karena mainnya kilat banget. Juara dunia FIDE tahun 2000, lalu juara dunia tak terbantahkan 2007–2013. Rating tertinggi 2817 (2011). Gara-gara dia, India sekarang penuh grandmaster muda, termasuk Gukesh. Bot ini suka Ruy Lopez, Najdorf, dan Semi-Slav.',
+      en: 'Born in Chennai, India (1969). India\'s first grandmaster (1988), nicknamed "the Lightning Kid" for his speed. FIDE world champion in 2000, then undisputed world champion 2007–2013. Peak rating 2817 (2011). Because of him India is now full of young grandmasters, Gukesh included. This bot likes the Ruy Lopez, the Najdorf and the Semi-Slav.',
+    },
+    book: ['e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1', 'e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6 Be3', 'd4 d5 c4 c6 Nf3 Nf6 Nc3 e6 e3 Nbd7', 'd4 Nf6 c4 e6 Nf3 d5'],
+  },
+  {
+    id: 'ding', name: 'Ding Liren', elo: 2816, style: 'solid', tag: { id: 'Juara Dunia 2023–2024', en: 'World Champion 2023–2024' },
+    bio: {
+      id: 'Lahir di Wenzhou, Tiongkok (1992). Tahun 2017–2018 dia nggak kalah 100 game klasik berturut-turut. Rating tertinggi 2816 (2018). Tahun 2023 dia ngalahin Ian Nepomniachtchi dan jadi juara dunia pertama dari Tiongkok, lalu kehilangan gelar ke Gukesh di akhir 2024. Bot ini suka Catalan dan Queen\'s Gambit Declined.',
+      en: 'Born in Wenzhou, China (1992). In 2017–2018 he went 100 classical games without a loss. Peak rating 2816 (2018). In 2023 he beat Ian Nepomniachtchi to become China\'s first world champion, then lost the title to Gukesh at the end of 2024. This bot likes the Catalan and the Queen\'s Gambit Declined.',
+    },
+    book: ['d4 Nf6 c4 e6 g3 d5 Bg2 Be7 Nf3 O-O', 'd4 d5 c4 e6 Nc3 Nf6 Bg5 Be7', 'e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O'],
+  },
+  {
+    id: 'gukesh', name: 'Gukesh D', elo: 2780, tag: { id: 'Juara Dunia 2024', en: 'World Champion 2024' },
+    bio: {
+      id: 'Gukesh Dommaraju, lahir di Chennai, India (2006). Jadi grandmaster di umur 12 tahun 7 bulan. Tahun 2024 dia menang turnamen Kandidat (termuda sepanjang sejarah), lalu Desember 2024 ngalahin Ding Liren 7½–6½ dan jadi juara dunia tak terbantahkan termuda: umur 18. Dia mulai belajar catur umur 7. Bot ini suka 1.e4 dan Italian.',
+      en: 'Gukesh Dommaraju, born in Chennai, India (2006). A grandmaster at 12 years and 7 months. In 2024 he won the Candidates (the youngest ever), and in December 2024 he beat Ding Liren 7½–6½ to become the youngest undisputed world champion, at 18. He started chess at 7. This bot likes 1.e4 and the Italian.',
+    },
+    book: ['e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3', 'e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O', 'd4 Nf6 c4 e6 Nf3 d5 Nc3', 'e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6'],
+  },
+  // ---- geniuses who never wore the official crown ----
+  {
+    id: 'morphy', name: 'Paul Morphy', elo: 2600, era: true, style: 'aggro', tag: { id: 'Bintang catur 1858', en: 'Chess star of 1858' },
+    bio: {
+      id: 'Lahir di New Orleans (1837), wafat 1884. Tahun 1857 dia juara Kongres Catur Amerika pertama, lalu tahun 1858 keliling Eropa dan ngalahin master terkuat di sana, termasuk Adolf Anderssen. Di Paris dia main tutup mata lawan 8 orang sekaligus. Habis itu dia berhenti main serius, padahal umurnya baru 20-an. Gelar juara dunia resmi belum ada waktu itu, tapi banyak yang nganggep dia pemain terkuat zamannya. Dia juga yang main "Opera Game" di Kelas Master. Bot ini cepat ngeluarin bidak lalu nyerang.',
+      en: 'Born in New Orleans (1837), died 1884. In 1857 he won the First American Chess Congress, then in 1858 toured Europe and beat its strongest masters, Adolf Anderssen included. In Paris he played eight opponents at once, blindfolded. Then he stopped playing seriously while still in his twenties. There was no official world title yet, but many saw him as the strongest player of his time. He is also the man behind the "Opera Game" in Master Class. This bot develops fast, then attacks.',
+    },
+    book: ['e4 e5 Nf3 Nc6 Bc4 Bc5 b4', 'e4 e5 Nf3 d6 d4 Bg4 dxe5', 'e4 e5 f4 exf4 Nf3', 'e4 e5 Nf3 Nc6 Bc4 Nf6'],
+  },
+  {
+    id: 'ivanchuk', name: 'Vasyl Ivanchuk', elo: 2787, tag: { id: 'GM · Puncak 2787', en: 'GM · Peak 2787' },
+    bio: {
+      id: 'Lahir di Kopychyntsi, Ukraina (1969). GM sejak 1988, rating tertinggi 2787 (2007), dan berkali-kali jadi nomor 2 dunia. Dia sampai final Kejuaraan Dunia FIDE 2002, juara dunia blitz 2007, dan juara dunia rapid 2016. Fakta seru: game final Beth Harmon lawan Borgov di serial The Queen\'s Gambit itu 36 langkah pertamanya nyalin game asli Ivanchuk lawan Patrick Wolff (Biel, 1993). Mau lihat? Buka Belajar → Kelas Master. Bot ini bisa main opening apa aja, kayak aslinya.',
+      en: 'Born in Kopychyntsi, Ukraine (1969). GM since 1988, peak rating 2787 (2007), and world number 2 several times. He reached the 2002 FIDE World Championship final, won the World Blitz title in 2007 and the World Rapid title in 2016. Fun fact: the first 36 moves of Beth Harmon\'s final game against Borgov in The Queen\'s Gambit copy Ivanchuk\'s real game against Patrick Wolff (Biel, 1993). Want to see it? Open Learn → Master Class. Like the real one, this bot plays any opening.',
+    },
+    book: ['e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O', 'd4 Nf6 c4 e6 Nf3 b6 a3', 'c4 e5 Nc3 Nf6 g3 d5', 'e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6', 'e4 c6 d4 d5'],
   },
 ];
 

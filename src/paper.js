@@ -68,7 +68,7 @@ export function printClip(g) {
   const clip = {
     id: Date.now().toString(36), date: new Date().toISOString().slice(0, 10), no: (store.clipNo = (store.clipNo || 0) + 1),
     bot: g.bot.id, botName: g.bot.name, elo: g.bot.elo, legend: !!g.bot.legend && !g.level, color: g.color,
-    result: g.result, why: g.why, pgn: g.pgn, moves: Math.ceil(h.length / 2),
+    result: g.result, why: g.why, pgn: g.pgn, startPly: g.startPly || 0, moves: Math.ceil(h.length / 2),
     mate: c.isCheckmate(), resigned: !!g.resigned, comeback: g.result === 'win' && mine.some((e) => e.score < -300),
     firstWin: g.result === 'win' && r.w === 1, streak: r.streak,
     best: count('best'), blunders: count('blunder'), mistakes: count('mistake') + count('miss'),
@@ -154,7 +154,8 @@ function front(app, c) {
         <div class="paper-box"><h3>${L('Rekor kalian', 'Head to head')}</h3>
           <div class="h2h"><span><b data-count="${r.w}">${r.w}</b>${L('menang', 'won')}</span><span><b data-count="${r.d}">${r.d}</b>${L('remis', 'drawn')}</span><span><b data-count="${r.l}">${r.l}</b>${L('kalah', 'lost')}</span></div>
           <p class="muted small">${L(`${c.botName} bakal ingat hasil ini pas kalian ketemu lagi.`, `${c.botName} will remember this next time you meet.`)}</p></div>
-        <div class="row"><a class="btn primary" href="#/paper/${c.id}/replay">${icon('play')} ${L('Tonton ulang', 'Replay')}</a>
+        <div class="row"><a class="btn primary" href="#/review/${c.id}">${icon('chart')} ${L('Analisis game', 'Game review')}</a>
+          <a class="btn" href="#/paper/${c.id}/replay">${icon('play')} ${L('Tonton ulang', 'Replay')}</a>
           <button class="btn" data-again>${icon('swords')} ${L('Tantang lagi', 'Rematch')}</button>
           <button class="btn" data-share>${icon('paper')} ${L('Salin judul', 'Copy headline')}</button></div>
       </div>

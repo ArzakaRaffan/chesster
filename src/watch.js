@@ -14,7 +14,8 @@ import { miniBoard, fenAfter } from './mini.js';
 const nm = (p) => (typeof p === 'string' ? p : L(p));
 const AV = [['Fischer', 'fischer'], ['Kasparov', 'kasparov'], ['Carlsen', 'carlsen'], ['Polgar', 'polgar'], ['Emanuel Lasker', 'lasker'],
   ['Capablanca', 'capablanca'], ['Alekhine', 'alekhine'], ['Botvinnik', 'botvinnik'], ['Tal', 'tal'], ['Karpov', 'karpov'], ['Kramnik', 'kramnik'],
-  ['Menchik', 'menchik'], ['Hou Yifan', 'hou']];
+  ['Menchik', 'menchik'], ['Hou Yifan', 'hou'], ['Morphy', 'morphy'], ['Steinitz', 'steinitz'], ['Euwe', 'euwe'], ['Smyslov', 'smyslov'],
+  ['Petrosian', 'petrosian'], ['Spassky', 'spassky'], ['Anand', 'anand'], ['Ding', 'ding'], ['Gukesh', 'gukesh'], ['Ivanchuk', 'ivanchuk']];
 const avFor = (name, side) => {
   const m = AV.find(([k]) => name.includes(k));
   if (m) return avatar(m[1]);
@@ -184,7 +185,7 @@ export function viewer(app, g) {
       if (b) { sel = findBot(b.dataset.id); sfx('pop'); sheet.querySelectorAll('.pick button').forEach((x) => x.classList.toggle('on', x === b)); }
       if (e.target.closest('[data-go]')) {
         store.lastBot = sel.id;
-        store.current = { bot: sel.id, color, assisted: true, pgn, fromArchive: g.id };
+        store.current = { bot: sel.id, color, assisted: true, pgn, fromArchive: g.id, startPly: board.chess.history().length };
         save();
         location.hash = '#/play/game';
       }

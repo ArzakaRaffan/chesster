@@ -391,7 +391,7 @@ function middleChallenge(app, m) {
     say(coachEl, `${L(m.explain)}
       <div class="row"><button class="btn" data-a="play">${icon('swords')} ${L('Mainkan posisi ini', 'Play it out')}</button>${next ? `<a class="btn primary" href="#/learn/middle/${next.id}">${L('Berikutnya', 'Next')} ${icon('right')}</a>` : ''}</div>`, ok ? 'wow' : 'think');
     coachEl.querySelector('[data-a=play]').onclick = () => {
-      store.current = { bot: 'laras', color: side, assisted: true, pgn, started: true };
+      store.current = { bot: 'laras', color: side, assisted: true, pgn, started: true, startPly: m.setup.split(' ').length };
       save(); location.hash = '#/play/game';
     };
   };
