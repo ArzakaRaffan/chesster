@@ -4,9 +4,10 @@ import { Decompress } from 'fzstd';
 import { writeFileSync } from 'node:fs';
 
 const DB_URL = 'https://database.lichess.org/lichess_db_puzzle.csv.zst';
-const THEMES = ['mateIn1', 'mateIn2', 'fork', 'pin', 'skewer', 'hangingPiece', 'backRankMate', 'discoveredAttack', 'trappedPiece', 'opening', 'endgame'];
-const BUCKETS = [[400, 700], [700, 1000], [1000, 1300], [1300, 1600]];
-const PER_BUCKET = 25;
+const THEMES = ['mateIn1', 'mateIn2', 'mateIn3', 'fork', 'pin', 'skewer', 'hangingPiece', 'backRankMate', 'discoveredAttack', 'doubleCheck', 'trappedPiece', 'deflection', 'attraction', 'sacrifice', 'promotion', 'defensiveMove', 'opening', 'endgame'];
+const BUCKETS = [[400, 700], [700, 1000], [1000, 1300], [1300, 1600], [1600, 1900], [1900, 2200]];
+const PER_BUCKET = 28;
+const MAX_ROWS = 3_500_000; // stop scanning here even if a rare theme+band is not full
 
 const want = Object.fromEntries(THEMES.map(t => [t, BUCKETS.map(() => [])]));
 const done = () => THEMES.every(t => want[t].every(b => b.length >= PER_BUCKET));
@@ -19,7 +20,7 @@ function onLine(line) {
   // PuzzleId,FEN,Moves,Rating,RatingDeviation,Popularity,NbPlays,Themes,GameUrl,OpeningTags
   const [id, fen, moves, rating, , pop, plays, themes] = line.split(',');
   const r = +rating;
-  if (!(r >= 400 && r < 1600) || +pop < 85 || +plays < 300) return;
+  if (!(r >= 400 && r < 2200) || +pop < 85 || +plays < 300) return;
   const ts = themes.split(' ');
   for (const t of THEMES) {
     if (!ts.includes(t)) continue;
@@ -42,7 +43,7 @@ const dec = new Decompress((chunk) => {
     if (rows++ === 0 && l.startsWith('PuzzleId')) continue;
     if (l) onLine(l);
   }
-  if (done()) { finished = true; ac.abort(); }
+  if (done() || rows > MAX_ROWS) { finished = true; ac.abort(); }
 });
 
 const res = await fetch(DB_URL, { signal: ac.signal });

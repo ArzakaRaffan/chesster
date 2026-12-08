@@ -23,6 +23,13 @@ export const THEMES = {
   trappedPiece: { icon: 'cage', c: 'var(--blue)', name: { id: 'Bidak Terjebak', en: 'Trapped Piece' }, desc: { id: 'Kurung bidak lawan sampai nggak bisa kabur.', en: "Box a piece in until it can't escape." } },
   opening: { icon: 'book', c: 'var(--green)', name: { id: 'Taktik Pembukaan', en: 'Opening Tactics' }, desc: { id: 'Jebakan dan taktik di awal game.', en: 'Traps and tricks in the first moves.' } },
   endgame: { icon: 'checkered', c: 'var(--orange)', name: { id: 'Akhir Permainan', en: 'Endgame' }, desc: { id: 'Selesaikan dengan teknik yang bersih.', en: 'Finish the job with clean technique.' } },
+  mateIn3: { icon: 'crown', c: 'var(--purple)', name: { id: 'Mat 3 Langkah', en: 'Mate in 3' }, desc: { id: 'Hitung tiga langkah paksa sampai mat.', en: 'Calculate three forcing moves to mate.' } },
+  doubleCheck: { icon: 'bolt', c: 'var(--red)', name: { id: 'Skak Ganda', en: 'Double Check' }, desc: { id: 'Dua bidak skak sekaligus: raja wajib lari.', en: 'Two pieces give check at once: the king must run.' } },
+  deflection: { icon: 'sparkle', c: 'var(--blue)', name: { id: 'Pengalihan', en: 'Deflection' }, desc: { id: 'Tarik penjaga dari tugasnya.', en: 'Lure a defender away from its job.' } },
+  attraction: { icon: 'target', c: 'var(--pink)', name: { id: 'Pemikatan', en: 'Attraction' }, desc: { id: 'Paksa bidak lawan ke petak yang buruk.', en: 'Drag an enemy piece onto a bad square.' } },
+  sacrifice: { icon: 'fire', c: 'var(--orange)', name: { id: 'Pengorbanan', en: 'Sacrifice' }, desc: { id: 'Kasih bidak dulu, menang lebih banyak nanti.', en: 'Give material now, win more later.' } },
+  promotion: { icon: 'pawn', c: 'var(--green)', name: { id: 'Promosi', en: 'Promotion' }, desc: { id: 'Antar pion jadi ratu.', en: 'Walk a pawn all the way to a queen.' } },
+  defensiveMove: { icon: 'shield', c: 'var(--blue)', name: { id: 'Bertahan', en: 'Defence' }, desc: { id: 'Temukan satu-satunya langkah yang menyelamatkan.', en: 'Find the only move that holds.' } },
 };
 
 export const poolFor = (theme) => (theme === 'mix' ? PUZZLES : PUZZLES.filter((p) => p.themes.includes(theme)));
@@ -119,7 +126,7 @@ export function startPuzzle(board, p, cb) {
 }
 
 // most specific pattern first, broad buckets (opening/endgame) last
-const TACTIC_ORDER = ['mateIn1', 'backRankMate', 'mateIn2', 'fork', 'pin', 'skewer', 'discoveredAttack', 'trappedPiece', 'hangingPiece', 'opening', 'endgame'];
+const TACTIC_ORDER = ['mateIn1', 'backRankMate', 'mateIn2', 'mateIn3', 'doubleCheck', 'fork', 'pin', 'skewer', 'discoveredAttack', 'deflection', 'attraction', 'trappedPiece', 'sacrifice', 'promotion', 'defensiveMove', 'hangingPiece', 'opening', 'endgame'];
 
 /** After a puzzle: name the pattern and say why the key move works. One-move solutions also get arrows. */
 export function explainSolution(p, key) {
@@ -224,7 +231,7 @@ export function puzzleScreen(app, theme) {
       <div class="page-head"><h1 class="grow">${L('Puzzle Taktik', 'Tactics Puzzles')}</h1>
         <span class="chip bulb">${icon('star')} ${L('Rating', 'Rating')} ${store.puzzleRating}</span></div>
       <div class="grid themes fill stagger"><a class="tile rush-tile" href="#/puzzles/rush" style="--i:0;--c:var(--red)"><span class="tile-ic">${icon('bolt')}</span>
-          <div class="txt"><h3>Puzzle Rush</h3><p>${L('3 menit, 3 nyawa. Soal makin susah. Berapa yang bisa kamu selesaikan?', '3 minutes, 3 strikes, rising difficulty. How many can you solve?')}</p><small>${L('Rekor', 'Best')}: ${store.rushBest}</small></div></a>${Object.entries(THEMES).map(([k, t], i) => {
+          <div class="txt"><h3>Puzzle Rush</h3><p>${L('3 menit, 3 nyawa. Soal makin susah. Berapa yang bisa kamu selesaikan?', '3 minutes, 3 strikes, rising difficulty. How many can you solve?')}</p><small>${L('Rekor', 'Best')}: ${store.rushBest}</small></div></a>${Object.entries(THEMES).filter(([k]) => poolFor(k).length).map(([k, t], i) => {
         const pool = poolFor(k);
         const solved = pool.filter((p) => store.solved[p.id]).length;
         return `<a class="tile" href="#/puzzles/${k}" style="--i:${i};--c:${t.c}"><span class="tile-ic">${icon(t.icon)}</span>

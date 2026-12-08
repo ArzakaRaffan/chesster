@@ -16,6 +16,7 @@ import { playScreen, findBot, BOTS } from './play.js';
 import { LEGENDS } from './data/legends.js';
 import { puzzleScreen } from './puzzles.js';
 import { onlineScreen } from './online.js';
+import { accountScreen, initAccount, session } from './account.js';
 import { learnScreen } from './learn.js';
 import { climbScreen } from './climb.js';
 import { archiveScreen } from './watch.js';
@@ -39,7 +40,8 @@ const NAV = [
   ['archive', 'history', () => L('Arsip', 'Archive')],
 ];
 
-const toolBtns = () => `<button class="iconbtn" data-lang title="${L('Ganti ke English', 'Ganti ke Bahasa Indonesia')}">${store.lang === 'en' ? 'EN' : 'ID'}</button>
+const toolBtns = () => `<a class="iconbtn acct ${session.user ? 'in' : ''}" href="#/account" title="${session.user ? session.user.name.replace(/[<>"&]/g, '') : L('Masuk', 'Sign in')}">${icon('user')}</a>
+  <button class="iconbtn" data-lang title="${L('Ganti ke English', 'Ganti ke Bahasa Indonesia')}">${store.lang === 'en' ? 'EN' : 'ID'}</button>
   <button class="iconbtn" data-mute title="${L('Suara', 'Sound')}">${icon(store.muted ? 'mute' : 'sound')}</button>`;
 
 function renderRail() {
@@ -138,7 +140,7 @@ function home(el) {
   return null;
 }
 
-const routes = { '': home, path: pathScreen, play: playScreen, online: onlineScreen, puzzles: puzzleScreen, learn: learnScreen, climb: climbScreen, archive: archiveScreen };
+const routes = { '': home, path: pathScreen, play: playScreen, online: onlineScreen, account: accountScreen, puzzles: puzzleScreen, learn: learnScreen, climb: climbScreen, archive: archiveScreen };
 
 let cleanup = null;
 export function route() {
@@ -152,3 +154,8 @@ export function route() {
 window.addEventListener('hashchange', route);
 renderRail();
 route();
+// account + progress pull happen in the background; redraw if the server had newer progress
+initAccount().then((changed) => {
+  if (changed) { setLang(store.lang); route(); }
+  renderRail();
+});

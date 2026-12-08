@@ -1,0 +1,24 @@
+# systemd unit for the Chesster API/game server.
+#   sudo cp deploy/chesster.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now chesster
+#   journalctl -u chesster -f        # logs
+[Unit]
+Description=Chesster API + live games
+After=network.target
+
+[Service]
+User=chesster
+WorkingDirectory=/opt/chesster
+EnvironmentFile=/opt/chesster/.env
+ExecStart=/usr/bin/node --experimental-sqlite --disable-warning=ExperimentalWarning server/index.js
+Restart=always
+RestartSec=2
+# hardening: the server only needs its own data folder
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/opt/chesster/data
+
+[Install]
+WantedBy=multi-user.target

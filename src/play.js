@@ -16,19 +16,19 @@ import { makeClock, tcOf, tcPicker, DEFAULT_TC } from './clock.js';
 
 export const BOTS = [
   { id: 'kiki', elo: 250, name: 'Kiki', bio: { id: 'Umur 7 tahun, baru hafal cara jalan kuda. Pas buat pemanasan.', en: "Seven years old and just learned how the knight moves. Perfect warm-up." } },
-  { id: 'ucok', elo: 320, name: 'Ucok', style: 'pawns', tag: { id: 'Pendorong pion', en: 'Pawn pusher' }, bio: { id: 'Anak SD yang yakin semua pion bisa jadi ratu. Pionnya maju terus, bidak lain sering lupa dikeluarin.', en: 'A schoolkid convinced every pawn will promote. Pawns march, pieces stay home.' } },
-  { id: 'udin', elo: 400, name: 'Udin', bio: { id: 'Baru belajar catur minggu lalu. Sering lupa bidaknya lagi diserang.', en: 'Started chess last week. Often forgets his pieces are under attack.' } },
-  { id: 'sari', elo: 550, name: 'Sari', style: 'solid', tag: { id: 'Santai & aman', en: 'Calm & safe' }, bio: { id: 'Santai banget. Hobinya tukar-tukaran bidak.', en: 'Super chill. Loves trading pieces.' } },
-  { id: 'mira', elo: 640, name: 'Kak Mira', style: 'aggro', tag: { id: 'Tukang skak', en: 'Check addict' }, bio: { id: 'Kapten tim catur SMA. Prinsipnya: kalau bisa skak, skak dulu, mikir belakangan. Lawan yang panik biasanya kalah.', en: "High-school team captain. Her rule: if you can check, check, and think later. Panicky opponents usually lose." } },
-  { id: 'joko', elo: 700, name: 'Joko', style: 'queen', tag: { id: 'Ratu keluar cepat', en: 'Early queen' }, bio: { id: "Doyan jebakan murahan. Awas Scholar's Mate!", en: "Loves cheap traps. Watch out for Scholar's Mate!" } },
-  { id: 'rina', elo: 850, name: 'Rina', bio: { id: 'Mainnya rapi, jarang ngasih bidak gratis.', en: 'Plays tidy and rarely gives anything away.' } },
-  { id: 'harun', elo: 950, name: 'Kakek Harun', style: 'solid', tag: { id: 'Pertahanan baja', en: 'Iron defence' }, bio: { id: 'Pensiunan kepala sekolah, main di pos ronda tiap malam sejak 1978. Rokade dulu, nyerang belakangan. Susah banget dibobol.', en: 'Retired headmaster who has played at the night-watch post every evening since 1978. Castles first, attacks later. Very hard to crack.' } },
-  { id: 'bambang', elo: 1000, name: 'Pak Bambang', bio: { id: 'Juara catur se-RT. Dia target pertamamu!', en: 'Neighborhood champion. Your first big target!' } },
-  { id: 'gilang', elo: 1050, name: 'Mas Gilang', style: 'queen', tag: { id: 'Ratu ke mana-mana', en: 'Queen everywhere' }, bio: { id: 'Streamer catur lokal. Ratunya selalu keluar duluan dan nyari-nyari makanan. Kalau ratunya bisa kamu usir sambil ngeluarin bidak, dia kerepotan.', en: 'A local chess streamer. His queen always comes out first, hunting snacks. Chase it while you develop and he struggles.' } },
-  { id: 'rudi', elo: 1100, name: 'Om Rudi', style: 'aggro', tag: { id: 'Penyerang', en: 'Attacker' }, bio: { id: 'Raja catur warung kopi. Mainnya cepat, suka nyerang raja.', en: 'King of the coffee-stall board. Plays fast and loves a kingside attack.' } },
-  { id: 'laras', elo: 1200, name: 'Mbak Laras', bio: { id: 'Jago taktik. Salah dikit, langsung dihukum.', en: 'Sharp tactician. One slip and she pounces.' } },
-  { id: 'dewi', elo: 1350, name: 'Bu Dewi', bio: { id: 'Guru matematika. Ngitung variasi serapi ngitung rumus, jarang kepeleset.', en: 'Math teacher. Calculates lines like formulas and rarely slips.' } },
-  { id: 'prof', elo: 1500, name: 'Prof. Kuda', bio: { id: 'Bos terakhir. Kalau bisa ngalahin dia, kamu udah jauh di atas 1000.', en: "The final boss. Beat him and you're well past 1000." } },
+  { id: 'ucok', elo: 320, name: 'Leo', style: 'pawns', tag: { id: 'Pendorong pion', en: 'Pawn pusher' }, bio: { id: 'Anak SD yang yakin semua pion bisa jadi ratu. Pionnya maju terus, bidak lain sering lupa dikeluarin.', en: 'A schoolkid convinced every pawn will promote. Pawns march, pieces stay home.' } },
+  { id: 'udin', elo: 400, name: 'Sam', bio: { id: 'Baru belajar catur minggu lalu. Sering lupa bidaknya lagi diserang.', en: 'Started chess last week. Often forgets his pieces are under attack.' } },
+  { id: 'sari', elo: 550, name: 'Sofia', style: 'solid', tag: { id: 'Santai & aman', en: 'Calm & safe' }, bio: { id: 'Santai banget. Hobinya tukar-tukaran bidak.', en: 'Super chill. Loves trading pieces.' } },
+  { id: 'mira', elo: 640, name: 'Mira', style: 'aggro', tag: { id: 'Tukang skak', en: 'Check addict' }, bio: { id: 'Kapten tim catur SMA. Prinsipnya: kalau bisa skak, skak dulu, mikir belakangan. Lawan yang panik biasanya kalah.', en: "High-school team captain. Her rule: if you can check, check, and think later. Panicky opponents usually lose." } },
+  { id: 'joko', elo: 700, name: 'Jake', style: 'queen', tag: { id: 'Ratu keluar cepat', en: 'Early queen' }, bio: { id: "Doyan jebakan murahan. Awas Scholar's Mate!", en: "Loves cheap traps. Watch out for Scholar's Mate!" } },
+  { id: 'rina', elo: 850, name: 'Aiko', bio: { id: 'Mainnya rapi, jarang ngasih bidak gratis. Main online tiap pulang sekolah di Osaka.', en: 'Plays tidy and rarely gives anything away. Plays online after school in Osaka.' } },
+  { id: 'harun', elo: 950, name: 'Grandpa Hans', style: 'solid', tag: { id: 'Pertahanan baja', en: 'Iron defence' }, bio: { id: 'Pensiunan kepala sekolah dari Hamburg, main di taman tiap sore sejak 1978. Rokade dulu, nyerang belakangan. Susah banget dibobol.', en: 'Retired headmaster from Hamburg who has played in the park every evening since 1978. Castles first, attacks later. Very hard to crack.' } },
+  { id: 'bambang', elo: 1000, name: 'Coach Ben', bio: { id: 'Juara klub catur kotanya. Dia target besar pertamamu!', en: 'His town club champion. Your first big target!' } },
+  { id: 'gilang', elo: 1050, name: 'Gil', style: 'queen', tag: { id: 'Ratu ke mana-mana', en: 'Queen everywhere' }, bio: { id: 'Streamer catur dari São Paulo. Ratunya selalu keluar duluan dan nyari-nyari makanan. Kalau ratunya bisa kamu usir sambil ngeluarin bidak, dia kerepotan.', en: 'A chess streamer from São Paulo. His queen always comes out first, hunting snacks. Chase it while you develop and he struggles.' } },
+  { id: 'rudi', elo: 1100, name: 'Rudy', style: 'aggro', tag: { id: 'Penyerang', en: 'Attacker' }, bio: { id: 'Raja blitz di Washington Square Park. Mainnya cepat, suka nyerang raja.', en: 'Blitz king of Washington Square Park. Plays fast and loves a kingside attack.' } },
+  { id: 'laras', elo: 1200, name: 'Lara', bio: { id: 'Jago taktik. Salah dikit, langsung dihukum.', en: 'Sharp tactician. One slip and she pounces.' } },
+  { id: 'dewi', elo: 1350, name: 'Ms. Devi', bio: { id: 'Guru matematika di Mumbai. Ngitung variasi serapi ngitung rumus, jarang kepeleset.', en: 'Math teacher in Mumbai. Calculates lines like formulas and rarely slips.' } },
+  { id: 'prof', elo: 1500, name: 'Professor Knight', bio: { id: 'Bos terakhir. Kalau bisa ngalahin dia, kamu udah jauh di atas 1000.', en: "The final boss. Beat him and you're well past 1000." } },
   { id: 'robo', elo: 1800, name: 'Robo-X', bio: { id: 'Robot latihan tingkat atas. Nggak kenal capek, nggak kenal kasihan.', en: 'Top-tier training robot. Never tired, never merciful.' } },
 ].map((b) => ({ ...b, av: b.id }));
 const LEVELS = [400, 600, 800, 1000, 1200];
@@ -226,7 +226,7 @@ export function mountGame(root, opts) {
 
     lastScore = myScore;
     const big = mv.captured && VALUE[mv.captured] >= 3;
-    if (!mate) {
+    if (!mate && help.feedback) { // no-help games stay silent: the review comes at the end
       if (cls === 'blunder') { stamp(wrap, 'BLUNDER!!', 'bad', { big: true }); sfx('bad'); }
       else if (oppErred && (cls === 'best' || cls === 'good')) stamp(wrap, L('HUKUM!', 'PUNISHED!'), 'gold');
       else if (cls === 'best' && big && help.feedback) stamp(wrap, L('MANTAP!', 'GREAT!'), 'good');
@@ -415,7 +415,7 @@ function setup(app) {
     : L('Kayak game beneran. Pino diam sampai game selesai, lalu kasih review.', 'Like a real game. Pino stays quiet until the end, then reviews it.'));
   app.innerHTML = `<section class="page">
     <div class="page-head"><h1 class="grow">${L('Main vs Bot', 'Play a Bot')}</h1>
-      <div class="tabs"><button data-t="bots">${icon('swords')}${L('Bot latihan', 'Training bots')}</button><button data-t="legends">${icon('crown')}${L('Legenda', 'Legends')}</button><a class="tab-link" href="#/online">${icon('play')}${L('Lawan teman', 'Play a friend')}</a></div></div>
+      <div class="tabs"><button data-t="bots">${icon('swords')}${L('Bot latihan', 'Training bots')}</button><button data-t="legends">${icon('crown')}${L('Legenda', 'Legends')}</button><a class="tab-link" href="#/online">${icon('user')}${L('Online', 'Online')}</a></div></div>
     <div class="setup">
       <div class="setup-left"><div class="bots stagger"></div></div>
       <div class="detail"></div>
