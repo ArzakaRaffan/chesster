@@ -1,7 +1,7 @@
 // The curriculum ("Jalur Belajar"): units with learn -> guided practice -> mastery exam, plus spaced review.
 // Why each piece exists: docs/KURIKULUM.md.
 import { Board, gameHtml } from './board.js';
-import { pickPuzzle, recordPuzzle, startPuzzle, bumpDaily, THEMES } from './puzzles.js';
+import { pickPuzzle, recordPuzzle, startPuzzle, bumpDaily, THEMES, explainSolution, explainMiss } from './puzzles.js';
 import { STAGES, UNITS, EXAM, GUIDED, REVIEW_DAYS } from './data/curriculum.js';
 import { OPENINGS } from './data/content.js';
 import { DEEP_LINES } from './data/openings.js';
@@ -162,14 +162,14 @@ function runSet(app, u, mode) {
   const board = new Board($('.board'));
   const dots = [...app.querySelectorAll('.dots li')];
   const results = [];
-  let i = -1, run = null, miss = false;
+  let i = -1, run = null, miss = false, missP = null;
 
   function next() {
     run?.cancel();
     i++;
     if (i >= items.length) return finish();
     dots.forEach((d, k) => d.classList.toggle('cur', k === i));
-    miss = false;
+    miss = false; missP = null;
     $('[data-a=next]').disabled = true;
     const it = items[i];
     run = startPuzzle(board, it.p, {
@@ -179,13 +179,22 @@ function runSet(app, u, mode) {
         if (guided && i < GUIDED.shown) setTimeout(() => run?.hint(), 700); // worked-example step, faded after the first ones
       },
       onRight: () => { sfx('good'); say(coachEl, L('Betul. Lanjutkan.', 'Right. Keep going.'), 'happy'); },
-      onWrong: () => {
+      onWrong: (m) => {
         sfx('bad');
         if (!miss) { miss = true; if (!guided) addRedo(it.p.id); }
-        if (exam || mode === 'review') { stamp(board.wrap, L('SALAH', 'WRONG'), 'bad', { hold: 400 }); setTimeout(() => run.solution(), 600); say(coachEl, L('Belum tepat. Lihat solusinya, nanti soal ini muncul lagi di Ulangan.', 'Not this time. Watch the solution; this one comes back in Review.'), 'worried'); }
-        else say(coachEl, L('Belum. Jalankan checklist-nya: skak, makan, ancaman.', 'Not yet. Run the checklist: checks, captures, threats.'), 'worried');
+        const at = i, strict = exam || mode === 'review';
+        if (strict) { stamp(board.wrap, L('SALAH', 'WRONG'), 'bad', { hold: 400 }); setTimeout(() => run.solution(), 600); }
+        say(coachEl, L('Belum tepat. Aku cek dulu kenapa…', 'Not quite. Let me show you why…'), 'worried');
+        const p = missP = explainMiss(m);
+        p.then((why) => {
+          if (at !== i || p !== missP || strict) return; // strict: the solved message below includes it
+          say(coachEl, `${why} ${strict ? L('Lihat solusinya. Soal ini muncul lagi di Ulangan.', 'Watch the solution. This one comes back in Review.') : L('Coba lagi: skak, makan, ancaman.', 'Try again: checks, captures, threats.')}`, 'worried');
+        });
       },
-      onSolved: (clean) => {
+      onSolved: async (clean, key) => {
+        const at = i;
+        const ex = explainSolution(it.p, key);
+        if (ex?.shapes.length) board.setLayer('why', ex.shapes);
         const ok = !miss && (guided || clean);
         results.push({ ...it, ok });
         dots[i].classList.add(ok ? 'ok' : 'bad');
@@ -195,6 +204,9 @@ function runSet(app, u, mode) {
         if (ok) stamp(board.wrap, L('BENAR', 'RIGHT'), 'good', { hold: 350 });
         $('[data-a=next]').disabled = false;
         if (i === items.length - 1) $('[data-a=next] span').textContent = L('Lihat hasil', 'See results');
+        const missWhy = !ok && missP ? await missP : '';
+        if (at !== i) return;
+        say(coachEl, `${ok ? L('Benar.', 'Right.') : `${missWhy ? `<p>${L('Langkahmu tadi:', 'Your move:')} ${missWhy}</p>` : ''}${L('Solusinya:', 'The solution:')}`}${ex ? `<p>${ex.text}</p>` : ''}`, ok ? 'happy' : 'think');
       },
     });
   }

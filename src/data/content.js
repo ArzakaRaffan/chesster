@@ -110,12 +110,12 @@ export const LESSONS = [
     body: {
       id: `<p>Satu bidak jalan dan <b>membuka jalur</b> bidak di belakangnya. Hasilnya dua ancaman dalam satu langkah.</p>
 <p>Yang paling kuat: <b>skak terbuka</b> (discovered check). Bidak yang jalan bebas nyerang apa aja, karena lawan wajib urus skaknya dulu.</p>
-<p>Di diagram: Nc5+ membuka skak dari benteng e1, <b>dan</b> kudanya nyerang ratu di b7. Ratunya hilang.</p>`,
+<p>Di diagram: Nd6+ membuka skak dari benteng e1, kudanya sendiri juga skak (skak ganda), <b>dan</b> kudanya nyerang ratu di b7. Raja wajib jalan, ratunya hilang.</p>`,
       en: `<p>One piece moves and <b>uncovers</b> the line of a piece behind it. Two threats in one move.</p>
 <p>The strongest version is a <b>discovered check</b>: the piece that moves can attack anything, because they have to answer the check first.</p>
-<p>In the diagram, Nc5+ uncovers a check from the rook on e1 <b>and</b> the knight attacks the queen on b7. The queen is lost.</p>`,
+<p>In the diagram, Nd6+ uncovers a check from the e1 rook, the knight checks too (double check), <b>and</b> it attacks the queen on b7. The king must move and the queen is lost.</p>`,
     },
-    diagram: { fen: '4k3/1q6/8/8/4N3/8/8/4R1K1 w - - 0 1', shapes: [{ orig: 'e4', dest: 'c5', brush: 'green' }, { orig: 'e1', dest: 'e8', brush: 'red' }, { orig: 'c5', dest: 'b7', brush: 'red' }] },
+    diagram: { fen: '4k3/1q6/8/8/4N3/8/8/4R1K1 w - - 0 1', shapes: [{ orig: 'e4', dest: 'd6', brush: 'green' }, { orig: 'e1', dest: 'e8', brush: 'red' }, { orig: 'd6', dest: 'b7', brush: 'red' }] },
     practice: { theme: 'discoveredAttack' },
   },
   {

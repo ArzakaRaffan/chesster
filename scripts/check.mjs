@@ -124,3 +124,28 @@ setLang('en');
 assert.match(explain(fen, 'g8f6', [{ move: 'g7g6', score: 0 }], [{ move: 'h5f7', mate: 1, score: 99999 }]).text, /mate in 1/);
 setLang('id');
 console.log(`ok: ${LEGENDS.length} legend books legal, ID+EN text present`);
+
+// interactive lesson steps: legal positions, answers are legal moves, bilingual text, quiz answer in range
+import { LESSON_STEPS } from '../src/data/lessonSteps.js';
+let nTries = 0;
+for (const [lid, st] of Object.entries(LESSON_STEPS)) {
+  assert.ok(lessonIds.has(lid), `steps for unknown lesson ${lid}`);
+  for (const t of st.tries) {
+    const c = new Chess(t.fen);
+    bi(t.ask, lid); bi(t.why, lid);
+    if (t.else) bi(t.else, lid);
+    assert.ok(t.moves || t.mate || t.safe, `${lid}: try needs moves, mate or safe`);
+    for (const m of t.moves || []) assert.ok(c.moves().includes(m), `${lid}: ${m} legal in ${t.fen}`);
+    if (t.mate) assert.ok(c.moves().some((m) => { const g = new Chess(t.fen); g.move(m); return g.isCheckmate(); }), `${lid}: has a mate`);
+    nTries++;
+  }
+  const q = st.quiz;
+  bi(q.q, lid); bi(q.why, lid); q.options.forEach((o) => bi(o, lid));
+  assert.ok(q.answer >= 0 && q.answer < q.options.length, `${lid}: quiz answer`);
+}
+// motif names the idea
+import { motif } from '../src/coach.js';
+assert.equal(motif('2q3k1/8/8/5N2/8/8/8/6K1 w - - 0 1', 'f5e7').kind, 'fork');
+assert.equal(motif('4k3/1q6/8/8/4N3/8/8/4R1K1 w - - 0 1', 'e4d6').kind, 'double');
+assert.equal(motif('6k1/5ppp/8/8/8/8/1q3PPP/4R1K1 w - - 0 1', 'e1e8').kind, 'mate');
+console.log(`ok: ${nTries} lesson tries, ${Object.keys(LESSON_STEPS).length} quizzes, motif names fork/double/mate`);

@@ -47,12 +47,14 @@ export function explain(fenBefore, uci, before, after, opponentBlundered = false
   const played = game.move(uciToMove(uci));
   const parts = [];
   const shapes = [];
+  let kind = null;
   if (opponentBlundered) parts.push(L('Lawan barusan blunder, tapi kamu nggak memanfaatkannya.', 'Your opponent just blundered, but you let it slide.'));
 
   const reply = after?.[0];
   if (reply) {
     const r = new Chess(game.fen()).move(uciToMove(reply.move));
     shapes.push({ orig: r.from, dest: r.to, brush: 'red' });
+    kind = reply.mate > 0 ? 'mate' : r.captured ? 'capture' : 'reply';
     if (reply.mate > 0) {
       parts.push(L(`Rajamu jadi bahaya: lawan punya skakmat dalam ${reply.mate} langkah, mulai dari <b>${r.san}</b>.`,
         `Your king is in danger: they have mate in ${reply.mate}, starting with <b>${r.san}</b>.`));
@@ -64,6 +66,7 @@ export function explain(fenBefore, uci, before, after, opponentBlundered = false
     } else {
       const forked = bigTargets(new Chess(r.after), r.to, played.color);
       if (forked.length >= 2) {
+        kind = 'fork';
         const list = forked.map((p) => `${pname(p.type)} (${p.square})`).join(L(' dan ', ' and '));
         parts.push(L(`Lawan bisa <b>FORK</b> lewat <b>${r.san}</b>: ${list} diserang sekaligus.`, `They can <b>FORK</b> with <b>${r.san}</b>, hitting your ${list} at once.`));
       } else {
@@ -79,7 +82,36 @@ export function explain(fenBefore, uci, before, after, opponentBlundered = false
     else if (b.captured) parts.push(L(`Lebih bagus <b>${b.san}</b> (makan ${pname(b.captured)}).`, `Better was <b>${b.san}</b>, winning the ${pname(b.captured)}.`));
     else parts.push(L(`Lebih bagus <b>${b.san}</b>.`, `Better was <b>${b.san}</b>.`));
   }
-  return { text: parts.join(' '), shapes, bestUci: best.move };
+  return { text: parts.join(' '), shapes, bestUci: best.move, kind };
+}
+
+/**
+ * Why a (good) move works, in plain words + arrows: mate, check (direct/discovered/double), what it takes,
+ * and which valuable pieces it now hits. Used to name the pattern after a puzzle or lesson step.
+ */
+export function motif(fenBefore, uci) {
+  const g = new Chess(fenBefore);
+  const mv = g.move(uciToMove(uci));
+  const opp = mv.color === 'w' ? 'b' : 'w';
+  const shapes = [{ orig: mv.from, dest: mv.to, brush: 'green' }];
+  const san = `<b>${mv.san}</b>`;
+  if (g.isCheckmate()) return { kind: 'mate', shapes, text: L(`${san} skakmat: raja lawan diskak dan nggak punya petak buat kabur.`, `${san} is mate: the king is in check with nowhere to go.`) };
+  const kingSq = g.board().flat().find((p) => p?.type === 'k' && p.color === opp)?.square;
+  const checkers = g.inCheck() ? g.attackers(kingSq, mv.color) : [];
+  const direct = checkers.includes(mv.to);
+  const targets = bigTargets(g, mv.to, opp).filter((p) => p.type !== 'k');
+  targets.forEach((p) => shapes.push({ orig: mv.to, dest: p.square, brush: 'red' }));
+  checkers.filter((s) => s !== mv.to).forEach((s) => shapes.push({ orig: s, dest: kingSq, brush: 'red' }));
+  const list = targets.map((p) => L(`${pname(p.type)} ${p.square}`, `the ${pname(p.type)} on ${p.square}`)).join(L(' dan ', ' and '));
+  const took = mv.captured ? L(` makan ${pname(mv.captured)},`, ` takes the ${pname(mv.captured)},`) : '';
+  if (checkers.length > 1) return { kind: 'double', shapes, text: L(`${san}${took} <b>skak ganda</b>: dua bidak skak sekaligus, jadi raja wajib jalan.${list ? ` Lalu ${list} bisa dimakan.` : ''}`, `${san}${took} is a <b>double check</b>: two pieces give check, so the king must move.${list ? ` Then ${list} falls.` : ''}`) };
+  if (checkers.length && !direct) return { kind: 'discovered', shapes, text: L(`${san}${took} membuka <b>skak terbuka</b> dari ${pname(g.get(checkers[0]).type)} ${checkers[0]}.${list ? ` Sementara lawan urus skak, ${list} diserang.` : ''}`, `${san}${took} uncovers a <b>discovered check</b> from the ${pname(g.get(checkers[0]).type)} on ${checkers[0]}.${list ? ` While they deal with it, ${list} is attacked.` : ''}`) };
+  if (direct && targets.length) return { kind: 'fork', shapes, text: L(`${san}${took} <b>skak sambil nyerang</b> ${list}. Lawan wajib urus skak dulu, jadi itu lepas.`, `${san}${took} gives <b>check and attacks</b> ${list}. They must answer the check, so it falls.`) };
+  if (targets.length >= 2) return { kind: 'fork', shapes, text: L(`${san}${took} <b>fork</b>: nyerang ${list} sekaligus. Lawan cuma bisa nyelamatin satu.`, `${san}${took} is a <b>fork</b>, hitting ${list} at once. They can only save one.`) };
+  if (mv.captured) return { kind: 'capture', shapes, text: L(`${san} makan ${pname(mv.captured)}${targets.length ? `, sekalian nyerang ${list}` : ''}.`, `${san} wins the ${pname(mv.captured)}${targets.length ? ` and also hits ${list}` : ''}.`) };
+  if (direct) return { kind: 'check', shapes, text: L(`${san} skak. Langkah paksa: lawan nggak punya waktu buat rencananya sendiri.`, `${san} is check. A forcing move: they get no time for their own plans.`) };
+  if (targets.length) return { kind: 'threat', shapes, text: L(`${san} nyerang ${list}.`, `${san} attacks ${list}.`) };
+  return { kind: 'quiet', shapes, text: L(`${san} langkah tenang tapi kuat: lihat lanjutannya untuk paham idenya.`, `${san} is a quiet but strong move: watch the follow-up to see the idea.`) };
 }
 
 /** Squares of `color` pieces that are attacked and under-defended (the #1 reason games are lost under 1000). */

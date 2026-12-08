@@ -1,12 +1,12 @@
 // Lessons, opening/master-game trainer, checkmate drills.
-import { Chessground } from '@lichess-org/chessground';
-import { Board, gameHtml, boardSlot, lShapes } from './board.js';
+import { Board, gameHtml, boardSlot } from './board.js';
 import { analyse } from './engine.js';
 import { LESSONS, OPENINGS, MATE_DRILLS, MASTER_GAMES } from './data/content.js';
 import { DEEP_LINES, FAMILIES } from './data/openings.js';
 import { MIDDLEGAMES } from './data/middlegames.js';
-import { REVIEW_DAYS } from './data/curriculum.js';
-import { winChance } from './coach.js';
+import { REVIEW_DAYS, UNITS } from './data/curriculum.js';
+import { LESSON_STEPS } from './data/lessonSteps.js';
+import { winChance, hanging, openingTip, motif } from './coach.js';
 import { Chess } from 'chess.js';
 import { THEMES, bumpDaily } from './puzzles.js';
 import { store, save } from './store.js';
@@ -87,31 +87,141 @@ function lessonPage(app, l) {
       : pr.mates ? { href: `#/learn/mate/${MATE_DRILLS[0].id}`, label: L('Latihan skakmat', 'Practice mates') }
         : { href: '#/play', label: L('Latihan lawan bot', 'Practice vs a bot') };
   const nextL = LESSONS[LESSONS.indexOf(l) + 1];
+  const unit = UNITS.find((u) => u.lesson === l.id && u.task.type === 'puzzles');
   const diags = [l.diagram, l.diagram2].filter(Boolean);
   if (!diags.length) diags.push({ fen: l.id === 'basicmate' ? MATE_DRILLS[0].fen : START, shapes: [] });
+  // Worked example -> you play it (help fades) -> one concept question -> straight into practice.
+  const { tries = [], quiz = null } = LESSON_STEPS[l.id] || {};
+  const steps = ['read', ...tries.map((_, i) => i), ...(quiz ? ['quiz'] : []), 'done'];
+  const solved = new Set();
   app.innerHTML = `<section class="lesson">
-    <div class="stage">${boardSlot()}
-      ${diags.length > 1 ? `<div class="seg">${diags.map((_, i) => `<button data-d="${i}" class="${i ? '' : 'on'}">${L('Diagram', 'Diagram')} ${i + 1}</button>`).join('')}</div>` : ''}</div>
+    <div class="stage">${boardSlot()}<div class="seg diag hidden"></div></div>
     <aside class="panel">
-      <div class="panel-head">${back()}<span class="tag">${L(l.tag)}</span></div>
-      <h1>${L(l.title)}</h1>
-      <div class="text">${L(l.body)}</div>
-      <div class="row">
-        <a class="btn primary" href="${practice.href}">${icon('target')} ${practice.label}</a>
-        ${nextL ? `<a class="btn" href="#/learn/lesson/${nextL.id}">${L('Berikutnya', 'Next')} ${icon('right')}</a>` : ''}
-      </div>
+      <div class="panel-head">${back()}<span class="tag">${L(l.tag)}</span><h2>${L(l.title)}</h2></div>
+      <ol class="dots">${steps.map(() => '<li></li>').join('')}</ol>
+      <div class="text step-body"></div>
+      <div class="row step-nav"><button class="btn" data-prev>${icon('left')} ${L('Balik', 'Back')}</button><button class="btn primary" data-next>${L('Lanjut', 'Next')} ${icon('right')}</button></div>
     </aside></section>`;
-  const cg = Chessground(app.querySelector('.board'), { fen: diags[0].fen, viewOnly: true, coordinates: true, drawable: { autoShapes: lShapes(diags[0].shapes) } });
-  app.querySelector('.seg')?.addEventListener('click', (e) => {
-    const b = e.target.closest('button');
-    if (!b) return;
-    app.querySelectorAll('.seg button').forEach((x) => x.classList.toggle('on', x === b));
-    const d = diags[+b.dataset.d];
-    cg.set({ fen: d.fen, drawable: { autoShapes: lShapes(d.shapes) } });
-    sfx('move');
-  });
-  if (!store.lessons[l.id]) { store.lessons[l.id] = true; bumpDaily('learn'); save(); }
-  return () => cg.destroy();
+  const $ = (s) => app.querySelector(s);
+  const board = new Board($('.board'));
+  const body = $('.step-body'), dots = [...app.querySelectorAll('.dots li')];
+  let k = 0, fails = 0;
+
+  const showDiag = (d) => { board.cg.set({ orientation: 'white' }); board.load(d.fen); board.setUser(null); board.layers = {}; board.setLayer('lesson', d.shapes); };
+  const canNext = () => steps[k] === 'read' || steps[k] === 'done' || solved.has(k);
+  const nav = () => {
+    dots.forEach((d, i) => { d.classList.toggle('cur', i === k); d.classList.toggle('ok', solved.has(i) || (i < k && typeof steps[i] !== 'number' && steps[i] !== 'quiz')); });
+    $('[data-prev]').disabled = k === 0;
+    $('[data-next]').disabled = !canNext();
+    $('[data-next]').classList.toggle('hidden', steps[k] === 'done');
+  };
+
+  function render() {
+    const s = steps[k];
+    fails = 0;
+    $('.diag').classList.add('hidden');
+    if (s === 'read') {
+      showDiag(diags[0]);
+      body.innerHTML = `<p class="kicker">${L('1 · Pahami contohnya', '1 · Study the example')}</p>${L(l.body)}`;
+      if (diags.length > 1) {
+        const seg = $('.diag');
+        seg.classList.remove('hidden');
+        seg.innerHTML = diags.map((_, i) => `<button data-d="${i}" class="${i ? '' : 'on'}">${L('Diagram', 'Diagram')} ${i + 1}</button>`).join('');
+        seg.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; seg.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); showDiag(diags[+b.dataset.d]); sfx('move'); };
+      }
+    } else if (typeof s === 'number') tryStep(tries[s]);
+    else if (s === 'quiz') quizStep();
+    else doneStep();
+    nav();
+  }
+
+  function tryStep(t) {
+    const me = new Chess(t.fen).turn(), side = me === 'w' ? 'white' : 'black';
+    board.layers = {};
+    board.cg.set({ orientation: side });
+    board.load(t.fen);
+    board.setUser(solved.has(k) ? null : side);
+    body.innerHTML = `<p class="kicker">${L(`${steps[k] + 2} · Giliranmu`, `${steps[k] + 2} · Your turn`)} (${L(side === 'white' ? 'putih' : 'hitam', side)})</p><p>${L(t.ask)}</p><div class="feedback"></div>`;
+    if (solved.has(k)) feedback(true, L(t.why));
+    board.onMove = (mv) => {
+      const g = board.chess;
+      const ok = t.mate ? g.isCheckmate() : t.safe ? !hanging(g, me).length : t.moves.includes(mv.san);
+      board.setUser(null);
+      if (ok) {
+        solved.add(k); sfx('good');
+        stamp(board.wrap, L('BENAR', 'RIGHT'), 'good', { hold: 350 });
+        board.setLayer('why', motif(mv.before, mv.from + mv.to + (mv.promotion || '')).shapes);
+        feedback(true, L(t.why));
+        return nav();
+      }
+      fails++; sfx('bad');
+      feedback(false, whyNot(t, g, mv, me) + (fails >= 2 ? ` ${L('Petunjuk: lihat panah hijau.', 'Hint: follow the green arrow.')}` : ''));
+      const at = k;
+      setTimeout(() => {
+        if (at !== k || board.chess.fen() === t.fen) return; // moved to another step meanwhile
+        board.undo(); board.setUser(side);
+        if (fails >= 2) { const a = answerOf(t); board.setLayer('hint', [{ orig: a.from, dest: a.to, brush: 'green' }]); }
+      }, 900);
+    };
+  }
+
+  /** Words for a wrong try: stalemate, not-mate, what's left hanging, an opening principle, or the step's own note. */
+  function whyNot(t, g, mv, me) {
+    if (g.isStalemate()) return L('Itu <b>pat</b>: raja lawan nggak bisa jalan tapi nggak diskak. Remis!', "That's <b>stalemate</b>: no moves, no check. A draw!");
+    if (t.mate) return g.inCheck() ? L('Skak, tapi raja lawan masih bisa kabur atau ditolong. Cari petak yang nutup semua jalan.', 'Check, but the king can still escape or be helped. Find the square that covers everything.')
+      : L('Itu bukan skak. Skakmat selalu dimulai dari skak.', "That isn't even check. Mate always starts with a check.");
+    const hung = hanging(g, me);
+    if (hung.length) return L(`${pname(g.get(hung[0]).type)}mu di ${hung[0]} jadi bisa dimakan.`, `Your ${pname(g.get(hung[0]).type)} on ${hung[0]} can be taken.`);
+    const tip = l.id === 'opening' && openingTip(g, mv, new Set());
+    if (tip) return tip;
+    if (t.else) return L(t.else);
+    // say what *their* move actually did, so the gap to the idea is visible
+    const m = motif(mv.before, mv.from + mv.to + (mv.promotion || '')), san = `<b>${mv.san}</b>`;
+    const said = {
+      check: L(`${san} memang skak, tapi habis rajanya menghindar, lawan nggak rugi apa-apa.`, `${san} is check, but once the king steps away they've lost nothing.`),
+      capture: L(`${san} makan sesuatu, tapi bukan itu yang paling untung di sini.`, `${san} wins something, but not the most here.`),
+    }[m.kind] || (['fork', 'double', 'discovered'].includes(m.kind)
+      ? L(`${san} ada idenya, tapi lawan punya jawaban.`, `${san} has an idea, but they have an answer.`)
+      : L(`${san} nggak bikin ancaman yang memaksa lawan.`, `${san} doesn't force anything.`));
+    return `${said} ${L('Baca lagi pertanyaannya.', 'Reread the question.')}`;
+  }
+  function answerOf(t) {
+    const c = new Chess(t.fen);
+    if (t.moves) return c.move(t.moves[0]);
+    return c.moves({ verbose: true }).find((m) => { const g = new Chess(t.fen); g.move(m.san); return t.mate ? g.isCheckmate() : !hanging(g, g.turn() === 'w' ? 'b' : 'w').length; });
+  }
+  const feedback = (ok, html) => { const f = body.querySelector('.feedback'); f.className = `feedback ${ok ? 'ok' : 'bad'}`; f.innerHTML = `<b>${ok ? L('Benar.', 'Right.') : L('Belum.', 'Not yet.')}</b> ${html}`; };
+
+  function quizStep() {
+    showDiag(diags[0]);
+    const right = solved.has(k);
+    body.innerHTML = `<p class="kicker">${L('Cek pemahaman', 'Check your understanding')}</p><p><b>${L(quiz.q)}</b></p>
+      <div class="choices">${quiz.options.map((o, i) => `<button class="choice ${right && i === quiz.answer ? 'ok' : ''}" data-i="${i}" ${right ? 'disabled' : ''}>${L(o)}</button>`).join('')}</div><div class="feedback"></div>`;
+    if (right) feedback(true, L(quiz.why));
+    body.querySelector('.choices').onclick = (e) => {
+      const b = e.target.closest('[data-i]');
+      if (!b || b.disabled) return;
+      if (+b.dataset.i === quiz.answer) {
+        solved.add(k); sfx('good'); b.classList.add('ok');
+        body.querySelectorAll('.choice').forEach((x) => (x.disabled = true));
+        feedback(true, L(quiz.why)); nav();
+      } else { sfx('bad'); b.classList.add('bad'); b.disabled = true; feedback(false, L('Coba pilihan lain. Ingat lagi contohnya di langkah 1.', 'Try another one. Think back to the example in step 1.')); }
+    };
+  }
+
+  function doneStep() {
+    showDiag(diags[0]);
+    if (!store.lessons[l.id]) { store.lessons[l.id] = true; bumpDaily('learn'); save(); }
+    const go = unit ? { href: `#/path/guided/${unit.id}`, label: L('Latihan terbimbing (5 soal)', 'Guided practice (5 puzzles)') } : practice;
+    body.innerHTML = `<p class="kicker">${L('Selesai', 'Done')}</p><h3>${L('Sekarang latih sampai otomatis', 'Now drill it until it is automatic')}</h3>
+      <p>${L('Paham sekali belum cukup. Pola baru nempel kalau kamu ketemu dia berkali-kali di posisi yang beda-beda. Latihan berikutnya pakai posisi dari game beneran, dan tiap soal dijelasin.', "Understanding it once isn't enough. A pattern sticks when you meet it many times in different positions. Next up: positions from real games, each one explained.")}</p>
+      <div class="row"><a class="btn primary" href="${go.href}">${icon('target')} ${go.label}</a>${nextL ? `<a class="btn" href="#/learn/lesson/${nextL.id}">${L('Pelajaran berikutnya', 'Next lesson')} ${icon('right')}</a>` : ''}</div>`;
+  }
+
+  $('[data-next]').onclick = () => { if (canNext() && k < steps.length - 1) { k++; render(); } };
+  $('[data-prev]').onclick = () => { if (k > 0) { k--; render(); } };
+  render();
+  return () => board.destroy();
 }
 
 /** Play through an opening or a master game; the player guesses `side`'s moves. */

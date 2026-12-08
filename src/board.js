@@ -45,6 +45,7 @@ export class Board {
     this.onMove = () => {};    // called with the chess.js move after a legal user move
     this.onSync = () => {};
     this.el = el;
+    el.board = this; // console/QA handle: document.querySelector('.board').board
     this.wrap = el.closest('.board-wrap') || el.parentElement;
     this.fx = document.createElement('div');
     this.fx.className = 'fx cg-wrap';

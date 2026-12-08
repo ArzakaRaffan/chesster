@@ -7,6 +7,8 @@ import { say } from './mascot.js';
 import { L } from './i18n.js';
 import { icon } from './icons.js';
 import { stamp, confetti, sfx, countUp } from './fx.js';
+import { motif, explain, uciToMove } from './coach.js';
+import { analyse } from './engine.js';
 
 export const THEMES = {
   mix: { icon: 'dice', c: 'var(--yellow)', name: { id: 'Campur', en: 'Mixed' }, desc: { id: 'Semua tema diacak. Paling mirip game beneran.', en: 'Every theme, shuffled. Closest to a real game.' } },
@@ -51,11 +53,12 @@ export function bumpDaily(key) {
 }
 
 /**
- * Run one puzzle on `board`. cb: { onStart(color), onRight(), onWrong(), onSolved(cleanFirstTry) }.
+ * Run one puzzle on `board`. cb: { onStart(color), onRight(), onWrong(miss), onSolved(cleanFirstTry, key) }.
+ * miss = { fen, uci, want } for explainMiss; key = your first move of the solution, for explainSolution.
  * Returns { hint(), solution(), cancel() }.
  */
 export function startPuzzle(board, p, cb) {
-  let i = 0, failed = false, done = false, cancelled = false;
+  let i = 0, failed = false, done = false, cancelled = false, key = null;
   const userColor = new Chess(p.fen).turn() === 'w' ? 'black' : 'white';
   board.layers = {};
   board.cg.set({ orientation: userColor });
@@ -63,7 +66,7 @@ export function startPuzzle(board, p, cb) {
   board.setUser(null);
   cb.onStart?.(userColor);
 
-  const finish = () => { done = true; board.setUser(null); cb.onSolved(!failed); };
+  const finish = () => { done = true; board.setUser(null); cb.onSolved(!failed, key); };
   const opponent = () => setTimeout(() => {
     if (cancelled) return;
     board.move(p.moves[i++]);
@@ -79,10 +82,11 @@ export function startPuzzle(board, p, cb) {
     board.setUser(null);
     if (!ok) {
       failed = true;
-      cb.onWrong();
+      cb.onWrong({ fen: mv.before, uci: uci + (mv.promotion || ''), want });
       setTimeout(() => { if (!cancelled) { board.undo(); board.setUser(userColor); } }, 500);
       return;
     }
+    key ||= { fen: mv.before, uci: want };
     i++;
     if (i >= p.moves.length || board.chess.isCheckmate()) return finish();
     cb.onRight();
@@ -103,6 +107,7 @@ export function startPuzzle(board, p, cb) {
       const play = () => {
         if (cancelled) return;
         board.setLayer('hint', [{ orig: p.moves[i].slice(0, 2), dest: p.moves[i].slice(2, 4), brush: 'green' }]);
+        if (i % 2 === 1) key ||= { fen: board.chess.fen(), uci: p.moves[i] };
         board.move(p.moves[i++]);
         if (i >= p.moves.length) { board.setLayer('hint', []); return finish(); }
         setTimeout(play, 700);
@@ -111,6 +116,30 @@ export function startPuzzle(board, p, cb) {
     },
     cancel() { cancelled = true; },
   };
+}
+
+// most specific pattern first, broad buckets (opening/endgame) last
+const TACTIC_ORDER = ['mateIn1', 'backRankMate', 'mateIn2', 'fork', 'pin', 'skewer', 'discoveredAttack', 'trappedPiece', 'hangingPiece', 'opening', 'endgame'];
+
+/** After a puzzle: name the pattern and say why the key move works. One-move solutions also get arrows. */
+export function explainSolution(p, key) {
+  if (!key) return null;
+  const m = motif(key.fen, key.uci);
+  const th = TACTIC_ORDER.find((t) => p.themes.includes(t));
+  return { text: `${th ? `<b>${L('Pola', 'Pattern')}: ${L(THEMES[th].name)}.</b> ` : ''}${m.text}`, shapes: p.moves.length <= 2 ? m.shapes : [] };
+}
+
+/** Why the move you tried fails: the engine finds their best answer and the coach words it. Never reveals the solution. */
+export async function explainMiss({ fen, uci }) {
+  const g = new Chess(fen);
+  g.move(uciToMove(uci));
+  if (g.isStalemate()) return L('Itu <b>pat</b>: lawan nggak punya langkah tapi nggak diskak, hasilnya remis.', "That's <b>stalemate</b>: no legal move and no check, so it's a draw.");
+  if (g.isGameOver()) return '';
+  const after = await analyse(g.fen(), { depth: 10, movetime: 600 });
+  const ex = explain(fen, uci, [{ move: uci }], after);
+  if (ex.kind !== 'reply') return ex.text;
+  const r = new Chess(g.fen()).move(uciToMove(after[0].move)).san;
+  return L(`Langkah itu nggak memaksa apa-apa, jadi lawan bebas main (misalnya <b>${r}</b>). Di puzzle selalu ada langkah yang <b>memaksa</b>: skak, makan, atau ancaman besar.`, `That move forces nothing, so they're free to play on (say <b>${r}</b>). A puzzle always has a <b>forcing</b> move: a check, a capture, or a big threat.`);
 }
 
 const sideName = (c) => (c === 'white' ? L('putih', 'White') : L('hitam', 'Black'));
@@ -218,27 +247,33 @@ export function puzzleScreen(app, theme) {
   const $ = (s) => app.querySelector(s);
   const coachEl = $('.coach');
   const board = new Board($('.board'));
-  let run = null, streak = 0, current = null, recorded = false;
+  let run = null, streak = 0, current = null, recorded = false, asked = 0;
 
   function next() {
     run?.cancel();
+    asked++;
     current = pickPuzzle(theme, store.puzzleRating, current ? [current.id] : []);
     recorded = false;
     $('.pinfo').innerHTML = `${icon('puzzle')} ${current.rating}`;
     run = startPuzzle(board, current, {
       onStart: (c) => say(coachEl, L(`Giliranmu, kamu pegang <b>${sideName(c)}</b>. Cari langkah terbaik!`, `Your move. You have <b>${sideName(c)}</b>. Find the best move!`), 'happy'),
       onRight: () => { sfx('good'); say(coachEl, L('Betul! Terus…', 'Correct! Keep going…'), 'happy'); },
-      onWrong: () => {
+      onWrong: (miss) => {
         if (!recorded) { recorded = true; record(false); }
         stamp(board.wrap, L('SALAH!', 'WRONG!'), 'bad', { hold: 450 });
         sfx('bad');
-        say(coachEl, L('Belum tepat. Coba lagi! Cek dulu: skak, makan, ancaman.', 'Not quite. Try again! Look at checks, captures, threats.'), 'worried', 'bad');
+        const tok = ++asked;
+        say(coachEl, L('Belum tepat. Aku cek dulu kenapa…', 'Not quite. Let me show you why…'), 'worried', 'bad');
+        explainMiss(miss).then((why) => { if (tok === asked) say(coachEl, `${why} ${L('Coba lagi: cek skak, makan, ancaman.', 'Try again: checks, captures, threats.')}`, 'worried', 'bad'); });
       },
-      onSolved: (clean) => {
+      onSolved: (clean, key) => {
+        asked++;
         if (!recorded) { recorded = true; record(clean); }
         if (clean && streak > 0 && streak % 5 === 0) { stamp(board.wrap, L(`${streak} BERUNTUN!`, `${streak} IN A ROW!`), 'gold', { big: true }); confetti(70); }
         else if (clean) stamp(board.wrap, L('BENAR!', 'SOLVED!'), 'good');
-        say(coachEl, clean ? L('Mantap, beres! Rating naik.', 'Nailed it! Rating up.') : L('Selesai. Puzzle ini dihitung gagal, tapi polanya udah kamu lihat.', "Done. This one counts as a miss, but now you've seen the pattern."), clean ? 'wow' : 'think');
+        const ex = explainSolution(current, key);
+        if (ex?.shapes.length) board.setLayer('why', ex.shapes);
+        say(coachEl, `${clean ? L('Beres! Rating naik.', 'Solved! Rating up.') : L('Selesai, dihitung gagal. Yang penting pahami polanya:', 'Done, counted as a miss. What matters is the pattern:')}${ex ? `<p>${ex.text}</p>` : ''}`, clean ? 'wow' : 'think');
       },
     });
   }

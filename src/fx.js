@@ -23,7 +23,7 @@ export function initMotion() {
 }
 
 // ---------- sound ----------
-let ac = null, noiseBuf = null;
+let ac = null, noiseBuf = null, bus = null;
 function audio() {
   if (store.muted) return null;
   if (!ac) {
@@ -31,45 +31,68 @@ function audio() {
     noiseBuf = ac.createBuffer(1, ac.sampleRate * 0.5, ac.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    // master: gentle compressor + a small wooden room, so nothing pokes out harshly
+    const comp = ac.createDynamicsCompressor();
+    comp.threshold.value = -18; comp.ratio.value = 4; comp.attack.value = 0.002; comp.release.value = 0.12;
+    comp.connect(ac.destination);
+    const room = ac.createConvolver(), ir = ac.createBuffer(2, ac.sampleRate * 0.35, ac.sampleRate);
+    for (let c = 0; c < 2; c++) { const x = ir.getChannelData(c); for (let i = 0; i < x.length; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / x.length) ** 3; }
+    room.buffer = ir;
+    const wet = ac.createGain(); wet.gain.value = 0.14;
+    bus = ac.createGain();
+    bus.connect(comp); bus.connect(room); room.connect(wet).connect(comp);
   }
   if (ac.state === 'suspended') ac.resume();
   return ac;
 }
-function tone(a, { f = 440, f2 = f, type = 'sine', t = 0, dur = 0.15, vol = 0.2 }) {
+const jit = (x, p = 0.06) => x * (1 + (Math.random() * 2 - 1) * p); // tiny variation so repeats don't sound robotic
+function tone(a, { f = 440, f2 = f, type = 'sine', t = 0, dur = 0.15, vol = 0.2, attack = 0.006 }) {
   const o = a.createOscillator(), g = a.createGain(), at = a.currentTime + t;
   o.type = type;
   o.frequency.setValueAtTime(f, at);
   o.frequency.exponentialRampToValueAtTime(f2, at + dur);
   g.gain.setValueAtTime(0.0001, at);
-  g.gain.exponentialRampToValueAtTime(vol, at + 0.008);
+  g.gain.exponentialRampToValueAtTime(vol, at + attack);
   g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
-  o.connect(g).connect(a.destination);
+  o.connect(g).connect(bus);
   o.start(at); o.stop(at + dur + 0.02);
 }
-function noise(a, { t = 0, dur = 0.06, vol = 0.3, freq = 1800, q = 1.2, sweep = 0 }) {
+function noise(a, { t = 0, dur = 0.06, vol = 0.3, freq = 1800, q = 1.2, sweep = 0, type = 'bandpass' }) {
   const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), at = a.currentTime + t;
   s.buffer = noiseBuf;
-  f.type = 'bandpass'; f.Q.value = q;
+  f.type = type; f.Q.value = q;
   f.frequency.setValueAtTime(freq, at);
   if (sweep) f.frequency.exponentialRampToValueAtTime(sweep, at + dur);
   g.gain.setValueAtTime(vol, at);
   g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
-  s.connect(f).connect(g).connect(a.destination);
-  s.start(at); s.stop(at + dur + 0.02);
+  s.connect(f).connect(g).connect(bus);
+  s.start(at, Math.random() * Math.max(0, 0.45 - dur)); s.stop(at + dur + 0.02);
+}
+/** Wooden piece on a wooden board: a click ringing through a few resonant modes, plus the board's low body. */
+function wood(a, { t = 0, vol = 1, pitch = 1, body = 1 } = {}) {
+  const p = jit(pitch, 0.05);
+  [[700, 0.09, 0.9], [1250, 0.05, 0.5], [2300, 0.03, 0.3]].forEach(([fr, d, v]) => noise(a, { t, dur: d, vol: v * vol, freq: fr * p, q: 14 }));
+  noise(a, { t, dur: 0.012, vol: 0.25 * vol, freq: 4000 * p, q: 0.7 });
+  tone(a, { t, f: 150 * p, f2: 80 * p, dur: 0.09, vol: 0.22 * vol * body, attack: 0.002 });
+}
+/** Marimba-ish note: fundamental + a quiet, quicker overtone near 4x. */
+function mallet(a, f, { t = 0, dur = 0.5, vol = 0.14 } = {}) {
+  tone(a, { f, t, dur, vol, attack: 0.003 });
+  tone(a, { f: f * 3.93, t, dur: dur * 0.3, vol: vol * 0.25, attack: 0.002 });
 }
 const SOUNDS = {
-  move: (a) => { noise(a, { dur: 0.05, vol: 0.35, freq: 2200 }); tone(a, { f: 190, f2: 90, dur: 0.08, vol: 0.25 }); },
-  capture: (a) => { noise(a, { dur: 0.09, vol: 0.5, freq: 1400, q: 0.8 }); tone(a, { f: 150, f2: 60, dur: 0.14, vol: 0.35 }); noise(a, { t: 0.05, dur: 0.05, vol: 0.25, freq: 3000 }); },
-  check: (a) => { tone(a, { f: 880, type: 'square', dur: 0.07, vol: 0.08 }); tone(a, { f: 1175, type: 'square', t: 0.08, dur: 0.1, vol: 0.08 }); },
-  castle: (a) => { SOUNDS.move(a); setTimeout(() => SOUNDS.move(a), 90); },
-  promote: (a) => [523, 659, 784, 1047].forEach((f, i) => tone(a, { f, type: 'triangle', t: i * 0.06, dur: 0.18, vol: 0.14 })),
-  good: (a) => { tone(a, { f: 1320, dur: 0.25, vol: 0.12 }); tone(a, { f: 1980, t: 0.04, dur: 0.3, vol: 0.07 }); },
-  bad: (a) => { tone(a, { f: 160, f2: 110, type: 'sawtooth', dur: 0.28, vol: 0.09 }); tone(a, { f: 120, f2: 80, type: 'square', t: 0.12, dur: 0.3, vol: 0.06 }); },
-  stamp: (a) => { tone(a, { f: 110, f2: 38, dur: 0.35, vol: 0.5 }); noise(a, { dur: 0.12, vol: 0.4, freq: 600, q: 0.6 }); },
-  whoosh: (a) => noise(a, { dur: 0.35, vol: 0.3, freq: 400, sweep: 4000, q: 0.9 }),
-  win: (a) => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(a, { f, type: 'triangle', t: i * 0.11, dur: i === 5 ? 0.6 : 0.16, vol: 0.16 })),
-  lose: (a) => { tone(a, { f: 392, f2: 370, type: 'triangle', dur: 0.3, vol: 0.14 }); tone(a, { f: 330, f2: 311, type: 'triangle', t: 0.32, dur: 0.3, vol: 0.14 }); tone(a, { f: 262, f2: 196, type: 'triangle', t: 0.64, dur: 0.7, vol: 0.14 }); },
-  pop: (a) => tone(a, { f: 600, f2: 1100, dur: 0.08, vol: 0.12 }),
+  move: (a) => wood(a),
+  capture: (a) => { wood(a, { vol: 1.15, pitch: 0.92, body: 1.4 }); wood(a, { t: 0.045, vol: 0.55, pitch: 1.15, body: 0.3 }); },
+  check: (a) => { wood(a, { vol: 1.1, pitch: 1.1 }); mallet(a, 1568, { t: 0.03, dur: 0.35, vol: 0.06 }); },
+  castle: (a) => { wood(a, { vol: 0.9 }); wood(a, { t: 0.11, vol: 0.85, pitch: 1.06 }); },
+  promote: (a) => { wood(a); [784, 988, 1175, 1568].forEach((f, i) => mallet(a, f, { t: 0.06 + i * 0.07, dur: 0.45, vol: 0.09 })); },
+  good: (a) => { mallet(a, 1047, { dur: 0.5, vol: 0.12 }); mallet(a, 1568, { t: 0.09, dur: 0.7, vol: 0.11 }); },
+  bad: (a) => { mallet(a, 330, { dur: 0.35, vol: 0.16 }); mallet(a, 277, { t: 0.13, dur: 0.5, vol: 0.14 }); },
+  stamp: (a) => { tone(a, { f: 95, f2: 45, dur: 0.22, vol: 0.45, attack: 0.002 }); noise(a, { dur: 0.05, vol: 0.35, freq: 900, q: 0.8 }); noise(a, { t: 0.03, dur: 0.16, vol: 0.12, freq: 3500, type: 'highpass', q: 0.5 }); },
+  whoosh: (a) => noise(a, { dur: 0.35, vol: 0.22, freq: 400, sweep: 3200, q: 0.9 }),
+  win: (a) => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => mallet(a, f, { t: i * 0.11, dur: i === 5 ? 0.9 : 0.35, vol: 0.12 })),
+  lose: (a) => [392, 330, 262].forEach((f, i) => mallet(a, f, { t: i * 0.3, dur: i === 2 ? 0.9 : 0.45, vol: 0.13 })),
+  pop: (a) => { tone(a, { f: 700, f2: 1300, dur: 0.07, vol: 0.09, attack: 0.002 }); },
 };
 export function sfx(name) {
   const a = audio();

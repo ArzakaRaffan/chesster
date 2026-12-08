@@ -717,6 +717,22 @@ b.due { font: 600 .66rem var(--mono); text-transform: uppercase; color: var(--pa
 .moves .ply { justify-self: start; padding: 0 5px; }
 .cg-wrap coords.files, .cg-wrap coords.squares { text-transform: lowercase; }
 .bot .fit { position: absolute; top: 4px; left: 4px; padding: 1px 4px; background: var(--red); color: var(--paper); font: 600 .54rem/1.3 var(--mono); text-transform: uppercase; letter-spacing: .03em; }
+/* lesson stepper */
+.lesson .panel-head h2 { flex: 1; min-width: 0; font-size: 1.2rem; }
+.step-body > .kicker { margin-top: 2px; }
+.step-nav { flex: none; margin-top: 0; justify-content: space-between; }
+.feedback:empty { display: none; }
+.feedback { margin-top: 10px; padding: 8px 10px; border-left: 3px solid var(--ink); background: var(--card2); font-size: .94rem; }
+.feedback.ok { border-left-color: var(--green); }
+.feedback.bad { border-left-color: var(--red); }
+.choices { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.choice { text-align: left; padding: 9px 12px; background: transparent; border: 1px solid var(--ink); border-radius: var(--r); font: inherit; color: inherit; }
+.choice:hover:not(:disabled) { background: var(--card2); }
+.choice.ok { border-color: var(--green); box-shadow: inset 4px 0 0 var(--green); }
+.choice.bad { border-color: var(--line); color: var(--muted); text-decoration: line-through; }
+.choice:disabled { cursor: default; opacity: .55; }
+.choice.ok:disabled { opacity: 1; }
+.coach .bubble p { margin: .4em 0 0; }
 .seg[data-k="level"] button { padding: 6px 2px; font: 600 .74rem var(--mono); }
 
 /* ---------- portrait (phones, tablets upright): bottom tab bar, stacked board ---------- */
