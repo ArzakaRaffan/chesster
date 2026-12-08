@@ -30,6 +30,7 @@ export const BOTS = [
   { id: 'prof', elo: 1500, name: 'Prof. Kuda', bio: { id: 'Bos terakhir. Kalau bisa ngalahin dia, kamu udah jauh di atas 1000.', en: "The final boss. Beat him and you're well past 1000." } },
   { id: 'robo', elo: 1800, name: 'Robo-X', bio: { id: 'Robot latihan tingkat atas. Nggak kenal capek, nggak kenal kasihan.', en: 'Top-tier training robot. Never tired, never merciful.' } },
 ].map((b) => ({ ...b, av: b.id }));
+const LEVELS = [400, 600, 800, 1000, 1200];
 const LEGEND_BOTS = LEGENDS.map((l) => ({ ...l, av: l.id, legend: true })).sort((a, b) => a.elo - b.elo);
 export const ALL = [...BOTS, ...LEGEND_BOTS];
 /** Bot by id (falls back to elo for saves from v1). */
@@ -384,7 +385,13 @@ export function playScreen(app, sub) {
 
 let tab = 'bots';
 function setup(app) {
-  let sel = findBot(store.lastBot) || BOTS[0], color = 'white', assisted = true;
+  // your level, same formula as the home rank: puzzle rating and strongest bot beaten
+  const me = Math.round((store.puzzleRating + Math.max(store.bestBot, 400)) / 2);
+  const fit = BOTS.find((b) => b.elo >= me - 60) || BOTS.at(-1);
+  let sel = findBot(store.lastBot) || fit, color = 'white', assisted = true, level = null;
+  const levelsOf = (b) => LEVELS.filter((x) => x < b.elo - 100);
+  const pickLevel = (b) => { const ls = levelsOf(b); return ls.length ? ls.reduce((a, x) => (Math.abs(x - me) < Math.abs(a - me) ? x : a)) : null; };
+  if (sel.legend) level = pickLevel(sel);
   if (sel.legend) tab = 'legends';
   const crowns = store.crowns;
   const helpNote = () => (assisted
@@ -403,14 +410,15 @@ function setup(app) {
     const list = tab === 'bots' ? BOTS : LEGEND_BOTS;
     $('.bots').innerHTML = list.map((b, i) => `<button class="bot ${b === sel ? 'sel' : ''}" data-id="${b.id}" style="--i:${i}">
       ${avatar(b.av)}<b>${b.name}</b><span class="elo">${b.elo}</span>
-      <span class="crown">${crowns[b.id] === 2 ? icon('crown') : crowns[b.id] === 1 ? icon('star') : ''}</span></button>`).join('');
+      ${b === fit ? `<span class="fit">${L('pas buatmu', 'your level')}</span>` : ''}<span class="crown">${crowns[b.id] === 2 ? icon('crown') : crowns[b.id] === 1 ? icon('star') : ''}</span></button>`).join('');
   };
   const drawDetail = () => {
     $('.detail').innerHTML = `<div class="detail-head">${avatar(sel.av)}<div><h2>${sel.name}</h2>
-        <span class="chip">${icon('bolt')} ${sel.elo}</span> ${sel.tag ? `<span class="tag">${L(sel.tag)}</span>` : ''}</div></div>
+        <span class="chip">${icon('bolt')} ${level || sel.elo}</span> ${sel.tag ? `<span class="tag">${L(sel.tag)}</span>` : ''}</div></div>
       <div class="bio">${L(sel.bio)}${sel.legend ? `<p class="note">${L(LEGEND_NOTE)}</p>` : `<p class="note">${L('Menang tanpa bantuan = mahkota. Dapat mahkota? Naik ke bot berikutnya.', 'Win with no help to earn a crown, then move up to the next bot.')}</p>`}</div>
       <div class="opts">
         <div class="seg" data-k="color"><button data-v="white" class="${color === 'white' ? 'on' : ''}">${icon('king')}${L('Putih', 'White')}</button><button data-v="black" class="${color === 'black' ? 'on' : ''}">${icon('king', 'dark')}${L('Hitam', 'Black')}</button><button data-v="random" class="${color === 'random' ? 'on' : ''}">${icon('dice')}${L('Acak', 'Random')}</button></div>
+        ${sel.legend && levelsOf(sel).length ? `<p class="muted small">${L('Kekuatan lawan (opening & gayanya tetap sama)', 'Strength (same openings and style)')}</p><div class="seg" data-k="level">${levelsOf(sel).map((x) => `<button data-v="${x}" class="${level === x ? 'on' : ''}">${x}</button>`).join('')}<button data-v="" class="${level ? '' : 'on'}">${L('Asli', 'Full')}</button></div>` : ''}
         <div class="seg" data-k="help"><button data-v="1" class="${assisted ? 'on' : ''}">${icon('buoy')}${L('Dibantu', 'Assisted')}</button><button data-v="0" class="${assisted ? '' : 'on'}">${icon('fire')}${L('Tanpa bantuan', 'No help')}</button></div>
         <p class="muted small help-note">${helpNote()}</p>
       </div>
@@ -427,6 +435,7 @@ function setup(app) {
     const b = e.target.closest('.bot');
     if (!b) return;
     sel = findBot(b.dataset.id);
+    level = sel.legend ? pickLevel(sel) : null;
     sfx('pop');
     app.querySelectorAll('.bot').forEach((x) => x.classList.toggle('sel', x === b));
     drawDetail();
@@ -437,7 +446,7 @@ function setup(app) {
     if (b.dataset.go !== undefined) {
       const c = color === 'random' ? (Math.random() < 0.5 ? 'white' : 'black') : color;
       store.lastBot = sel.id;
-      store.current = { bot: sel.id, color: c, assisted, pgn: '' };
+      store.current = { bot: sel.id, color: c, assisted, pgn: '', level };
       save();
       location.hash = '#/play/game';
       return;
@@ -446,6 +455,7 @@ function setup(app) {
     if (!seg) return;
     seg.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
     if (seg.dataset.k === 'color') color = b.dataset.v;
+    else if (seg.dataset.k === 'level') { level = +b.dataset.v || null; drawDetail(); }
     else { assisted = b.dataset.v === '1'; $('.help-note').textContent = helpNote(); }
   };
   return null;
@@ -453,7 +463,9 @@ function setup(app) {
 
 function playGame(app) {
   const cur = store.current;
-  const bot = cur && findBot(cur.bot, cur.elo);
+  const found = cur && findBot(cur.bot, cur.elo);
+  // a legend at a chosen strength keeps its openings and style, only plays weaker
+  const bot = found && cur.level ? { ...found, elo: cur.level } : found;
   if (!bot) { store.current = null; location.hash = '#/play'; return null; }
   cur.bot = bot.id;
   const help = cur.assisted
@@ -471,7 +483,7 @@ function playGame(app) {
         store.wins++;
         if (!cur.fromArchive) {
           store.bestBot = Math.max(store.bestBot, bot.elo);
-          store.crowns[bot.id] = Math.max(store.crowns[bot.id] || 0, usedHelp ? 1 : 2);
+          if (!cur.level) store.crowns[bot.id] = Math.max(store.crowns[bot.id] || 0, usedHelp ? 1 : 2);
         }
       }
       save();

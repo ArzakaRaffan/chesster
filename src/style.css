@@ -715,7 +715,9 @@ b.due { font: 600 .66rem var(--mono); text-transform: uppercase; color: var(--pa
 .moves { border: 0; border-top: 1px solid var(--ink); padding: 2px 0; align-self: stretch; }
 .moves li { grid-template-columns: 2.6em 5.5em 5.5em; padding: 1px 6px; line-height: 1.55; }
 .moves .ply { justify-self: start; padding: 0 5px; }
-.cg-wrap coords { text-transform: lowercase; }
+.cg-wrap coords.files, .cg-wrap coords.squares { text-transform: lowercase; }
+.bot .fit { position: absolute; top: 4px; left: 4px; padding: 1px 4px; background: var(--red); color: var(--paper); font: 600 .54rem/1.3 var(--mono); text-transform: uppercase; letter-spacing: .03em; }
+.seg[data-k="level"] button { padding: 6px 2px; font: 600 .74rem var(--mono); }
 
 /* ---------- portrait (phones, tablets upright): bottom tab bar, stacked board ---------- */
 @media (orientation: portrait) and (max-width: 900px) {

@@ -55,8 +55,27 @@ export class Board {
       animation: { duration: 220 },
       premovable: { enabled: premove, showDests: true },
       movable: { free: false, showDests: true, events: { after: (o, d) => this.userMove(o, d) } },
+      drawable: { onChange: (shapes) => this.userDrew(shapes) },
     });
+    // a left click wipes your own drawings, including the knight Ls chessground doesn't know about
+    el.addEventListener('pointerdown', (e) => { if (e.button === 0 && this.layers.drawn?.length) { this.layers.drawn = []; this.drawShapes(); } });
     this.sync();
+  }
+
+  /** Right-click arrows: chessground draws them straight, so knight jumps move to our own L layer (same toggle rules). */
+  userDrew(shapes) {
+    const isL = (s) => !!lShapes([s], this.orientation)[0].customSvg;
+    const knights = shapes.filter(isL);
+    if (!knights.length) return;
+    this.cg.state.drawable.shapes = shapes.filter((s) => !isL(s));
+    let mine = this.layers.drawn || [];
+    for (const k of knights) {
+      const same = mine.find((m) => m.orig === k.orig && m.dest === k.dest);
+      mine = mine.filter((m) => m !== same);
+      if (!same || same.brush !== k.brush) mine.push(k);
+    }
+    this.layers.drawn = mine;
+    this.drawShapes();
   }
 
   get orientation() { return this.cg.state.orientation; }
