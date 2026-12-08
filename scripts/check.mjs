@@ -54,13 +54,36 @@ for (const a of ARCHIVE) {
 }
 console.log(`ok: ${ARCHIVE.length} archive games legal, notes aligned`);
 
-import { LEGENDS, LEGEND_NOTE, bookMove } from '../src/data/legends.js';
+import { LEGENDS, LEGEND_NOTE, bookMove, systemMove } from '../src/data/legends.js';
+import { NAMED, isBook, openingName } from '../src/data/book.js';
 const bi = (o, where) => assert.ok(o && o.id && o.en, `${where}: needs id + en`);
 for (const l of LEGENDS) {
   bi(l.bio, l.id); bi(l.tag, l.id);
-  for (const line of l.book) { const c = new Chess(); for (const s of line.split(' ')) assert.ok(c.move(s), `${l.id} book: ${line} @ ${s}`); }
+  for (const line of l.book || []) { const c = new Chess(); for (const s of line.split(' ')) assert.ok(c.move(s), `${l.id} book: ${line} @ ${s}`); }
+  assert.ok(l.book || l.system, `${l.id}: needs a book or a system`);
 }
 bi(LEGEND_NOTE, 'note');
+// The Cow: White's own six moves all land when Black just shuffles a knight
+{
+  const cow = LEGENDS.find((l) => l.id === 'cramling').system;
+  const c = new Chess();
+  for (let i = 0; i < 6; i++) { const m = systemMove(cow, c); assert.ok(m, `cow w ${i}`); c.move(m); c.move(i % 2 ? 'Ng8' : 'Nf6'); }
+  assert.equal(systemMove(cow, c), null);
+  const b = new Chess(); b.move('e4');
+  assert.equal(systemMove(cow, b), 'e6');
+}
+// opening book
+for (const [line, name] of NAMED) { const c = new Chess(); for (const s of line.split(' ')) assert.ok(c.move(s), `book ${name}: ${line} @ ${s}`); }
+{
+  const c = new Chess(); for (const s of 'e4 e5 Nf3 Nc6 Bb5 a6'.split(' ')) c.move(s);
+  assert.equal(openingName(c), 'Ruy López: Morphy Defense');
+  assert.ok(isBook(c.fen()));
+  c.move('Bxc6'); c.move('dxc6'); c.move('Nxe5'); c.move('Qd4'); c.move('Nf3'); c.move('Qxe4');
+  assert.ok(!isBook(c.fen()));
+  const s = new Chess(); for (const m of 'e4 e5 Nf3 Nf6 Nxe5 Nc6'.split(' ')) s.move(m);
+  assert.equal(openingName(s), 'Stafford Gambit');
+}
+console.log(`ok: ${NAMED.length} named opening lines legal, The Cow plays out`);
 assert.equal(bookMove(['e4 e5 Nf3'], ['e4', 'e5']), 'Nf3');
 assert.equal(bookMove(['e4 e5 Nf3'], ['d4']), null);
 for (const l of LESSONS) { bi(l.title, l.id); bi(l.body, l.id); bi(l.tag, l.id); }

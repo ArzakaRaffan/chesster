@@ -10,7 +10,57 @@ export const LEGENDS = [
     book: ['e4 e5 Nf3 Nc6 Bc4', 'd4 d5 c4', 'e4 c5 Nf3', 'd4 Nf6'],
   },
   {
-    id: 'levy', name: 'Levy Rozman', elo: 2421, tag: { id: 'IM · Puncak 2421', en: 'IM · Peak 2421' },
+    id: 'agadmator', yt: true, name: 'agadmator', elo: 2010, tag: { id: 'YouTuber · Puncak 2010', en: 'YouTuber · Peak 2010' },
+    bio: {
+      id: 'Nama aslinya Antonio Radić, dari Kroasia (lahir 1987). Kanal YouTube-nya awalnya buat video pernikahan, dan dia kerja jadi desainer grafis. Lalu dia mulai upload analisis satu partai catur tiap hari, sampai akhirnya full-time. Februari 2021 dia jadi kreator catur pertama yang tembus 1 juta subscriber. Rating tertingginya "cuma" 2010, tapi cara dia ngejelasin game para GM bikin jutaan orang jatuh cinta sama catur. Videonya selalu dibuka dengan "Hello everyone!".',
+      en: 'Real name Antonio Radić, from Croatia (born 1987). His YouTube channel started out for wedding videos while he worked as a graphic designer. Then he began posting one analysed chess game a day, and eventually went full-time. In February 2021 he became the first chess creator to reach a million subscribers. His peak rating is "only" 2010, but the way he explains grandmaster games made millions fall for chess. Every video opens with "Hello everyone!"',
+    },
+    book: ['e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6', 'e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3', 'd4 d5 c4 e6 Nc3 Nf6', 'e4 e6 d4 d5 Nc3'],
+  },
+  {
+    id: 'botez', yt: true, name: 'Alexandra Botez', elo: 2092, tag: { id: 'WFM · Streamer', en: 'WFM · Streamer' },
+    bio: {
+      id: 'Lahir di Dallas (1995) dari orang tua imigran Rumania, besar di Vancouver. Lima kali juara nasional putri Kanada, WFM sejak 2013, rating tertinggi 2092. Dia bikin channel BotezLive tahun 2016 waktu masih kuliah di Stanford, dan adiknya Andrea gabung full-time tahun 2020. Penonton punya istilah iseng "Botez Gambit" buat momen ratu kemakan gara-gara blunder, dan Alexandra sendiri suka ngeledek dirinya pakai istilah itu. Hati-hati: bot ini kadang beneran main Botez Gambit.',
+      en: 'Born in Dallas (1995) to Romanian immigrant parents and raised in Vancouver. Five-time Canadian girls\' champion, WFM since 2013, peak rating 2092. She started BotezLive in 2016 while studying at Stanford, and her sister Andrea joined full-time in 2020. Viewers coined the "Botez Gambit" for accidentally hanging your queen, and Alexandra happily jokes about it herself. Careful: this bot sometimes plays the Botez Gambit for real.',
+    },
+    book: ['e4 e5 Nf3 Nc6 Bc4 Bc5', 'd4 d5 c4 e6', 'e4 c6 d4 d5', 'e4 e5 Nf3 Nc6 Bb5'],
+    quirk: 'botez',
+  },
+  {
+    id: 'cramling', yt: true, name: 'Anna Cramling', elo: 2175, tag: { id: 'WFM · Streamer', en: 'WFM · Streamer' },
+    bio: {
+      id: 'Lahir tahun 2002, berdarah Spanyol-Swedia. Mamanya GM Pia Cramling dan papanya GM Juan Manuel Bellón López, jadi dia main catur sejak umur 3. Umur 14 dia jadi pemain putri termuda Swedia di Olimpiade Catur (2016). WFM, rating tertinggi 2175. Channel YouTube-nya tembus lebih dari 1,6 juta subscriber, dan dia menang Best Strategy Game Streamer di Streamer Awards 2024. Tahun 2023 dia nyiptain "The Cow": e3, d3, lalu kedua kuda ke e2-g3 dan d2-b3. Bentuknya kayak kepala sapi. Bot ini sering mainin The Cow!',
+      en: 'Born in 2002, Spanish-Swedish. Her mother is GM Pia Cramling and her father GM Juan Manuel Bellón López, so she started at age 3. At 14 she became the youngest Swedish woman ever at a Chess Olympiad (2016). WFM, peak rating 2175. Her YouTube channel has over 1.6 million subscribers, and she won Best Strategy Game Streamer at the 2024 Streamer Awards. In 2023 she invented "The Cow": e3, d3, then knights to e2-g3 and d2-b3, shaped like a cow\'s head. This bot loves playing The Cow!',
+    },
+    system: { w: ['e3', 'd3', 'Ne2', 'Nd2', 'Nb3', 'Ng3'], b: ['e6', 'd6', 'Ne7', 'Nd7', 'Nb6', 'Ng6'] },
+  },
+  {
+    id: 'rudolf', yt: true, name: 'Anna Rudolf', elo: 2393, tag: { id: 'IM · WGM · Puncak 2393', en: 'IM · WGM · Peak 2393' },
+    bio: {
+      id: 'Lahir di Miskolc, Hungaria (1987). WGM tahun 2008, IM tahun 2015, rating tertinggi 2393. Di turnamen Vandœuvre 2007, tiga pemain nuduh dia nyembunyiin alat bantu di dalam lip balm. Tuduhannya terbukti nggak benar, dan ceritanya jadi terkenal. Sekarang dia komentator top: tahun 2018 dia memandu siaran Kejuaraan Dunia bareng Judit Polgár, idolanya sejak kecil.',
+      en: 'Born in Miskolc, Hungary (1987). WGM in 2008, IM in 2015, peak rating 2393. At the 2007 Vandœuvre Open three players accused her of hiding a device in her lip balm. The accusation was false, and the story became famous. Today she is a top commentator: in 2018 she co-hosted World Championship coverage with Judit Polgár, her childhood idol.',
+    },
+    book: ['e4 e5 Nf3 Nc6 Bb5 a6', 'd4 Nf6 c4 e6 Nc3 Bb4', 'e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3', 'd4 d5 c4 c6'],
+  },
+  {
+    id: 'rosen', yt: true, name: 'Eric Rosen', elo: 2423, tag: { id: 'IM · Puncak 2423', en: 'IM · Peak 2423' },
+    bio: {
+      id: 'Lahir tahun 1993, International Master sejak 2015, rating tertinggi 2423. Ngonten di YouTube sejak 2013 dengan gaya yang kalem banget. Ciri khasnya: pura-pura panik "Oh no, my queen!" waktu ratunya "kemakan", padahal itu jebakan dan ujungnya lawan yang kena mat. Dia juga raja Stafford Gambit: Desember 2024 dia ngalahin GM Sergey Erenburg cuma dalam 14 langkah pakai Stafford di Kejuaraan Dunia Blitz. Bot ini main Stafford sebagai hitam dan London sebagai putih.',
+      en: 'Born in 1993, International Master since 2015, peak rating 2423. On YouTube since 2013 with a famously calm style. His trademark: a mock-panicked "Oh no, my queen!" when his queen gets "taken", except it\'s a trap and the opponent gets mated. He is also the king of the Stafford Gambit: in December 2024 he beat GM Sergey Erenburg in just 14 moves with it at the World Blitz Championship. This bot plays the Stafford as Black and the London as White.',
+    },
+    book: ['e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6', 'e4 e5 Nf3 Nf6 Nxe5 Nc6 Nf3 Qe7', 'd4 d5 Bf4 Nf6 e3 e6 Nf3', 'd4 Nf6 Bf4 g6 e3 Bg7 Nf3'],
+  },
+  {
+    id: 'finegold', yt: true, name: 'Ben Finegold', elo: 2563, tag: { id: 'GM · Puncak 2563', en: 'GM · Peak 2563' },
+    bio: {
+      id: 'Lahir tahun 1969, anak master catur Ron Finegold. Jadi master di umur 14 dan IM di umur 20, tapi baru dapat gelar GM di umur 40 (2009). Sebelumnya dia sampai dijuluki "IM terkuat di Amerika". Dia lama jadi GM-in-residence di Saint Louis Chess Club, lalu mendirikan Chess Club and Scholastic Center of Atlanta (2017). Kuliah caturnya di YouTube dan Twitch terkenal lucu dan sarkas, dengan aturan legendaris: "Jangan pernah main f6!"',
+      en: 'Born in 1969, son of chess master Ron Finegold. A master at 14 and an IM at 20, but only a GM at 40 (2009). Before that he was called "the strongest IM in America". He was grandmaster-in-residence at the Saint Louis Chess Club and co-founded the Chess Club and Scholastic Center of Atlanta (2017). His YouTube and Twitch lectures are famously funny and sarcastic, with a legendary rule: "Never play f6!"',
+    },
+    book: ['e4 e5 Nf3 Nc6 Bb5 a6', 'd4 d5 c4 e6 Nc3 Nf6', 'e4 c6 d4 d5', 'Nf3 d5 g3'],
+    quirk: 'nof6',
+  },
+  {
+    id: 'levy', yt: true, name: 'Levy Rozman', elo: 2421, tag: { id: 'IM · Puncak 2421', en: 'IM · Peak 2421' },
     bio: {
       id: 'Lahir di New York (1995), International Master sejak 2018, rating tertinggi 2421. Dia yang punya kanal YouTube GothamChess, kanal catur pertama yang tembus 1 miliar views. Dia juga lawan Dewa Kipas di game yang bikin heboh tahun 2021. Bot ini suka London System, pembukaan yang sering dia bahas.',
       en: 'Born in New York (1995), International Master since 2018, peak rating 2421. He runs GothamChess, the first chess channel on YouTube to pass a billion views, and was on the other side of the 2021 Dewa Kipas game. This bot likes the London System, an opening he often teaches.',
@@ -87,6 +137,16 @@ export const LEGEND_NOTE = {
   id: 'Bot ini terinspirasi pemain aslinya, bukan dibuat atau didukung oleh mereka. Kekuatan engine-nya dibatasi, jadi gaya mainnya nggak persis sama.',
   en: "These bots are inspired by the real players, not made or endorsed by them. Engine strength is capped, so they won't play exactly like them.",
 };
+
+/** A setup "system" (like The Cow): the bot's k-th own move from its list, if legal. */
+export function systemMove(system, chess) {
+  const side = chess.turn();
+  const list = system?.[side];
+  if (!list) return null;
+  const k = chess.history({ verbose: true }).filter((m) => m.color === side).length;
+  if (k >= list.length) return null;
+  return chess.moves().includes(list[k]) ? list[k] : null;
+}
 
 /** Next book move for a game history (SAN list), or null. */
 export function bookMove(book, history) {

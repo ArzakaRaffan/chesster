@@ -194,7 +194,7 @@ export function badge(layer, boardEl, sq, orientation, cls, symbol) {
   const { x, y, w } = squareXY(boardEl, sq, orientation);
   const b = document.createElement('i');
   b.className = `fx-badge ${cls}`;
-  b.textContent = symbol;
+  if (symbol.startsWith('<')) b.innerHTML = symbol; else b.textContent = symbol;
   b.style.cssText = `left:${x + w * 0.36}px;top:${y - w * 0.36}px;--s:${Math.max(16, w * 0.42)}px`;
   layer.append(b);
   b.animate([{ transform: 'translate(-50%,-50%) scale(0) rotate(-90deg)' }, { transform: 'translate(-50%,-50%) scale(1) rotate(0deg)' }], { duration: BOUNCY.ms, easing: BOUNCY.easing });

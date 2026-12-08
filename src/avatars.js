@@ -120,6 +120,14 @@ const LEGEND_AV = {
   hikaru: { bg: '#8ee6f0', p: { skin: '#ecc39b', hair: 'short', hairColor: '#17110f', clothes: 'hoodie', shirt: '#5b3fa8',
     extra: `<path d="M25 48 Q25 14 50 14 Q75 14 75 48" fill="none" stroke="${INK}" stroke-width="4"/><rect x="20" y="42" width="9" height="15" rx="4" fill="#ff5d5d" ${S.replace('3"', '2.4"')}/><rect x="71" y="42" width="9" height="15" rx="4" fill="#ff5d5d" ${S.replace('3"', '2.4"')}/><path d="M24 55 Q26 66 40 64" fill="none" stroke="${INK}" stroke-width="2.4"/>` } },
   carlsen: { bg: '#7fb7ff', p: { skin: '#f3cdaa', hair: 'side', hairColor: '#8a6a45', clothes: 'open', shirt: '#22325a', mouth: 'smirk' } },
+  agadmator: { bg: '#ffb27a', p: { skin: '#efc19a', hair: 'short', hairColor: '#2b1e18', clothes: 'hoodie', shirt: '#2f3540', beard: true, mouth: 'grin' } },
+  botez: { bg: '#ff8fa3', p: { skin: '#f2c8a6', hair: 'side', long: 'wavy', hairColor: '#2a1712', clothes: 'blazer', shirt: '#c8233a', mouth: 'grin', blush: true,
+    extra: `<path d="M74 86 l4 -10 4 6 4 -6 4 10Z" fill="#ffd24d" ${S.replace('3"', '2"')}/>` } },
+  cramling: { bg: '#bfe8a0', p: { skin: '#f6d3b5', hair: 'fringe', long: 'straight', hairColor: '#e9c76a', clothes: 'hoodie', shirt: '#f4f1ea', blush: true, mouth: 'grin',
+    extra: `<path d="M32 22 q-8 -10 -4 -16 q4 8 10 10Z M68 22 q8 -10 4 -16 q-4 8 -10 10Z" fill="#fff6e0" ${S.replace('3"', '2.4"')}/><ellipse cx="22" cy="34" rx="8" ry="4.5" transform="rotate(-25 22 34)" fill="#fff" ${S.replace('3"', '2.4"')}/><ellipse cx="78" cy="34" rx="8" ry="4.5" transform="rotate(25 78 34)" fill="#fff" ${S.replace('3"', '2.4"')}/><circle cx="34" cy="92" r="4" fill="#1d1726"/><circle cx="62" cy="98" r="3.4" fill="#1d1726"/><circle cx="72" cy="88" r="2.6" fill="#1d1726"/>` } },
+  rudolf: { bg: '#a5b4ff', p: { skin: '#f2cbab', hair: 'side', long: 'straight', hairColor: '#4a2a1c', clothes: 'blazer', shirt: '#2b3a67', mouth: 'smile', blush: true } },
+  rosen: { bg: '#9ee0c8', p: { skin: '#f1c9a5', hair: 'short', hairColor: '#6b4a30', clothes: 'hoodie', shirt: '#4b6cb7', mouth: 'o', brows: 2.6 } },
+  finegold: { bg: '#ffe08a', p: { skin: '#f0c6a0', hair: 'receding', hairColor: '#6d6a66', clothes: 'suit', shirt: '#33384a', tie: '#2f7a4a', glasses: true, mouth: 'smirk' } },
 };
 
 /** Avatar markup for a bot or legend id. size via CSS (.av). */

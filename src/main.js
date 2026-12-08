@@ -9,6 +9,7 @@ import { icon } from './icons.js';
 import { avatar } from './avatars.js';
 import { mascot } from './mascot.js';
 import { initMotion, toggleMute, sfx } from './fx.js';
+import { confirmBox } from './ui.js';
 import { playScreen, findBot, BOTS } from './play.js';
 import { LEGENDS } from './data/legends.js';
 import { puzzleScreen } from './puzzles.js';
@@ -122,7 +123,10 @@ function home(el) {
       ${tile(4, '#/archive', 'history', 'var(--yellow)', L('Arsip Partai', 'Game Archive'), L('Tonton ulang partai legendaris, lalu lanjutkan sendiri.', 'Replay legendary games, then play on yourself.'), L(`${ARCHIVE.length} partai`, `${ARCHIVE.length} games`))}
     </div>
   </section>`;
-  el.querySelector('[data-reset]').onclick = () => confirm(L('Hapus semua progres?', 'Erase all progress?')) && resetAll();
+  el.querySelector('[data-reset]').onclick = async () => {
+    if (await confirmBox({ title: L('Hapus progres?', 'Erase progress?'), text: L('Semua mahkota, rating puzzle, dan run Climb bakal hilang. Nggak bisa dibatalkan.', 'All crowns, puzzle rating and Climb runs will be gone. This cannot be undone.'),
+      ok: L('Hapus semua', 'Erase all'), cancel: L('Batal', 'Cancel'), danger: true, icon: 'reset', mood: 'sad' })) resetAll();
+  };
   return null;
 }
 

@@ -7,7 +7,9 @@ import { store, save } from './store.js';
 import { L } from './i18n.js';
 import { icon } from './icons.js';
 import { avatar, youAvatar } from './avatars.js';
-import { LEGENDS, LEGEND_NOTE, bookMove } from './data/legends.js';
+import { LEGENDS, LEGEND_NOTE, bookMove, systemMove } from './data/legends.js';
+import { isBook, openingName } from './data/book.js';
+import { confirmBox } from './ui.js';
 import { stamp, badge, confetti, versus, sfx } from './fx.js';
 import { bumpDaily } from './puzzles.js';
 
@@ -24,7 +26,7 @@ export const BOTS = [
   { id: 'prof', elo: 1500, name: 'Prof. Kuda', bio: { id: 'Bos terakhir. Kalau bisa ngalahin dia, kamu udah jauh di atas 1000.', en: "The final boss. Beat him and you're well past 1000." } },
   { id: 'robo', elo: 1800, name: 'Robo-X', bio: { id: 'Robot latihan tingkat atas. Nggak kenal capek, nggak kenal kasihan.', en: 'Top-tier training robot. Never tired, never merciful.' } },
 ].map((b) => ({ ...b, av: b.id }));
-const LEGEND_BOTS = LEGENDS.map((l) => ({ ...l, av: l.id, legend: true }));
+const LEGEND_BOTS = LEGENDS.map((l) => ({ ...l, av: l.id, legend: true })).sort((a, b) => a.elo - b.elo);
 export const ALL = [...BOTS, ...LEGEND_BOTS];
 /** Bot by id (falls back to elo for saves from v1). */
 export const findBot = (id, elo) => ALL.find((b) => b.id === id) || BOTS.find((b) => b.elo === elo);
@@ -51,6 +53,7 @@ export function mountGame(root, opts) {
     ev: help.feedback,
     panel: `<div class="coach"></div>
       <div class="tools">${tool('hint', 'bulb', 'Hint')}${help.threats ? tool('threat', 'eye', L('Ancaman', 'Threats')) : ''}${tool('undo', 'undo', 'Undo')}${tool('resign', 'flag', L('Nyerah', 'Resign'))}</div>
+      <p class="opening"></p>
       <ol class="moves"></ol>`,
   });
   const $ = (s) => root.querySelector(s);
@@ -64,7 +67,9 @@ export function mountGame(root, opts) {
   let lastScore = null;    // my score after my previous move
   let busy = true, over = false, gone = false, showThreats = false, usedHelp = false;
   const review = {};       // ply -> entry
+  const botBook = new Set(); // plies where the bot played theory
   const seenTips = new Set();
+  const bookSym = icon('book');
 
   const talk = (html, mood, kind) => say(coachEl, html, mood, kind);
 
@@ -88,10 +93,12 @@ export function mountGame(root, opts) {
       const cell = (j) => {
         if (j >= h.length) return '<span></span>';
         const r = review[j];
-        return `<span class="${r ? r.cls : ''} ${h[j].endsWith('#') ? 'mate-mv' : ''}">${h[j]}${r ? MARK[r.cls] || '' : ''}</span>`;
+        return `<span class="${r ? r.cls : botBook.has(j) ? 'book' : ''} ${h[j].endsWith('#') ? 'mate-mv' : ''}">${h[j]}${r ? MARK[r.cls] || '' : ''}</span>`;
       };
       html += `<li><span class="n">${i / 2 + 1}.</span>${cell(i)}${cell(i + 1)}</li>`;
     }
+    const op = openingName(c);
+    $('.opening').innerHTML = op ? `${icon('book')}<span>${op}</span>` : '';
     const ol = $('.moves');
     ol.innerHTML = html;
     ol.scrollTop = ol.scrollHeight;
@@ -121,14 +128,25 @@ export function mountGame(root, opts) {
     busy = true;
     $('.think').textContent = L('mikir…', 'thinking…');
     const fen = board.chess.fen();
-    const book = bookMove(bot.book, board.chess.history());
-    const [uci] = await Promise.all([book ? null : botMove(fen, bot.elo), sleep(book ? 350 : 400 + Math.random() * 500)]);
+    const ply = board.chess.history().length;
+    const book = systemMove(bot.system, board.chess) || bookMove(bot.book, board.chess.history());
+    // Botez Gambit: now and then the queen just wanders off.
+    const queens = !book && bot.quirk === 'botez' && ply > 10 && Math.random() < 0.05 ? board.chess.moves({ verbose: true }).filter((m) => m.piece === 'q') : [];
+    const quirky = queens.length ? pick(queens).san : null;
+    const avoid = bot.quirk === 'nof6' ? ['f7f6', 'f2f3'] : [];
+    const instant = book || quirky;
+    const [uci] = await Promise.all([instant ? null : botMove(fen, bot.elo, avoid), sleep(instant ? 350 : 400 + Math.random() * 500)]);
     if (gone || board.chess.fen() !== fen) return;
     $('.think').textContent = '';
     badge(board.fx, board.el, null);
-    const mv = board.move(book || uci) || board.move(await botMove(fen, bot.elo));
+    const mv = board.move(instant || uci) || board.move(await botMove(fen, bot.elo, avoid));
     if (gone) return;
-    if (mv && board.chess.inCheck() && !board.chess.isCheckmate()) stamp(wrap, L('SKAK!', 'CHECK!'), 'bad', { hold: 450 });
+    if (mv && ply < 30 && isBook(board.chess.fen())) {
+      botBook.add(ply);
+      if (help.feedback) badge(board.fx, board.el, mv.to, board.orientation, 'book', bookSym);
+    }
+    if (mv && quirky) stamp(wrap, 'BOTEZ GAMBIT?!', 'gold');
+    else if (mv && board.chess.inCheck() && !board.chess.isCheckmate()) stamp(wrap, L('SKAK!', 'CHECK!'), 'bad', { hold: 450 });
     opts.onSave?.(board.chess.pgn());
     nextTurn();
   }
@@ -153,12 +171,13 @@ export function mountGame(root, opts) {
     const oppErred = lastScore !== null && winChance(best.score) - winChance(lastScore) >= 0.25;
     let cls = uci === best.move || mate ? 'best' : classify(drop);
     if (oppErred && drop >= 0.2 && winChance(myScore) > -0.3) cls = 'miss';
+    if (ply < 30 && ['best', 'good', 'inaccuracy'].includes(cls) && isBook(mv.after)) cls = 'book';
     const entry = { ply, san: mv.san, cls, fenBefore: mv.before, best: best.move, bestScore: best.score };
-    if (!['best', 'good'].includes(cls)) Object.assign(entry, explain(mv.before, uci, before, after, cls === 'miss'));
+    if (!['best', 'good', 'book'].includes(cls)) Object.assign(entry, explain(mv.before, uci, before, after, cls === 'miss'));
     review[ply] = entry;
     if (help.feedback) {
       setEval(myScore);
-      if (!mate && board.chess.history().length === ply + 1) badge(board.fx, board.el, mv.to, board.orientation, cls, BADGE[cls]);
+      if (!mate && board.chess.history().length === ply + 1) badge(board.fx, board.el, mv.to, board.orientation, cls, cls === 'book' ? bookSym : BADGE[cls]);
     }
     render();
 
@@ -198,6 +217,10 @@ export function mountGame(root, opts) {
       const tip = ['best', 'good', 'inaccuracy'].includes(cls) ? openingTip(board.chess, mv, seenTips) : null;
       const tipHtml = tip ? `<p class="tip">${icon('bulb')}<span>${tip}</span></p>` : '';
       if (oppErred && (cls === 'best' || cls === 'good')) talk(L('Lawan salah langkah, dan kamu langsung menghukumnya!', 'They slipped, and you punished it right away!') + tipHtml, 'wow');
+      else if (cls === 'book') {
+        const op = openingName(board.chess);
+        talk(L(`<b>Langkah buku.</b> Ini teori pembukaan yang sudah dimainkan ribuan master${op ? `: <b>${op}</b>` : ''}.`, `<b>Book move.</b> Standard opening theory played by countless masters${op ? `: <b>${op}</b>` : ''}.`) + tipHtml, 'happy');
+      }
       else if (cls === 'best') talk(pick(L(PRAISE)) + tipHtml, 'happy');
       else if (cls === 'good') talk(L('Langkah bagus.', 'Good move.') + tipHtml, 'happy');
       else {
@@ -259,7 +282,7 @@ export function mountGame(root, opts) {
     const actions = (opts.endActions || []).map((a, i) => `<button class="btn ${i === 0 ? 'primary' : ''}" data-act="${i}">${a.label}</button>`).join('');
     const chip = (k, txt, i) => `<span class="${k}" style="--i:${i}">${txt}</span>`;
     talk(`<h3>${crown ? icon('crown') : ''} ${title}</h3><p class="muted">${why}</p>
-      <div class="summary">${chip('best', `★ ${count('best')} ${L('terbaik', 'best')}`, 0)}${chip('inaccuracy', `?! ${count('inaccuracy')}`, 1)}${chip('mistake', `? ${count('mistake')}`, 2)}${chip('miss', `✗ ${count('miss')} ${L('terlewat', 'missed')}`, 3)}${chip('blunder', `?? ${count('blunder')}`, 4)}</div>
+      <div class="summary">${count('book') ? chip('book', `${icon('book')} ${count('book')} ${L('buku', 'book')}`, 0) : ''}${chip('best',`★ ${count('best')} ${L('terbaik', 'best')}`, 0)}${chip('inaccuracy', `?! ${count('inaccuracy')}`, 1)}${chip('mistake', `? ${count('mistake')}`, 2)}${chip('miss', `✗ ${count('miss')} ${L('terlewat', 'missed')}`, 3)}${chip('blunder', `?? ${count('blunder')}`, 4)}</div>
       ${bad.length ? `<p>${L('Ulangi momen pentingnya, kayak <i>Retry</i> di Game Review:', 'Replay the key moments, like <i>Retry</i> in Game Review:')}</p><ol class="review">${list}</ol>` : `<p>${L('Nggak ada kesalahan besar. Mantap!', 'No big mistakes. Well played!')}</p>`}
       <div class="row">${actions}</div>`, result === 'win' ? 'wow' : result === 'draw' ? 'think' : 'sad', result);
     coachEl.querySelectorAll('[data-act]').forEach((b) => (b.onclick = () => { const a = opts.endActions[+b.dataset.act]; a.fn ? a.fn() : (location.hash = a.href); }));
@@ -306,7 +329,15 @@ export function mountGame(root, opts) {
     const a = ev.target.closest('button')?.dataset.a;
     if (!a || over) return;
     if (a === 'threat') { showThreats = !showThreats; if (showThreats) usedHelp = true; render(); return; }
-    if (a === 'resign') { if (confirm(L('Yakin mau nyerah?', 'Resign this game?'))) finish('loss', L('Kamu menyerah', 'You resigned'), true); return; }
+    if (a === 'resign') {
+      const ok = await confirmBox({
+        title: L('Nyerah nih?', 'Resign?'),
+        text: L(`${bot.name} bakal dapat poin penuh. Masih ada peluang balik lho, yakin?`, `${bot.name} takes the full point. There may still be a comeback, are you sure?`),
+        ok: L('Ya, nyerah', 'Yes, resign'), cancel: L('Lanjut main', 'Keep playing'), danger: true, icon: 'flag',
+      });
+      if (ok && !over && !gone) finish('loss', L('Kamu menyerah', 'You resigned'), true);
+      return;
+    }
     if (busy || board.chess.turn() !== me) return;
     if (a === 'hint' && help.hints > 0) {
       help.hints--; usedHelp = true; opts.onHelp?.(help);
@@ -316,10 +347,11 @@ export function mountGame(root, opts) {
       talk(L('Coba ikuti panah hijau. Pikirin juga <i>kenapa</i> itu langkah bagus.', 'Try the green arrow. And think about <i>why</i> it works.'), 'happy');
     }
     if (a === 'undo' && help.undo > 0 && board.chess.history().length >= 2) {
-      help.undo--; usedHelp = true;
+      help.undo--; usedHelp = true; opts.onHelp?.(help);
       const n = board.chess.history().length;
       board.undo(2);
       for (const k of Object.keys(review)) if (+k >= n - 2) delete review[k];
+      for (const k of botBook) if (k >= n - 2) botBook.delete(k);
       lastScore = null;
       board.layers.hint = []; board.layers.coach = [];
       pre = coachAnalyse(board.chess.fen());

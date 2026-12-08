@@ -55,15 +55,17 @@ export const coachAnalyse = (fen) => analyse(fen, { depth: 12, movetime: 1500 })
  * Pick a move like a human of roughly `elo` strength.
  * ponytail: rough calibration (random-blunder rate + softmax over Stockfish multipv); tune numbers if bots feel off.
  */
-export async function botMove(fen, elo) {
+export async function botMove(fen, elo, avoid = []) {
   const legal = new Chess(fen).moves({ verbose: true });
   const blunderRate = Math.max(0, 0.18 - (elo - 400) * 0.00016);
   if (Math.random() < blunderRate) {
     const m = legal[Math.floor(Math.random() * legal.length)];
-    return m.from + m.to + (m.promotion || '');
+    const u = m.from + m.to + (m.promotion || '');
+    if (!avoid.includes(u)) return u;
   }
   const depth = Math.max(1, Math.min(12, Math.round(1 + (elo - 400) / 120)));
-  const lines = await analyse(fen, { depth, multipv: Math.min(6, legal.length) });
+  const all = await analyse(fen, { depth, multipv: Math.min(6, legal.length) });
+  const lines = all.filter((l) => !avoid.includes(l.move)).length ? all.filter((l) => !avoid.includes(l.move)) : all;
   const temp = Math.max(6, 300 * Math.exp(-(elo - 400) / 280));
   const best = lines[0].score;
   const w = lines.map((l) => Math.exp(-(best - l.score) / temp));
