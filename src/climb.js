@@ -31,7 +31,7 @@ const newRun = () => ({ rank: 2, hearts: 3, shields: 2, hints: 2, undos: 0, stag
 const sideName = (c) => (c === 'white' ? L('putih', 'White') : L('hitam', 'Black'));
 
 const hud = (r) => `<div class="hud">
-  <span class="chip heart" title="${L('Nyawa', 'Lives')}">${icon('heart')} ${r.hearts}</span>
+  <span class="chip heart" title="${L('Nyawa', 'Lives')}">${icon('heart')} <b>${r.hearts}</b></span>
   <span class="chip shield" title="${L('Tameng blunder', 'Blunder shields')}">${icon('shield')} ${r.shields}</span>
   <span class="chip bulb" title="Hint">${icon('bulb')} ${r.hints}</span>
   ${r.undos ? `<span class="chip undo" title="Undo">${icon('undo')} ${r.undos}</span>` : ''}
@@ -122,12 +122,25 @@ export function climbScreen(app, sub) {
     setTimeout(() => climbScreen(app), 650);
   }));
 
-  // A life lost since the last visit to the map.
+  // A life lost since the last visit to the map: the heart chip counts down and a "-1" floats off it
+  // (a big stamp in the middle used to land on the black button and vanish into it).
   if (r?.lost) {
     delete r.lost; save();
-    const wrap = app.querySelector('.climb-wrap');
     app.querySelector('.sq.here .pino')?.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-12%) rotate(-8deg)' }, { transform: 'translateX(10%) rotate(6deg)' }, { transform: 'none' }], { duration: 450, iterations: 2 });
-    setTimeout(() => { stamp(wrap, L('-1 NYAWA', '-1 LIFE'), 'bad', { big: true }); sfx('lose'); }, 250);
+    const chip = app.querySelector('.hud .heart');
+    if (chip) {
+      const n = chip.querySelector('b');
+      n.textContent = r.hearts + 1;
+      setTimeout(() => {
+        n.textContent = r.hearts;
+        chip.classList.add('lose');
+        const minus = document.createElement('i');
+        minus.className = 'minus';
+        minus.textContent = L('-1 nyawa', '-1 life');
+        chip.append(minus);
+        sfx('lose');
+      }, 350);
+    }
   }
   // Celebrate a rank climbed since the last visit to the map.
   if (r?.climbed) {

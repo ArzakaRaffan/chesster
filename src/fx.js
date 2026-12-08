@@ -107,7 +107,7 @@ export function moveSound(mv, chess) {
 }
 
 // ---------- visual ----------
-const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduce = () => document.documentElement.dataset.motion === 'calm' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 const rnd = (a, b) => a + Math.random() * (b - a);
 
 export function shake(el, power = 8, ms = 380) {
@@ -262,7 +262,7 @@ export function versus(a, b) {
     const el = document.createElement('div');
     el.className = 'vs';
     const side = (p) => `<div class="vs-side">${p.av}<b>${p.name}</b><small>${p.sub}</small></div>`;
-    el.innerHTML = `<div class="vs-card"><p class="kicker">${L('Partai hari ini', "Today's game")}</p>
+    el.innerHTML = `<div class="vs-card"><p class="kicker">${L('Duel hari ini', "Today's game")}</p>
       <div class="vs-row">${side(a)}<i class="vs-word">${L('lawan', 'vs')}</i>${side(b)}</div></div>`;
     document.body.append(el);
     sfx('whoosh');

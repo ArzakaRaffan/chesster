@@ -1,6 +1,6 @@
 // Print-shop motion: page changes feed in like newsprint (View Transitions), headlines rise word by word,
 // lists set themselves in order, numbers tick up. Works on anything a screen renders, so screens stay plain HTML.
-const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduced = () => document.documentElement.dataset.motion === 'calm' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Swap the page inside a view transition when the browser has them. */
 export function transition(update) {

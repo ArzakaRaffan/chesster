@@ -13,6 +13,7 @@ import { confirmBox } from './ui.js';
 import { stamp, badge, confetti, versus, sfx } from './fx.js';
 import { bumpDaily } from './puzzles.js';
 import { makeClock, tcOf, tcPicker, DEFAULT_TC } from './clock.js';
+import { printClip, rivalGreeting, rivalOf, recordText } from './paper.js';
 
 export const BOTS = [
   { id: 'kiki', elo: 250, name: 'Kiki', bio: { id: 'Umur 7 tahun, baru hafal cara jalan kuda. Pas buat pemanasan.', en: "Seven years old and just learned how the knight moves. Perfect warm-up." } },
@@ -34,11 +35,23 @@ export const BOTS = [
 const LEVELS = [400, 600, 800, 1000, 1200];
 const LEGEND_BOTS = LEGENDS.map((l) => ({ ...l, av: l.id, legend: true })).sort((a, b) => a.elo - b.elo);
 export const ALL = [...BOTS, ...LEGEND_BOTS];
+const LEGEND_GROUPS = [
+  [{ id: 'Indonesia', en: 'Indonesia' }, ['dewa-kipas', 'irene', 'susanto', 'utut']],
+  [{ id: 'Kreator catur', en: 'Chess creators' }, ['agadmator', 'botez', 'cramling', 'rudolf', 'rosen', 'levy', 'finegold', 'hikaru']],
+  [{ id: 'Juara dunia', en: 'World champions' }, ['lasker', 'capablanca', 'alekhine', 'botvinnik', 'tal', 'fischer', 'karpov', 'kasparov', 'kramnik', 'carlsen']],
+  [{ id: 'Ratu catur', en: 'Queens of chess' }, ['polgar', 'menchik', 'gaprindashvili', 'chiburdanidze', 'humpy', 'hou']],
+];
 /** Bot by id (falls back to elo for saves from v1). */
 export const findBot = (id, elo) => ALL.find((b) => b.id === id) || BOTS.find((b) => b.elo === elo);
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
+// The bot talks back, only about things you can already see on the board (never hints at your mistakes).
+const QUIPS = {
+  take: { id: ['Makasih ya!', 'Nyam.', 'Aku ambil ini.', 'Lumayan.'], en: ['Thanks!', 'Yum.', "I'll take that.", 'Not bad.'] },
+  check: { id: ['Skak! Hati-hati.', 'Rajamu lagi aku lihatin.', 'Halo, raja.'], en: ['Check! Careful.', "I'm watching your king.", 'Hello, king.'] },
+  ouch: { id: ['Aduh!', 'Waduh, sakit.', 'Hmm, nggak kepikiran.', 'Oke, itu bagus.'], en: ['Ouch!', 'That hurts.', "Didn't see that.", 'Okay, nice one.'] },
+};
 const PRAISE = { id: ['Langkah terbaik!', 'Persis pilihan engine!', 'Mantap, itu langkahnya.', 'Rapi banget.'], en: ['Best move!', 'Exactly what the engine wanted!', "That's the one.", 'Very clean.'] };
 const sideName = (c) => (c === 'white' ? L('putih', 'White') : L('hitam', 'Black'));
 const restart = () => window.dispatchEvent(new HashChangeEvent('hashchange'));
@@ -54,7 +67,7 @@ export function mountGame(root, opts) {
   const me = color[0];
   const tool = (a, ic, label, cls = '') => `<button data-a="${a}" class="${cls}">${icon(ic)}<span>${label}</span><small></small></button>`;
   root.innerHTML = gameHtml({
-    top: `<div class="pbar opp">${avatar(bot.av)}<span class="name">${bot.name}</span><span class="elo">${bot.elo}</span><span class="mat"></span><span class="right"><span class="think"></span></span>${opts.clock?.base ? '<span class="clock"></span>' : ''}</div>`,
+    top: `<div class="pbar opp">${avatar(bot.av)}<span class="name">${bot.name}</span><span class="elo">${bot.elo}</span><span class="mat"></span><span class="right"><span class="think"></span></span><span class="say" aria-live="polite"></span>${opts.clock?.base ? '<span class="clock"></span>' : ''}</div>`,
     bottom: `<div class="pbar me">${youAvatar()}<span class="name">${L('Kamu', 'You')}</span><span class="mat"></span><span class="right"></span>${opts.clock?.base ? '<span class="clock"></span>' : ''}</div>`,
     ev: help.feedback,
     panel: `<div class="coach"></div>
@@ -86,6 +99,15 @@ export function mountGame(root, opts) {
   const bookSym = icon('book');
 
   const talk = (html, mood, kind) => say(coachEl, html, mood, kind);
+  let quipT = 0;
+  const quip = (kind, chance = 1) => {
+    if (Math.random() > chance) return;
+    const el = $('.opp .say');
+    el.textContent = pick(L(QUIPS[kind]));
+    el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+    clearTimeout(quipT);
+    quipT = setTimeout(() => el.classList.remove('on'), 2600);
+  };
 
   function render() {
     const c = board.chess;
@@ -162,6 +184,10 @@ export function mountGame(root, opts) {
     }
     if (mv && quirky) stamp(wrap, 'BOTEZ GAMBIT?!', 'gold');
     else if (mv && board.chess.inCheck() && !board.chess.isCheckmate()) stamp(wrap, L('SKAK!', 'CHECK!'), 'bad', { hold: 450 });
+    if (mv && !board.chess.isGameOver()) {
+      if (mv.captured && VALUE[mv.captured] >= 3) quip('take', 0.7);
+      else if (board.chess.inCheck()) quip('check', 0.4);
+    }
     saveGame();
     nextTurn();
   }
@@ -177,6 +203,7 @@ export function mountGame(root, opts) {
     const mate = board.chess.isCheckmate();
     if (mv.promotion) stamp(wrap, L('PROMOSI!', 'PROMOTED!'), 'purple');
     else if (board.chess.inCheck() && !mate) stamp(wrap, L('SKAK!', 'CHECK!'), 'info', { hold: 450 });
+    if (mv.captured && VALUE[mv.captured] >= 5 && !mate) quip('ouch');
     if (help.feedback && !mate) talk(`<span class="dots">${L('Pino lagi mikir', 'Pino is thinking')}</span>`, 'think');
     const before = await pre;
     const after = board.chess.isGameOver() ? [] : await coachAnalyse(mv.after);
@@ -189,7 +216,7 @@ export function mountGame(root, opts) {
     let cls = uci === best.move || mate ? 'best' : classify(drop);
     if (oppErred && drop >= 0.2 && winChance(myScore) > -0.3) cls = 'miss';
     if (ply < 30 && ['best', 'good', 'inaccuracy'].includes(cls) && isBook(mv.after)) cls = 'book';
-    const entry = { ply, san: mv.san, cls, fenBefore: mv.before, best: best.move, bestScore: best.score };
+    const entry = { ply, san: mv.san, cls, fenBefore: mv.before, best: best.move, bestScore: best.score, score: myScore };
     if (!['best', 'good', 'book'].includes(cls)) Object.assign(entry, explain(mv.before, uci, before, after, cls === 'miss'));
     review[ply] = entry;
     if (help.feedback) {
@@ -228,17 +255,17 @@ export function mountGame(root, opts) {
     const big = mv.captured && VALUE[mv.captured] >= 3;
     if (!mate && help.feedback) { // no-help games stay silent: the review comes at the end
       if (cls === 'blunder') { stamp(wrap, 'BLUNDER!!', 'bad', { big: true }); sfx('bad'); }
-      else if (oppErred && (cls === 'best' || cls === 'good')) stamp(wrap, L('HUKUM!', 'PUNISHED!'), 'gold');
+      else if (oppErred && (cls === 'best' || cls === 'good')) stamp(wrap, L('KENA!', 'PUNISHED!'), 'gold');
       else if (cls === 'best' && big && help.feedback) stamp(wrap, L('MANTAP!', 'GREAT!'), 'good');
       else if (cls === 'best' && help.feedback) sfx('good');
     }
     if (help.feedback) {
       const tip = ['best', 'good', 'inaccuracy'].includes(cls) ? openingTip(board.chess, mv, seenTips) : null;
       const tipHtml = tip ? `<p class="tip">${icon('bulb')}<span>${tip}</span></p>` : '';
-      if (oppErred && (cls === 'best' || cls === 'good')) talk(L('Lawan salah langkah, dan kamu langsung menghukumnya!', 'They slipped, and you punished it right away!') + tipHtml, 'wow');
+      if (oppErred && (cls === 'best' || cls === 'good')) talk(L('Lawan salah langkah, dan kamu langsung manfaatin!', 'They slipped, and you punished it right away!') + tipHtml, 'wow');
       else if (cls === 'book') {
         const op = openingName(board.chess);
-        talk(L(`<b>Langkah buku.</b> Ini teori pembukaan yang sudah dimainkan ribuan master${op ? `: <b>${op}</b>` : ''}.`, `<b>Book move.</b> Standard opening theory played by countless masters${op ? `: <b>${op}</b>` : ''}.`) + tipHtml, 'happy');
+        talk(L(`<b>Langkah teori.</b> Ini opening standar yang udah dimainkan ribuan master${op ? `: <b>${op}</b>` : ''}.`, `<b>Book move.</b> Standard opening theory played by countless masters${op ? `: <b>${op}</b>` : ''}.`) + tipHtml, 'happy');
       }
       else if (cls === 'best') talk(pick(L(PRAISE)) + tipHtml, 'happy');
       else if (cls === 'good') talk(L('Langkah bagus.', 'Good move.') + tipHtml, 'happy');
@@ -289,7 +316,7 @@ export function mountGame(root, opts) {
       renderResult(result, why);
     };
     renderResult(result, why);
-    opts.onEnd?.(result, { usedHelp });
+    opts.onEnd?.(result, { usedHelp, why, resigned, pgn: finalPgn, review: Object.values(review) });
   }
 
   function renderResult(result, why) {
@@ -303,8 +330,8 @@ export function mountGame(root, opts) {
     const actions = (opts.endActions || []).map((a, i) => `<button class="btn ${i === 0 ? 'primary' : ''}" data-act="${i}">${a.label}</button>`).join('');
     const chip = (k, txt, i) => `<span class="${k}" style="--i:${i}">${txt}</span>`;
     talk(`<h3>${crown ? icon('crown') : ''} ${title}</h3><p class="muted">${why}</p>
-      <div class="summary">${count('book') ? chip('book', `${icon('book')} ${count('book')} ${L('buku', 'book')}`, 0) : ''}${chip('best',`★ ${count('best')} ${L('terbaik', 'best')}`, 0)}${chip('inaccuracy', `?! ${count('inaccuracy')}`, 1)}${chip('mistake', `? ${count('mistake')}`, 2)}${chip('miss', `✗ ${count('miss')} ${L('terlewat', 'missed')}`, 3)}${chip('blunder', `?? ${count('blunder')}`, 4)}</div>
-      ${bad.length ? `<p>${L('Ulangi momen pentingnya, kayak <i>Retry</i> di Game Review:', 'Replay the key moments, like <i>Retry</i> in Game Review:')}</p><ol class="review">${list}</ol>` : `<p>${L('Nggak ada kesalahan besar. Mantap!', 'No big mistakes. Well played!')}</p>`}
+      <div class="summary">${count('book') ? chip('book', `${icon('book')} ${count('book')} ${L('teori', 'book')}`, 0) : ''}${chip('best',`★ ${count('best')} ${L('terbaik', 'best')}`, 0)}${chip('inaccuracy', `?! ${count('inaccuracy')}`, 1)}${chip('mistake', `? ${count('mistake')}`, 2)}${chip('miss', `✗ ${count('miss')} ${L('terlewat', 'missed')}`, 3)}${chip('blunder', `?? ${count('blunder')}`, 4)}</div>
+      ${bad.length ? `<p>${L('Coba lagi momen pentingnya (kayak <i>Retry</i> di Game Review):', 'Replay the key moments, like <i>Retry</i> in Game Review:')}</p><ol class="review">${list}</ol>` : `<p>${L('Nggak ada kesalahan besar. Mantap!', 'No big mistakes. Well played!')}</p>`}
       <div class="row">${actions}</div>`, result === 'win' ? 'wow' : result === 'draw' ? 'think' : 'sad', result);
     coachEl.querySelectorAll('[data-act]').forEach((b) => (b.onclick = () => { const a = opts.endActions[+b.dataset.act]; a.fn ? a.fn() : (location.hash = a.href); }));
     coachEl.querySelectorAll('[data-i]').forEach((b) => (b.onclick = () => retry(bad[+b.dataset.i])));
@@ -391,7 +418,7 @@ export function mountGame(root, opts) {
     ? versus({ name: L('Kamu', 'You'), sub: sideName(color), av: youAvatar(), color: '#5cc8ff' }, { name: bot.name, sub: `${bot.elo}`, av: avatar(bot.av), color: bot.legend ? '#ffb347' : '#ff6b6b' })
     : Promise.resolve();
   intro.then(() => { if (!gone) nextTurn(); });
-  return () => { gone = true; clock?.stop(); board.destroy(); };
+  return () => { gone = true; clearTimeout(quipT); clock?.stop(); board.destroy(); };
 }
 
 /** #/play (pick opponent) and #/play/game */
@@ -423,15 +450,18 @@ function setup(app) {
   const $ = (s) => app.querySelector(s);
   const drawBots = () => {
     app.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === tab));
-    const list = tab === 'bots' ? BOTS : LEGEND_BOTS;
-    $('.bots').innerHTML = list.map((b, i) => `<button class="bot ${b === sel ? 'sel' : ''}" data-id="${b.id}" style="--i:${i}">
+    const row = (b, i) => `<button class="bot ${b === sel ? 'sel' : ''}" data-id="${b.id}" style="--i:${i}">
       ${avatar(b.av)}<b>${b.name}</b><span class="elo">${b.elo}</span>
-      ${b === fit ? `<span class="fit">${L('pas buatmu', 'your level')}</span>` : ''}<span class="crown">${crowns[b.id] === 2 ? icon('crown') : crowns[b.id] === 1 ? icon('star') : ''}</span></button>`).join('');
+      ${b === fit ? `<span class="fit">${L('pas buatmu', 'your level')}</span>` : ''}<span class="crown">${crowns[b.id] === 2 ? icon('crown') : crowns[b.id] === 1 ? icon('star') : ''}</span></button>`;
+    let n = 0;
+    $('.bots').innerHTML = tab === 'bots' ? BOTS.map(row).join('')
+      : LEGEND_GROUPS.map(([h, ids]) => `<h4 class="bots-head">${L(h)}</h4>${LEGEND_BOTS.filter((b) => ids.includes(b.id)).map((b) => row(b, n++)).join('')}`).join('');
   };
   const drawDetail = () => {
     $('.detail').innerHTML = `<div class="detail-head">${avatar(sel.av)}<div><h2>${sel.name}</h2>
-        <span class="chip">${icon('bolt')} ${level || sel.elo}</span> ${sel.tag ? `<span class="tag">${L(sel.tag)}</span>` : ''}</div></div>
-      <div class="bio">${L(sel.bio)}${sel.legend ? `<p class="note">${L(LEGEND_NOTE)}</p>` : `<p class="note">${L('Menang tanpa bantuan = mahkota. Dapat mahkota? Naik ke bot berikutnya.', 'Win with no help to earn a crown, then move up to the next bot.')}</p>`}</div>
+        <span class="chip">${icon('bolt')} ${level || sel.elo}</span> ${sel.tag ? `<span class="tag">${L(sel.tag)}</span>` : ''}
+        ${rivalOf(sel.id) ? `<p class="h2h-line">${icon('swords')} ${L('Rekor kalian', 'Your record')}: ${recordText(rivalOf(sel.id))}</p>` : ''}</div></div>
+      <div class="bio">${L(sel.bio)}${sel.era ? `<p class="note">${L('Zaman dia belum ada rating Elo. Angka di atas itu perkiraan kekuatan bot ini, bukan rating asli.', 'There was no Elo rating in their day. The number above is this bot\'s estimated strength, not a real rating.')}</p>` : ''}${sel.legend ? `<p class="note">${L(LEGEND_NOTE)}</p>` : `<p class="note">${L('Menang tanpa bantuan dapat mahkota. Udah dapat? Naik ke bot berikutnya.', 'Win with no help to earn a crown, then move up to the next bot.')}</p>`}</div>
       <div class="opts">
         <div class="seg" data-k="color"><button data-v="white" class="${color === 'white' ? 'on' : ''}">${icon('king')}${L('Putih', 'White')}</button><button data-v="black" class="${color === 'black' ? 'on' : ''}">${icon('king', 'dark')}${L('Hitam', 'Black')}</button><button data-v="random" class="${color === 'random' ? 'on' : ''}">${icon('dice')}${L('Acak', 'Random')}</button></div>
         ${sel.legend && levelsOf(sel).length ? `<p class="muted small">${L('Kekuatan lawan (opening & gayanya tetap sama)', 'Strength (same openings and style)')}</p><div class="seg" data-k="level">${levelsOf(sel).map((x) => `<button data-v="${x}" class="${level === x ? 'on' : ''}">${x}</button>`).join('')}<button data-v="" class="${level ? '' : 'on'}">${L('Asli', 'Full')}</button></div>` : ''}
@@ -491,14 +521,17 @@ function playGame(app) {
     ? { warn: Infinity, hints: Infinity, undo: Infinity, threats: true, feedback: true }
     : { warn: 0, hints: 0, undo: 0, threats: false, feedback: false };
   const tc = tcOf(cur.tc);
+  let clipId = null;
   return mountGame(app, {
     bot, color: cur.color, pgn: cur.pgn, help,
     clock: tc?.base ? { ...tc, times: cur.clock } : null,
     intro: !cur.started,
-    greet: cur.fromArchive && !cur.started ? L(`Posisinya dari partai legendaris. Sekarang kamu pegang <b>${sideName(cur.color)}</b> lawan <b>${bot.name}</b>. Bisa lebih bagus dari aslinya?`, `This position is from a legendary game. Now you have <b>${sideName(cur.color)}</b> against <b>${bot.name}</b>. Can you beat the original?`) : null,
+    greet: cur.started ? null : cur.fromArchive ? L(`Posisinya dari game legendaris. Sekarang kamu pegang <b>${sideName(cur.color)}</b> lawan <b>${bot.name}</b>. Bisa lebih bagus dari aslinya?`, `This position is from a legendary game. Now you have <b>${sideName(cur.color)}</b> against <b>${bot.name}</b>. Can you beat the original?`)
+      : rivalGreeting(bot) && `${rivalGreeting(bot)} ${L(`Kamu pegang <b>${sideName(cur.color)}</b>.`, `You have <b>${sideName(cur.color)}</b>.`)}`,
     onSave: (pgn, times) => { cur.pgn = pgn; cur.clock = times; cur.started = true; save(); },
-    onEnd: (result, { usedHelp }) => {
+    onEnd: (result, { usedHelp, why, resigned, pgn, review }) => {
       store.current = null;
+      if (!cur.fromArchive) clipId = printClip({ bot, color: cur.color, result, why, resigned, pgn, review, level: cur.level });
       store.games++;
       if (result === 'win') {
         store.wins++;
@@ -511,6 +544,7 @@ function playGame(app) {
       bumpDaily('games');
     },
     endActions: [
+      ...(cur.fromArchive ? [] : [{ label: `${icon('paper')} ${L('Baca koranmu', 'Read your paper')}`, fn: () => { location.hash = clipId ? `#/paper/${clipId}` : '#/paper'; } }]),
       cur.fromArchive
         ? { label: L('Balik ke arsip', 'Back to archive'), href: `#/archive/${cur.fromArchive}` }
         : { label: L('Main lagi', 'Play again'), fn: () => { store.current = { ...cur, pgn: '', clock: null, started: false }; save(); restart(); } },

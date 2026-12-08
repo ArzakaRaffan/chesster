@@ -2,7 +2,7 @@
 // notes: [moveLabel, expectedSan, idText, enText]  ('17w' = white's 17th move, '17b' = black's)
 export const ARCHIVE = [
   {
-    id: 'immortal', name: { id: 'The Immortal Game', en: 'The Immortal Game' }, year: 1851, white: 'Adolf Anderssen', black: 'Lionel Kieseritzky',
+    id: 'immortal', master: 'white', name: { id: 'The Immortal Game', en: 'The Immortal Game' }, year: 1851, white: 'Adolf Anderssen', black: 'Lionel Kieseritzky',
     event: { id: 'London, game santai', en: 'London, casual game' }, result: '1-0',
     story: { id: 'Anderssen ngorbanin gajah, dua benteng, sampai ratunya, dan tetap menang. Mat terakhirnya cuma pakai bidak-bidak kecil.', en: 'Anderssen gave up a bishop, both rooks and then his queen, and still won. The final mate was delivered by minor pieces alone.' },
     pgn: '1.e4 e5 2.f4 exf4 3.Bc4 Qh4+ 4.Kf1 b5 5.Bxb5 Nf6 6.Nf3 Qh6 7.d3 Nh5 8.Nh4 Qg5 9.Nf5 c6 10.g4 Nf6 11.Rg1 cxb5 12.h4 Qg6 13.h5 Qg5 14.Qf3 Ng8 15.Bxf4 Qf6 16.Nc3 Bc5 17.Nd5 Qxb2 18.Bd6 Bxg1 19.e5 Qxa1+ 20.Ke2 Na6 21.Nxg7+ Kd8 22.Qf6+ Nxf6 23.Be7#',
@@ -16,7 +16,7 @@ export const ARCHIVE = [
     ],
   },
   {
-    id: 'evergreen', name: { id: 'The Evergreen Game', en: 'The Evergreen Game' }, year: 1852, white: 'Adolf Anderssen', black: 'Jean Dufresne',
+    id: 'evergreen', master: 'white', name: { id: 'The Evergreen Game', en: 'The Evergreen Game' }, year: 1852, white: 'Adolf Anderssen', black: 'Jean Dufresne',
     event: { id: 'Berlin, game santai', en: 'Berlin, casual game' }, result: '1-0',
     story: { id: 'Anderssen lagi. Kombinasi panjang dengan korban ratu dan skak ganda, ditutup mat yang cantik. Dijuluki "evergreen" karena nggak pernah basi.', en: 'Anderssen again. A long combination with a queen sacrifice and a double check, finished by a beautiful mate. Called "evergreen" because it never gets old.' },
     pgn: '1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.b4 Bxb4 5.c3 Ba5 6.d4 exd4 7.O-O d3 8.Qb3 Qf6 9.e5 Qg6 10.Re1 Nge7 11.Ba3 b5 12.Qxb5 Rb8 13.Qa4 Bb6 14.Nbd2 Bb7 15.Ne4 Qf5 16.Bxd3 Qh5 17.Nf6+ gxf6 18.exf6 Rg8 19.Rad1 Qxf3 20.Rxe7+ Nxe7 21.Qxd7+ Kxd7 22.Bf5+ Ke8 23.Bd7+ Kf8 24.Bxe7#',
@@ -43,7 +43,7 @@ export const ARCHIVE = [
     ],
   },
   {
-    id: 'gold-coins', name: { id: 'Hujan Koin Emas', en: 'The Gold Coins Game' }, year: 1912, white: 'Stepan Levitsky', black: 'Frank Marshall',
+    id: 'gold-coins', master: 'black', name: { id: 'Hujan Koin Emas', en: 'The Gold Coins Game' }, year: 1912, white: 'Stepan Levitsky', black: 'Frank Marshall',
     event: { id: 'Breslau', en: 'Breslau' }, result: '0-1',
     story: { id: 'Marshall nutup game dengan langkah ratu yang nggak bisa dimakan tanpa celaka. Konon penonton sampai ngelempar koin emas ke papan saking terpukaunya.', en: 'Marshall ends the game with a queen move that cannot be taken safely. Legend says the spectators showered the board with gold coins.' },
     pgn: '1.d4 e6 2.e4 d5 3.Nc3 c5 4.Nf3 Nc6 5.exd5 exd5 6.Be2 Nf6 7.O-O Be7 8.Bg5 O-O 9.dxc5 Be6 10.Nd4 Bxc5 11.Nxe6 fxe6 12.Bg4 Qd6 13.Bh3 Rae8 14.Qd2 Bb4 15.Bxf6 Rxf6 16.Rad1 Qc5 17.Qe2 Bxc3 18.bxc3 Qxc3 19.Rxd5 Nd4 20.Qh5 Ref8 21.Re5 Rh6 22.Qg5 Rxh3 23.Rc5 Qg3',
@@ -54,7 +54,7 @@ export const ARCHIVE = [
     ],
   },
   {
-    id: 'century', name: { id: 'Game of the Century', en: 'Game of the Century' }, year: 1956, white: 'Donald Byrne', black: { id: 'Bobby Fischer (13 tahun)', en: 'Bobby Fischer (age 13)' },
+    id: 'century', master: 'black', name: { id: 'Game of the Century', en: 'Game of the Century' }, year: 1956, white: 'Donald Byrne', black: { id: 'Bobby Fischer (13 tahun)', en: 'Bobby Fischer (age 13)' },
     event: { id: 'New York', en: 'New York' }, result: '0-1',
     story: { id: 'Fischer yang baru 13 tahun ngorbanin ratunya, lalu pakai kuda dan gajah buat skak beruntun ala "kincir angin". Ditutup mat pakai benteng.', en: 'Thirteen-year-old Fischer sacrificed his queen, then used knight and bishop for a "windmill" of checks. It ends in mate with the rook.' },
     pgn: '1.Nf3 Nf6 2.c4 g6 3.Nc3 Bg7 4.d4 O-O 5.Bf4 d5 6.Qb3 dxc4 7.Qxc4 c6 8.e4 Nbd7 9.Rd1 Nb6 10.Qc5 Bg4 11.Bg5 Na4 12.Qa3 Nxc3 13.bxc3 Nxe4 14.Bxe7 Qb6 15.Bc4 Nxc3 16.Bc5 Rfe8+ 17.Kf1 Be6 18.Bxb6 Bxc4+ 19.Kg1 Ne2+ 20.Kf1 Nxd4+ 21.Kg1 Ne2+ 22.Kf1 Nc3+ 23.Kg1 axb6 24.Qb4 Ra4 25.Qxb6 Nxd1 26.h3 Rxa2 27.Kh2 Nxf2 28.Re1 Rxe1 29.Qd8+ Bf8 30.Nxe1 Bd5 31.Nf3 Ne4 32.Qb8 b5 33.h4 h5 34.Ne5 Kg7 35.Kg1 Bc5+ 36.Kf1 Ng3+ 37.Ke1 Bb4+ 38.Kd1 Bb3+ 39.Kc1 Ne2+ 40.Kb1 Nc3+ 41.Kc1 Rc2#',
@@ -67,7 +67,7 @@ export const ARCHIVE = [
     ],
   },
   {
-    id: 'fischer-spassky', name: { id: 'Fischer vs Spassky, Game 6', en: 'Fischer vs Spassky, Game 6' }, year: 1972, white: 'Bobby Fischer', black: 'Boris Spassky',
+    id: 'fischer-spassky', master: 'white', name: { id: 'Fischer vs Spassky, Game 6', en: 'Fischer vs Spassky, Game 6' }, year: 1972, white: 'Bobby Fischer', black: 'Boris Spassky',
     event: { id: 'Kejuaraan Dunia, Reykjavík', en: 'World Championship, Reykjavík' }, result: '1-0',
     story: { id: 'Kejuaraan dunia di tengah Perang Dingin. Fischer yang hampir selalu buka pakai 1.e4 tiba-tiba main 1.c4, dan menang dengan permainan posisi yang rapi banget. Spassky sampai ikut tepuk tangan di akhir.', en: 'A world title match at the height of the Cold War. Fischer, who almost always opened 1.e4, surprised everyone with 1.c4 and won with flawless positional play. Spassky joined the applause at the end.' },
     pgn: '1.c4 e6 2.Nf3 d5 3.d4 Nf6 4.Nc3 Be7 5.Bg5 O-O 6.e3 h6 7.Bh4 b6 8.cxd5 Nxd5 9.Bxe7 Qxe7 10.Nxd5 exd5 11.Rc1 Be6 12.Qa4 c5 13.Qa3 Rc8 14.Bb5 a6 15.dxc5 bxc5 16.O-O Ra7 17.Be2 Nd7 18.Nd4 Qf8 19.Nxe6 fxe6 20.e4 d4 21.f4 Qe7 22.e5 Rb8 23.Bc4 Kh8 24.Qh3 Nf8 25.b3 a5 26.f5 exf5 27.Rxf5 Nh7 28.Rcf1 Qd8 29.Qg3 Re7 30.h4 Rbb7 31.e6 Rbc7 32.Qe5 Qe8 33.a4 Qd8 34.R1f2 Qe8 35.R2f3 Qd8 36.Bd3 Qe8 37.Qe4 Nf6 38.Rxf6 gxf6 39.Rxf6 Kg8 40.Bc4 Kh8 41.Qf4',
@@ -80,7 +80,7 @@ export const ARCHIVE = [
     ],
   },
   {
-    id: 'king-walk', name: { id: 'Jalan-jalan Raja Short', en: "Short's King Walk" }, year: 1991, white: 'Nigel Short', black: 'Jan Timman',
+    id: 'king-walk', master: 'white', name: { id: 'Jalan-jalan Raja Short', en: "Short's King Walk" }, year: 1991, white: 'Nigel Short', black: 'Jan Timman',
     event: { id: 'Tilburg', en: 'Tilburg' }, result: '1-0',
     story: { id: 'Biasanya raja harus ngumpet. Short malah ngajak rajanya jalan dari g1 ke g5 di tengah game buat bantu ngasih mat!', en: 'Kings are supposed to hide. Short marched his from g1 to g5 in the middle of the game to help deliver mate!' },
     pgn: '1.e4 Nf6 2.e5 Nd5 3.d4 d6 4.Nf3 g6 5.Bc4 Nb6 6.Bb3 Bg7 7.Qe2 Nc6 8.O-O O-O 9.h3 a5 10.a4 dxe5 11.dxe5 Nd4 12.Nxd4 Qxd4 13.Re1 e6 14.Nd2 Nd5 15.Nf3 Qc5 16.Qe4 Qb4 17.Bc4 Nb6 18.b3 Nxc4 19.bxc4 Re8 20.Rd1 Qc5 21.Qh4 b6 22.Be3 Qc6 23.Bh6 Bh8 24.Rd8 Bb7 25.Rad1 Bg7 26.R8d7 Rf8 27.Bxg7 Kxg7 28.R1d4 Rae8 29.Qf6+ Kg8 30.h4 h5 31.Kh2 Rc8 32.Kg3 Rce8 33.Kf4 Bc8 34.Kg5',
@@ -104,7 +104,7 @@ export const ARCHIVE = [
     ],
   },
   {
-    id: 'kasparov-topalov', name: { id: 'Mahakarya Kasparov', en: "Kasparov's Immortal" }, year: 1999, white: 'Garry Kasparov', black: 'Veselin Topalov',
+    id: 'kasparov-topalov', master: 'white', name: { id: 'Mahakarya Kasparov', en: "Kasparov's Immortal" }, year: 1999, white: 'Garry Kasparov', black: 'Veselin Topalov',
     event: { id: 'Wijk aan Zee', en: 'Wijk aan Zee' }, result: '1-0',
     story: { id: 'Kasparov ngorbanin benteng, lalu ngeburu raja hitam dari b8 sampai d1, jauh di wilayah putih sendiri.', en: "Kasparov sacrificed a rook and then hunted Black's king from b8 all the way to d1, deep in White's own camp." },
     pgn: '1.e4 d6 2.d4 Nf6 3.Nc3 g6 4.Be3 Bg7 5.Qd2 c6 6.f3 b5 7.Nge2 Nbd7 8.Bh6 Bxh6 9.Qxh6 Bb7 10.a3 e5 11.O-O-O Qe7 12.Kb1 a6 13.Nc1 O-O-O 14.Nb3 exd4 15.Rxd4 c5 16.Rd1 Nb6 17.g3 Kb8 18.Na5 Ba8 19.Bh3 d5 20.Qf4+ Ka7 21.Rhe1 d4 22.Nd5 Nbxd5 23.exd5 Qd6 24.Rxd4 cxd4 25.Re7+ Kb6 26.Qxd4+ Kxa5 27.b4+ Ka4 28.Qc3 Qxd5 29.Ra7 Bb7 30.Rxb7 Qc4 31.Qxf6 Kxa3 32.Qxa6+ Kxb4 33.c3+ Kxc3 34.Qa1+ Kd2 35.Qb2+ Kd1 36.Bf1 Rd2 37.Rd7 Rxd7 38.Bxc4 bxc4 39.Qxh8 Rd3 40.Qa8 c3 41.Qa4+ Ke1 42.f4 f5 43.Kc1 Rd2 44.Qa7',
@@ -117,7 +117,7 @@ export const ARCHIVE = [
     ],
   },
   {
-    id: 'carlsen-ernst', name: { id: 'Carlsen Umur 13', en: 'Carlsen at 13' }, year: 2004, white: { id: 'Magnus Carlsen (13 tahun)', en: 'Magnus Carlsen (age 13)' }, black: 'Sipke Ernst',
+    id: 'carlsen-ernst', master: 'white', name: { id: 'Carlsen Umur 13', en: 'Carlsen at 13' }, year: 2004, white: { id: 'Magnus Carlsen (13 tahun)', en: 'Magnus Carlsen (age 13)' }, black: 'Sipke Ernst',
     event: { id: 'Wijk aan Zee, grup C', en: 'Wijk aan Zee, Group C' }, result: '1-0',
     story: { id: 'Magnus Carlsen, masih 13 tahun, ngorbanin kuda, gajah, dan benteng buat ngebongkar raja lawan. Tahun itu juga dia jadi grandmaster.', en: 'Magnus Carlsen, aged 13, sacrificed a knight, a bishop and a rook to rip open the enemy king. He became a grandmaster that same year.' },
     pgn: '1.e4 c6 2.d4 d5 3.Nc3 dxe4 4.Nxe4 Bf5 5.Ng3 Bg6 6.h4 h6 7.Nf3 Nd7 8.h5 Bh7 9.Bd3 Bxd3 10.Qxd3 e6 11.Bf4 Ngf6 12.O-O-O Be7 13.Ne4 Qa5 14.Kb1 O-O 15.Nxf6+ Nxf6 16.Ne5 Rad8 17.Qe2 c5 18.Ng6 fxg6 19.Qxe6+ Kh8 20.hxg6 Ng8 21.Bxh6 gxh6 22.Rxh6+ Nxh6 23.Qxe7 Nf7 24.gxf7 Kg7 25.Rd3 Rd6 26.Rg3+ Rg6 27.Qe5+ Kxf7 28.Qf5+ Rf6 29.Qd7#',
@@ -129,7 +129,7 @@ export const ARCHIVE = [
     ],
   },
   {
-    id: 'ding-gukesh', name: { id: 'Ding vs Gukesh, Game 14', en: 'Ding vs Gukesh, Game 14' }, year: 2024, white: 'Ding Liren', black: { id: 'Gukesh D. (18 tahun)', en: 'Gukesh D. (age 18)' },
+    id: 'ding-gukesh', master: 'black', name: { id: 'Ding vs Gukesh, Game 14', en: 'Ding vs Gukesh, Game 14' }, year: 2024, white: 'Ding Liren', black: { id: 'Gukesh D. (18 tahun)', en: 'Gukesh D. (age 18)' },
     event: { id: 'Kejuaraan Dunia, Singapura', en: 'World Championship, Singapore' }, result: '0-1',
     story: { id: 'Game terakhir Kejuaraan Dunia 2024, skor imbang 6,5–6,5. Posisinya kelihatan remis, sampai ada satu kesalahan di endgame. Gukesh jadi juara dunia termuda di umur 18.', en: 'The final game of the 2024 World Championship, tied 6.5–6.5. It looked like a draw until one endgame mistake. Gukesh became the youngest world champion ever at 18.' },
     pgn: '1.Nf3 d5 2.g3 c5 3.Bg2 Nc6 4.d4 e6 5.O-O cxd4 6.Nxd4 Nge7 7.c4 Nxd4 8.Qxd4 Nc6 9.Qd1 d4 10.e3 Bc5 11.exd4 Bxd4 12.Nc3 O-O 13.Nb5 Bb6 14.b3 a6 15.Nc3 Bd4 16.Bb2 e5 17.Qd2 Be6 18.Nd5 b5 19.cxb5 axb5 20.Nf4 exf4 21.Bxc6 Bxb2 22.Qxb2 Rb8 23.Rfd1 Qb6 24.Bf3 fxg3 25.hxg3 b4 26.a4 bxa3 27.Rxa3 g6 28.Qd4 Qb5 29.b4 Qxb4 30.Qxb4 Rxb4 31.Ra8 Rxa8 32.Bxa8 g5 33.Bd5 Bf5 34.Rc1 Kg7 35.Rc7 Bg6 36.Rc4 Rb1+ 37.Kg2 Re1 38.Rb4 h5 39.Ra4 Re5 40.Bf3 Kh6 41.Kg1 Re6 42.Rc4 g4 43.Bd5 Rd6 44.Bb7 Kg5 45.f3 f5 46.fxg4 hxg4 47.Rb4 Bf7 48.Kf2 Rd2+ 49.Kg1 Kf6 50.Rb6+ Kg5 51.Rb4 Be6 52.Ra4 Rb2 53.Ba8 Kf6 54.Rf4 Ke5 55.Rf2 Rxf2 56.Kxf2 Bd5 57.Bxd5 Kxd5 58.Ke3 Ke5',
@@ -142,7 +142,7 @@ export const ARCHIVE = [
     ],
   },
   {
-    id: 'steinitz-bardeleben', name: { id: 'Steinitz vs von Bardeleben', en: 'Steinitz vs von Bardeleben' }, year: 1895, white: 'Wilhelm Steinitz', black: 'Curt von Bardeleben',
+    id: 'steinitz-bardeleben', master: 'white', name: { id: 'Steinitz vs von Bardeleben', en: 'Steinitz vs von Bardeleben' }, year: 1895, white: 'Wilhelm Steinitz', black: 'Curt von Bardeleben',
     event: { id: 'Hastings', en: 'Hastings' }, result: '1-0',
     story: { id: 'Juara dunia pertama, Steinitz, ninggalin bentengnya buat dimakan berkali-kali. Raja hitam yang belum rokade diburu sampai Bardeleben memilih pergi dari ruang turnamen daripada menyerah.', en: 'Steinitz, the first world champion, leaves his rook en prise again and again. Black\'s uncastled king is hunted until Bardeleben walks out of the hall rather than resign.' },
     pgn: '1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4 exd4 6.cxd4 Bb4+ 7.Nc3 d5 8.exd5 Nxd5 9.O-O Be6 10.Bg5 Be7 11.Bxd5 Bxd5 12.Nxd5 Qxd5 13.Bxe7 Nxe7 14.Re1 f6 15.Qe2 Qd7 16.Rac1 c6 17.d5 cxd5 18.Nd4 Kf7 19.Ne6 Rhc8 20.Qg4 g6 21.Ng5+ Ke8 22.Rxe7+ Kf8 23.Rf7+ Kg8 24.Rg7+ Kh8 25.Rxh7+',
@@ -154,7 +154,7 @@ export const ARCHIVE = [
     ],
   },
   {
-    id: 'rubinstein', name: { id: 'Mahakarya Rubinstein', en: "Rubinstein's Immortal" }, year: 1907, white: 'Georg Rotlewi', black: 'Akiba Rubinstein',
+    id: 'rubinstein', master: 'black', name: { id: 'Mahakarya Rubinstein', en: "Rubinstein's Immortal" }, year: 1907, white: 'Georg Rotlewi', black: 'Akiba Rubinstein',
     event: { id: 'Łódź', en: 'Łódź' }, result: '0-1',
     story: { id: 'Rubinstein ngorbanin ratunya di langkah 22, lalu dua gajahnya yang membidik raja dari jauh menyelesaikan semuanya.', en: 'Rubinstein offers his queen on move 22, and his two long-range bishops aimed at the king finish the job.' },
     pgn: '1.d4 d5 2.Nf3 e6 3.e3 c5 4.c4 Nc6 5.Nc3 Nf6 6.dxc5 Bxc5 7.a3 a6 8.b4 Bd6 9.Bb2 O-O 10.Qd2 Qe7 11.Bd3 dxc4 12.Bxc4 b5 13.Bd3 Rd8 14.Qe2 Bb7 15.O-O Ne5 16.Nxe5 Bxe5 17.f4 Bc7 18.e4 Rac8 19.e5 Bb6+ 20.Kh1 Ng4 21.Be4 Qh4 22.g3 Rxc3 23.gxh4 Rd2 24.Qxd2 Bxe4+ 25.Qg2 Rh3',
@@ -166,7 +166,7 @@ export const ARCHIVE = [
     ],
   },
   {
-    id: 'lasker-thomas', name: { id: 'Perburuan Raja Lasker', en: "Lasker's King Hunt" }, year: 1912, white: 'Edward Lasker', black: 'George Alan Thomas',
+    id: 'lasker-thomas', master: 'white', name: { id: 'Perburuan Raja Lasker', en: "Lasker's King Hunt" }, year: 1912, white: 'Edward Lasker', black: 'George Alan Thomas',
     event: { id: 'London, game santai', en: 'London, casual game' }, result: '1-0',
     story: { id: 'Korban ratu di langkah 11, lalu raja hitam diseret dari h8 sampai g1, ke baris pertama putih, dan kena mat di sana.', en: 'A queen sacrifice on move 11, then the black king is dragged from h8 all the way to g1, White\'s back rank, and mated there.' },
     pgn: '1.d4 e6 2.Nf3 f5 3.Nc3 Nf6 4.Bg5 Be7 5.Bxf6 Bxf6 6.e4 fxe4 7.Nxe4 b6 8.Ne5 O-O 9.Bd3 Bb7 10.Qh5 Qe7 11.Qxh7+ Kxh7 12.Nxf6+ Kh6 13.Neg4+ Kg5 14.h4+ Kf4 15.g3+ Kf3 16.Be2+ Kg2 17.Rh2+ Kg1 18.Kd2#',
@@ -175,6 +175,78 @@ export const ARCHIVE = [
       ['12w', 'Nxf6+', 'Skak ganda dari kuda dan gajah d3.', 'Double check from the knight and the d3 bishop.'],
       ['15w', 'g3+', 'Setiap skak menggiring raja makin jauh dari rumahnya.', 'Every check drives the king further from home.'],
       ['18w', 'Kd2#', 'Mat oleh raja putih yang cuma melangkah biasa (O-O-O# juga mat).', 'Mate by a quiet king step (O-O-O# also mates).'],
+    ],
+  },
+  // ---- games of the legends you can play as bots (moves: Wikipedia; QG final: ChessBase) ----
+  {
+    id: 'lasker-bauer', master: 'white', name: { id: 'Korban Dua Gajah Lasker', en: "Lasker's Double Bishop Sacrifice" }, year: 1889, white: 'Emanuel Lasker', black: 'Johann Bauer',
+    event: { id: 'Amsterdam', en: 'Amsterdam' }, result: '1-0',
+    story: { id: 'Lasker, calon juara dunia, ngorbanin dua gajahnya berturut-turut buat ngebongkar benteng pertahanan raja hitam. Polanya sekarang ada di buku-buku taktik dengan nama "korban dua gajah ala Lasker".', en: 'Lasker, the future world champion, sacrifices both bishops in a row to rip open the black king. The pattern is now in every tactics book as "Lasker\'s double bishop sacrifice".' },
+    pgn: '1.f4 d5 2.e3 Nf6 3.b3 e6 4.Bb2 Be7 5.Bd3 b6 6.Nc3 Bb7 7.Nf3 Nbd7 8.O-O O-O 9.Ne2 c5 10.Ng3 Qc7 11.Ne5 Nxe5 12.Bxe5 Qc6 13.Qe2 a6 14.Nh5 Nxh5 15.Bxh7+ Kxh7 16.Qxh5+ Kg8 17.Bxg7 Kxg7 18.Qg4+ Kh7 19.Rf3 e5 20.Rh3+ Qh6 21.Rxh6+ Kxh6 22.Qd7 Bf6 23.Qxb7 Kg7 24.Rf1 Rab8 25.Qd7 Rfd8 26.Qg4+ Kf8 27.fxe5 Bg7 28.e6 Rb7 29.Qg6 f6 30.Rxf6+ Bxf6 31.Qxf6+ Ke8 32.Qh8+ Ke7 33.Qg7+ Kxe6 34.Qxb7 Rd6 35.Qxa6 d4 36.exd4 cxd4 37.h4 d3 38.Qxd3',
+    notes: [
+      ['14w', 'Nh5', 'Kuda masuk h5 buat nyingkirin kuda f6, penjaga utama raja hitam.', "The knight goes to h5 to remove the f6 knight, the black king's main guard."],
+      ['15w', 'Bxh7+', 'Korban gajah pertama! Raja hitam ditarik keluar dari persembunyian.', 'First bishop sacrifice! The black king is dragged out of hiding.'],
+      ['17w', 'Bxg7', 'Korban gajah kedua! Sekarang pion pelindung raja habis.', 'Second bishop sacrifice! Now the king has no pawn cover left.'],
+      ['19w', 'Rf3', 'Benteng ikut nyerang lewat baris ketiga. Ancamannya Rh3 lalu mat.', 'The rook joins the attack along the third rank, threatening Rh3 and mate.'],
+      ['22w', 'Qd7', 'Garpu ratu: ngincer gajah e7 dan b7 sekaligus. Putih balik unggul materi.', 'Queen fork: hitting the e7 and b7 bishops at once. White comes out ahead.'],
+      ['38w', 'Qxd3', 'Hitam menyerah. Dua gajah tadi "dibayar" lunas.', 'Black resigns. Those two bishops were paid back in full.'],
+    ],
+  },
+  {
+    id: 'botvinnik-capablanca', master: 'white', name: { id: 'Kombinasi AVRO Botvinnik', en: "Botvinnik's AVRO Combination" }, year: 1938, white: 'Mikhail Botvinnik', black: 'José Raúl Capablanca',
+    event: { id: 'Turnamen AVRO, Belanda', en: 'AVRO tournament, Netherlands' }, result: '1-0',
+    story: { id: 'Botvinnik muda lawan mantan juara dunia Capablanca. Putih bangun pusat yang kuat, lalu nutup game dengan dua korban: gajah, lalu kuda. Salah satu kombinasi paling terkenal di abad ke-20.', en: 'Young Botvinnik against former world champion Capablanca. White builds a strong centre, then finishes with two sacrifices: a bishop, then a knight. One of the most famous combinations of the 20th century.' },
+    pgn: '1.d4 Nf6 2.c4 e6 3.Nc3 Bb4 4.e3 d5 5.a3 Bxc3+ 6.bxc3 c5 7.cxd5 exd5 8.Bd3 O-O 9.Ne2 b6 10.O-O Ba6 11.Bxa6 Nxa6 12.Bb2 Qd7 13.a4 Rfe8 14.Qd3 c4 15.Qc2 Nb8 16.Rae1 Nc6 17.Ng3 Na5 18.f3 Nb3 19.e4 Qxa4 20.e5 Nd7 21.Qf2 g6 22.f4 f5 23.exf6 Nxf6 24.f5 Rxe1 25.Rxe1 Re8 26.Re6 Rxe6 27.fxe6 Kg7 28.Qf4 Qe8 29.Qe5 Qe7 30.Ba3 Qxa3 31.Nh5+ gxh5 32.Qg5+ Kf8 33.Qxf6+ Kg8 34.e7 Qc1+ 35.Kf2 Qc2+ 36.Kg3 Qd3+ 37.Kh4 Qe4+ 38.Kxh5 Qe2+ 39.Kh4 Qe4+ 40.g4 Qe1+ 41.Kh5',
+    notes: [
+      ['5w', 'a3', 'Botvinnik rela dapat pion ganda di c, asal pusatnya kuat.', 'Botvinnik accepts doubled c-pawns in return for a strong centre.'],
+      ['19w', 'e4', 'Pion tengah maju! Kuda hitam lagi jauh di b3, jadi raja hitam kurang dijaga.', 'The centre pawns roll! The black knight is far away on b3, so the king is short of defenders.'],
+      ['24w', 'f5', 'Pion terus maju, nyiapin pion lolos di e6.', 'The pawns keep coming, preparing a passed pawn on e6.'],
+      ['30w', 'Ba3', 'Korban gajah! Ratu hitam ditarik jauh dari raja.', 'Bishop sacrifice! The black queen is lured far from her king.'],
+      ['31w', 'Nh5+', 'Korban kedua! Kuda dikorbanin supaya ratu putih bisa masuk g5.', 'A second sacrifice! The knight is given up so the queen can reach g5.'],
+      ['34w', 'e7', 'Pion e tinggal selangkah lagi jadi ratu. Hitam cuma bisa kasih skak terus.', 'The e-pawn is one step from queening. Black can only keep checking.'],
+      ['41w', 'Kh5', 'Raja putih lolos dari skak beruntun. Promosi nggak bisa dicegah, hitam menyerah.', 'The white king escapes the checks. Promotion cannot be stopped, and Black resigns.'],
+    ],
+  },
+  {
+    id: 'alekhine-gun', master: 'white', name: { id: "Meriam Alekhine", en: "Alekhine's Gun" }, year: 1930, white: 'Alexander Alekhine', black: 'Aron Nimzowitsch',
+    event: { id: 'San Remo', en: 'San Remo' }, result: '1-0',
+    story: { id: 'Juara dunia Alekhine nyusun dua benteng dan ratu berjejer di satu lajur, dengan ratu paling belakang. Formasi ini sekarang dinamai "Alekhine\'s gun". Di akhir game semua bidak hitam terkunci, dan hitam nggak punya langkah bagus sama sekali.', en: 'World champion Alekhine lines up two rooks and the queen on one file, queen at the back. The formation is now called "Alekhine\'s gun". By the end every black piece is tied up and Black has no good move at all.' },
+    pgn: '1.e4 e6 2.d4 d5 3.Nc3 Bb4 4.e5 c5 5.Bd2 Ne7 6.Nb5 Bxd2+ 7.Qxd2 O-O 8.c3 b6 9.f4 Ba6 10.Nf3 Qd7 11.a4 Nbc6 12.b4 cxb4 13.cxb4 Bb7 14.Nd6 f5 15.a5 Nc8 16.Nxb7 Qxb7 17.a6 Qf7 18.Bb5 N8e7 19.O-O h6 20.Rfc1 Rfc8 21.Rc2 Qe8 22.Rac1 Rab8 23.Qe3 Rc7 24.Rc3 Qd7 25.R1c2 Kf8 26.Qc1 Rbc8 27.Ba4 b5 28.Bxb5 Ke8 29.Ba4 Kd8 30.h4 h5 31.Kh2 g6 32.g3',
+    notes: [
+      ['14w', 'Nd6', 'Kuda nyusup ke d6, petak yang nggak bisa diusir pion hitam.', 'The knight lands on d6, a square no black pawn can attack.'],
+      ['17w', 'a6', 'Pion a maju sampai a6 dan ngunci sayap ratu hitam.', 'The a-pawn reaches a6 and locks Black\'s queenside.'],
+      ['26w', 'Qc1', 'Inilah "Alekhine\'s gun": benteng, benteng, lalu ratu di belakang, semua di lajur c.', 'This is "Alekhine\'s gun": rook, rook, then the queen behind, all on the c-file.'],
+      ['30w', 'h4', 'Langkah tunggu. Semua bidak hitam sibuk jaga kuda c6, jadi hitam mulai kehabisan langkah.', 'A waiting move. Every black piece is busy guarding c6, so Black is running out of moves.'],
+      ['32w', 'g3', 'Zugzwang! Apa pun yang hitam jalankan bakal rugi. Hitam menyerah.', 'Zugzwang! Whatever Black plays loses something. Black resigns.'],
+    ],
+  },
+  {
+    id: 'hou-sargissian', master: 'black', name: { id: 'Hou Yifan Umur 13', en: 'Hou Yifan at 13' }, year: 2008, white: 'Gabriel Sargissian', black: { id: 'Hou Yifan (13 tahun)', en: 'Hou Yifan (age 13)' },
+    event: { id: 'Corus grup B, Wijk aan Zee', en: 'Corus Group B, Wijk aan Zee' }, result: '0-1',
+    story: { id: 'Hou Yifan baru 13 tahun waktu ngalahin GM Gabriel Sargissian (rating 2676) pakai bidak hitam. Beberapa bulan kemudian dia resmi jadi Grandmaster putri termuda sepanjang sejarah.', en: 'Hou Yifan was 13 when she beat GM Gabriel Sargissian (rated 2676) with the black pieces. A few months later she became the youngest female Grandmaster in history.' },
+    pgn: '1.d4 e6 2.c4 Nf6 3.Nf3 b6 4.g3 Ba6 5.Qc2 Bb4+ 6.Bd2 Be7 7.e4 d5 8.cxd5 Bxf1 9.Kxf1 exd5 10.e5 Ne4 11.Nc3 Nxd2+ 12.Nxd2 Qd7 13.Kg2 Nc6 14.Qa4 O-O 15.Rac1 f6 16.f4 fxe5 17.dxe5 Bb4 18.Rhf1 Rac8 19.Ne2 Nxe5 20.Qxb4 Nd3 21.Qb3 Nxc1 22.Nxc1 Rce8 23.Nf3 Qf5 24.Rf2 c5 25.Qd3 Qe4 26.Rd2 d4 27.Qxe4 Rxe4 28.Nd3 Re6 29.h4 Rc8 30.a4 a6 31.Nfe5 b5 32.a5 g6 33.Rc2 c4 34.Nb4 Rf8 35.b3 d3 36.Rd2 Rc8 37.Rd1 Rd6 38.Kf3 d2 39.bxc4 bxc4 40.Nc2 c3 41.Ke2 Rd5 42.Ng4 Rxa5 43.Nge3 Rd8 44.Rb1 Ra2 45.Kd1 Rb2 46.Ra1 Rdb8 47.Rxa6 Rb1+ 48.Ke2 Rc1 49.Rc6 Re8',
+    notes: [
+      ['11b', 'Nxd2+', 'Langkah baru (novelty) yang disiapin Hou Yifan.', 'A prepared novelty from Hou Yifan.'],
+      ['19b', 'Nxe5', 'Kuda makan pion e5 dan bikin taktik di d3.', 'The knight takes on e5 and sets up a trick on d3.'],
+      ['21b', 'Nxc1', 'Kuda makan benteng. Hitam menang kualitas.', 'The knight takes a rook. Black wins the exchange.'],
+      ['26b', 'd4', 'Pion d mulai jalan. Dua pion lolos hitam bakal jadi senjata utama.', 'The d-pawn starts rolling. Two passed pawns will decide the game.'],
+      ['38b', 'd2', 'Pion tinggal satu langkah dari promosi.', 'One step from promotion.'],
+      ['49b', 'Re8', 'Putih menyerah. Pion-pion hitam nggak bisa dihentikan.', 'White resigns. The black pawns cannot be stopped.'],
+    ],
+  },
+  {
+    id: 'queens-gambit', master: 'white', name: { id: "Final The Queen's Gambit", en: "The Queen's Gambit Final" }, year: 2020, white: { id: 'Beth Harmon (tokoh fiksi)', en: 'Beth Harmon (fictional)' }, black: { id: 'Vasily Borgov (tokoh fiksi)', en: 'Vasily Borgov (fictional)' },
+    event: { id: "Serial Netflix The Queen's Gambit · langkah 1–36 dari Ivanchuk vs Wolff, Biel 1993", en: "Netflix's The Queen's Gambit · moves 1–36 from Ivanchuk vs Wolff, Biel 1993" }, result: '1-0',
+    story: { id: 'Game klimaks di serial The Queen\'s Gambit. Semua game di serial itu diambil dari game asli. Sampai langkah 36, ini persis Vassily Ivanchuk vs Patrick Wolff di Interzonal Biel 1993, yang aslinya berakhir remis. Sisanya ditulis ulang buat serial, termasuk korban ratu yang cantik di langkah 46.', en: "The climactic game of The Queen's Gambit. Every game in the series was taken from a real one. Up to move 36 this is exactly Vassily Ivanchuk vs Patrick Wolff, Biel Interzonal 1993, which really ended in a draw. The rest was rewritten for the show, including a pretty queen sacrifice on move 46." },
+    pgn: '1.d4 d5 2.c4 dxc4 3.e4 Nc6 4.Be3 Nf6 5.Nc3 e5 6.d5 Ne7 7.Bxc4 Ng6 8.f3 Bd6 9.Qd2 Bd7 10.Nge2 a6 11.Bb3 b5 12.a4 O-O 13.O-O Qe7 14.Rac1 Nh5 15.g3 h6 16.Bc2 Rab8 17.axb5 axb5 18.Ra1 Ra8 19.Bd3 Bb4 20.Rxa8 Rxa8 21.Qc2 Bc5 22.Nd1 Bd6 23.Nf2 Nhf4 24.Rc1 Qg5 25.Kh1 Qh5 26.Ng1 Nxd3 27.Nxd3 f5 28.Nc5 Bc8 29.Rf1 Ne7 30.Qd3 fxe4 31.fxe4 Qg6 32.Kg2 Kh7 33.Nf3 Ng8 34.Nh4 Qg4 35.Nf5 Nf6 36.h3 Qg6 37.Ne6 Ra4 38.b3 Rxe4 39.Nxd6 Bxe6 40.dxe6 cxd6 41.e7 d5 42.Bc5 Qe8 43.Qf3 Qc6 44.b4 Qe8 45.Qf5+ Kh8 46.Qxf6 gxf6 47.Rxf6 Qh5 48.Rf8+ Kg7 49.e8=Q Re2+ 50.Kf1 Qxh3+ 51.Kxe2 Qg2+ 52.Rf2 Qe4+ 53.Kd2',
+    notes: [
+      ['2w', 'c4', "Queen's Gambit, persis judul serialnya. Hitam mau makan pionnya.", "The Queen's Gambit, just like the title. Black takes the pawn."],
+      ['3w', 'e4', 'Putih langsung ambil tengah pakai dua pion.', 'White grabs the centre with two pawns right away.'],
+      ['37w', 'Ne6', 'Di sini serialnya belok dari game aslinya. Ivanchuk main 37.g4, dan game-nya berakhir remis.', 'Here the show leaves the real game. Ivanchuk played 37.g4, and that game ended in a draw.'],
+      ['41w', 'e7', 'Pion e nyusup sampai baris ketujuh.', 'The e-pawn has reached the seventh rank.'],
+      ['46w', 'Qxf6', 'Korban ratu! Adegan klimaks serialnya.', 'Queen sacrifice! The climax of the show.'],
+      ['49w', 'e8=Q', 'Promosi! Putih dapat ratu baru.', 'Promotion! White gets a new queen.'],
+      ['53w', 'Kd2', 'Raja putih aman dari skak. Borgov menyerah.', 'The white king is safe from checks. Borgov resigns.'],
     ],
   },
 ];

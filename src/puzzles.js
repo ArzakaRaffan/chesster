@@ -13,21 +13,21 @@ import { miniBoard } from './mini.js';
 
 export const THEMES = {
   mix: { icon: 'dice', c: 'var(--yellow)', name: { id: 'Campur', en: 'Mixed' }, desc: { id: 'Semua tema diacak. Paling mirip game beneran.', en: 'Every theme, shuffled. Closest to a real game.' } },
-  hangingPiece: { icon: 'target', c: 'var(--red)', name: { id: 'Bidak Menggantung', en: 'Hanging Pieces' }, desc: { id: 'Makan bidak lawan yang nggak dijaga.', en: 'Grab pieces nobody is defending.' } },
+  hangingPiece: { icon: 'target', c: 'var(--red)', name: { id: 'Bidak Nggak Dijaga', en: 'Hanging Pieces' }, desc: { id: 'Makan bidak lawan yang nggak dijaga.', en: 'Grab pieces nobody is defending.' } },
   mateIn1: { icon: 'king', c: 'var(--purple)', name: { id: 'Mat 1 Langkah', en: 'Mate in 1' }, desc: { id: 'Cari skakmat dalam satu langkah.', en: 'Find checkmate in one move.' } },
   fork: { icon: 'fork', c: 'var(--blue)', name: { id: 'Garpu (Fork)', en: 'Fork' }, desc: { id: 'Satu bidak nyerang dua sasaran sekaligus.', en: 'One piece hits two targets at once.' } },
   pin: { icon: 'pin', c: 'var(--orange)', name: { id: 'Pin', en: 'Pin' }, desc: { id: 'Kunci bidak lawan supaya nggak bisa gerak.', en: 'Freeze a piece in front of a bigger one.' } },
   skewer: { icon: 'skewer', c: 'var(--pink)', name: { id: 'Tusuk Sate (Skewer)', en: 'Skewer' }, desc: { id: 'Serang bidak besar, makan yang di belakangnya.', en: 'Hit the big piece, take the one behind it.' } },
   backRankMate: { icon: 'wall', c: 'var(--green)', name: { id: 'Mat Baris Belakang', en: 'Back-Rank Mate' }, desc: { id: 'Raja kekurung pionnya sendiri.', en: 'A king trapped behind its own pawns.' } },
-  discoveredAttack: { icon: 'burst', c: 'var(--yellow)', name: { id: 'Serangan Tersingkap', en: 'Discovered Attack' }, desc: { id: 'Geser satu bidak, bidak di belakangnya ikut nyerang.', en: 'Move one piece to unleash the one behind it.' } },
+  discoveredAttack: { icon: 'burst', c: 'var(--yellow)', name: { id: 'Serangan Terbuka', en: 'Discovered Attack' }, desc: { id: 'Geser satu bidak, bidak di belakangnya ikut nyerang.', en: 'Move one piece to unleash the one behind it.' } },
   mateIn2: { icon: 'queen', c: 'var(--purple)', name: { id: 'Mat 2 Langkah', en: 'Mate in 2' }, desc: { id: 'Skakmat dalam dua langkah.', en: 'Checkmate in two moves.' } },
   trappedPiece: { icon: 'cage', c: 'var(--blue)', name: { id: 'Bidak Terjebak', en: 'Trapped Piece' }, desc: { id: 'Kurung bidak lawan sampai nggak bisa kabur.', en: "Box a piece in until it can't escape." } },
-  opening: { icon: 'book', c: 'var(--green)', name: { id: 'Taktik Pembukaan', en: 'Opening Tactics' }, desc: { id: 'Jebakan dan taktik di awal game.', en: 'Traps and tricks in the first moves.' } },
-  endgame: { icon: 'checkered', c: 'var(--orange)', name: { id: 'Akhir Permainan', en: 'Endgame' }, desc: { id: 'Selesaikan dengan teknik yang bersih.', en: 'Finish the job with clean technique.' } },
+  opening: { icon: 'book', c: 'var(--green)', name: { id: 'Taktik Opening', en: 'Opening Tactics' }, desc: { id: 'Jebakan dan taktik di awal game.', en: 'Traps and tricks in the first moves.' } },
+  endgame: { icon: 'checkered', c: 'var(--orange)', name: { id: 'Endgame', en: 'Endgame' }, desc: { id: 'Selesaikan dengan teknik yang bersih.', en: 'Finish the job with clean technique.' } },
   mateIn3: { icon: 'crown', c: 'var(--purple)', name: { id: 'Mat 3 Langkah', en: 'Mate in 3' }, desc: { id: 'Hitung tiga langkah paksa sampai mat.', en: 'Calculate three forcing moves to mate.' } },
   doubleCheck: { icon: 'bolt', c: 'var(--red)', name: { id: 'Skak Ganda', en: 'Double Check' }, desc: { id: 'Dua bidak skak sekaligus: raja wajib lari.', en: 'Two pieces give check at once: the king must run.' } },
   deflection: { icon: 'sparkle', c: 'var(--blue)', name: { id: 'Pengalihan', en: 'Deflection' }, desc: { id: 'Tarik penjaga dari tugasnya.', en: 'Lure a defender away from its job.' } },
-  attraction: { icon: 'target', c: 'var(--pink)', name: { id: 'Pemikatan', en: 'Attraction' }, desc: { id: 'Paksa bidak lawan ke petak yang buruk.', en: 'Drag an enemy piece onto a bad square.' } },
+  attraction: { icon: 'target', c: 'var(--pink)', name: { id: 'Pancingan', en: 'Attraction' }, desc: { id: 'Paksa bidak lawan ke petak yang buruk.', en: 'Drag an enemy piece onto a bad square.' } },
   sacrifice: { icon: 'fire', c: 'var(--orange)', name: { id: 'Pengorbanan', en: 'Sacrifice' }, desc: { id: 'Kasih bidak dulu, menang lebih banyak nanti.', en: 'Give material now, win more later.' } },
   promotion: { icon: 'pawn', c: 'var(--green)', name: { id: 'Promosi', en: 'Promotion' }, desc: { id: 'Antar pion jadi ratu.', en: 'Walk a pawn all the way to a queen.' } },
   defensiveMove: { icon: 'shield', c: 'var(--blue)', name: { id: 'Bertahan', en: 'Defence' }, desc: { id: 'Temukan satu-satunya langkah yang menyelamatkan.', en: 'Find the only move that holds.' } },
@@ -42,7 +42,7 @@ export function samplePuzzle(theme) {
   const c = new Chess(p.fen);
   const m = p.moves[0];
   try { c.move({ from: m.slice(0, 2), to: m.slice(2, 4), promotion: m[4] }); } catch { return null; }
-  return { fen: c.fen(), side: c.turn() === 'w' ? 'white' : 'black', mark: [m.slice(0, 2), m.slice(2, 4)] };
+  return { id: p.id, fen: c.fen(), side: c.turn() === 'w' ? 'white' : 'black', mark: [m.slice(0, 2), m.slice(2, 4)] };
 }
 
 /** Unsolved puzzles nearest the target rating, picked at random from the closest few. */
@@ -235,20 +235,40 @@ function rush(app) {
 }
 
 /** #/puzzles and #/puzzles/<theme> */
-export function puzzleScreen(app, theme) {
+export function puzzleScreen(app, theme, firstId) {
   if (theme === 'rush') return rush(app);
   if (!theme || !THEMES[theme]) {
+    // One diagram (the puzzle picked for you), the Rush, then plain rows grouped by kind. No wall of boards.
+    const s = samplePuzzle('mix');
+    const solvedAll = Object.values(store.solved).filter(Boolean).length;
+    const row = (k) => {
+      const t = THEMES[k], pool = poolFor(k);
+      if (!pool.length) return '';
+      const solved = pool.filter((p) => store.solved[p.id]).length;
+      return `<a class="pz-row" href="#/puzzles/${k}" style="--c:${t.c}"><span class="tile-ic">${icon(t.icon)}</span>
+        <span class="pz-name"><b>${L(t.name)}</b><small>${L(t.desc)}</small></span>
+        <span class="pz-prog"><span class="progress"><span style="width:${(100 * solved) / pool.length}%"></span></span><small>${solved}/${pool.length}</small></span></a>`;
+    };
     app.innerHTML = `<section class="page">
-      <div class="page-head"><h1 class="grow">${L('Puzzle Taktik', 'Tactics Puzzles')}</h1>
-        <span class="chip bulb">${icon('star')} ${L('Rating', 'Rating')} ${store.puzzleRating}</span></div>
-      <div class="grid themes fill stagger"><a class="tile rush-tile" href="#/puzzles/rush" style="--i:0;--c:var(--red)"><span class="tile-ic">${icon('bolt')}</span>
-          <div class="txt"><h3>Puzzle Rush</h3><p>${L('3 menit, 3 nyawa. Soal makin susah. Berapa yang bisa kamu selesaikan?', '3 minutes, 3 strikes, rising difficulty. How many can you solve?')}</p><small>${L('Rekor', 'Best')}: ${store.rushBest}</small></div></a>${Object.entries(THEMES).filter(([k]) => poolFor(k).length).map(([k, t], i) => {
-        const pool = poolFor(k);
-        const solved = pool.filter((p) => store.solved[p.id]).length;
-        const s = samplePuzzle(k);
-        return `<a class="tile" href="#/puzzles/${k}" style="--i:${i + 1};--c:${t.c}">${s ? `<span class="thumb">${miniBoard(s.fen, { orientation: s.side, mark: s.mark })}</span>` : ''}
-          <div class="txt"><h3><span class="tile-ic">${icon(t.icon)}</span>${L(t.name)}</h3><p>${L(t.desc)}</p><div class="progress"><div style="width:${(100 * solved) / pool.length}%"></div></div><small>${solved}/${pool.length}</small></div></a>`;
-      }).join('')}</div></section>`;
+      <div class="page-head"><div class="grow"><p class="kicker">${L(`${PUZZLES.length.toLocaleString('id-ID')} puzzle dari game asli`, `${PUZZLES.length.toLocaleString('en-US')} puzzles from real games`)}</p><h1>Puzzle</h1></div>
+        <span class="chip bulb">${icon('star')} Rating <b data-count="${store.puzzleRating}">${store.puzzleRating}</b></span></div>
+      <div class="pz-page scroll fill">
+        <div class="pz-hero">
+          <a class="pz-feature" href="#/puzzles/mix${s ? `/${s.id}` : ''}">${s ? miniBoard(s.fen, { orientation: s.side, mark: s.mark }) : ''}
+            <span class="pz-cap"><small>${L('Puzzle buatmu', 'Picked for you')}</small><b>${s?.side === 'black' ? L('Hitam jalan. Cari langkah terbaik.', 'Black to move. Find the best move.') : L('Putih jalan. Cari langkah terbaik.', 'White to move. Find the best move.')}</b>
+              <span class="btn primary">${icon('play')} ${L('Mulai', 'Start')}</span></span></a>
+          <div class="pz-side">
+            <a class="pz-rush" href="#/puzzles/rush"><span class="tile-ic">${icon('bolt')}</span><b>Puzzle Rush</b>
+              <span>${L('3 menit, 3 nyawa, soal makin susah.', '3 minutes, 3 strikes, rising difficulty.')}</span>
+              <small>${L('Rekor', 'Best')}: <b data-count="${store.rushBest}">${store.rushBest}</b></small></a>
+            <div class="pz-stats"><span><b data-count="${solvedAll}">${solvedAll}</b>${L('selesai', 'solved')}</span><span><b data-count="${store.puzzleRating}">${store.puzzleRating}</b>rating</span></div>
+          </div>
+        </div>
+        ${[[L('Dasar', 'Basics'), ['hangingPiece', 'trappedPiece', 'promotion', 'defensiveMove']],
+          [L('Skakmat', 'Checkmate'), ['mateIn1', 'mateIn2', 'mateIn3', 'backRankMate']],
+          [L('Taktik', 'Tactics'), ['fork', 'pin', 'skewer', 'discoveredAttack', 'doubleCheck', 'deflection', 'attraction', 'sacrifice']],
+          [L('Fase game', 'Game phase'), ['opening', 'endgame']]].map(([h, ks]) => `<section class="pz-group"><h4 class="grid-head">${h}</h4><div class="pz-rows stagger">${ks.map(row).join('')}</div></section>`).join('')}
+      </div></section>`;
     return null;
   }
 
@@ -271,7 +291,7 @@ export function puzzleScreen(app, theme) {
   function next() {
     run?.cancel();
     asked++;
-    current = pickPuzzle(theme, store.puzzleRating, current ? [current.id] : []);
+    current = (asked === 1 && firstId && poolFor(theme).find((p) => p.id === firstId)) || pickPuzzle(theme, store.puzzleRating, current ? [current.id] : []);
     recorded = false;
     $('.pinfo').innerHTML = `${icon('puzzle')} ${current.rating}`;
     run = startPuzzle(board, current, {

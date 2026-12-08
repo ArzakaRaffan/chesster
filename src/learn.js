@@ -16,8 +16,31 @@ import { icon } from './icons.js';
 import { pname } from './coach.js';
 import { stamp, confetti, sfx } from './fx.js';
 import { miniBoard, fenAfter } from './mini.js';
+import { ARCHIVE, plyOf } from './data/archive.js';
 
-export const LINES = [...OPENINGS, ...DEEP_LINES, ...MASTER_GAMES];
+// Archive games flagged `master` become Master Class lines too: archive notes where they exist, auto captions elsewhere.
+const ARCHIVE_MASTERS = ARCHIVE.filter((g) => g.master).sort((a, b) => a.year - b.year).map((g) => {
+  const c = new Chess();
+  c.loadPgn(g.pgn);
+  const notes = Object.fromEntries(g.notes.map((n) => [plyOf(n[0]), n]));
+  const nm = (p) => L(p);
+  return {
+    id: g.id, name: g.name, side: g.master, event: g.event, bio: g.story,
+    get players() { return `${nm(g.white)} vs ${nm(g.black)}`; },
+    moves: c.history({ verbose: true }).map((m, i) => [m.san, notes[i]?.[2], notes[i]?.[3], m]),
+  };
+});
+export const MASTERS = [...MASTER_GAMES, ...ARCHIVE_MASTERS];
+export const LINES = [...OPENINGS, ...DEEP_LINES, ...MASTERS];
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
+/** Plain caption for an unannotated move, built from chess.js's verbose move. */
+function autoNote(m) {
+  let t = m.san.startsWith('O-O') ? (m.san === 'O-O-O' ? L('Rokade panjang.', 'Castles long.') : L('Rokade pendek.', 'Castles short.'))
+    : m.captured ? L(`${cap(pname(m.piece))} makan ${pname(m.captured)} di ${m.to}.`, `${cap(pname(m.piece))} takes the ${pname(m.captured)} on ${m.to}.`)
+      : L(`${cap(pname(m.piece))} ke ${m.to}.`, `${cap(pname(m.piece))} to ${m.to}.`);
+  if (m.promotion) t += L(` Promosi jadi ${pname(m.promotion)}!`, ` Promotes to a ${pname(m.promotion)}!`);
+  return t + (m.san.endsWith('#') ? L(' Skakmat!', ' Checkmate!') : m.san.endsWith('+') ? L(' Skak!', ' Check!') : '');
+}
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const stars = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
 const back = (href = '#/learn') => `<a href="${href}" class="back">${icon('left')}</a>`;
@@ -70,12 +93,14 @@ export function learnScreen(app, kind, id) {
             const st = store.openings[lid];
             return `<a class="line-row" href="#/learn/line/${lid}"><span class="kind ${o.kind || 'main'}">${L(KIND[o.kind || 'main'])}</span>
               <span class="nm">${L(o.name)}</span><small class="muted">${o.moves.length} ${L('langkah', 'plies')}</small>
-              <span class="st">${lineDue(lid) ? `<b class="due">${L('ulang', 'review')}</b>` : st === 2 ? icon('check', 'ok') : st ? '·' : ''}</span></a>`;
+              <span class="st">${lineDue(lid) ? `<b class="due">${'review'}</b>` : st === 2 ? icon('check', 'ok') : st ? '·' : ''}</span></a>`;
           }).join('')}</div></section>`).join(''),
       middle: () => MIDDLEGAMES.map((m, i) => dtile(i, `#/learn/middle/${m.id}`, fenAfter(m.setup), ic('swords'), `${L(m.title)} ${store.middle?.[m.id] ? icon('check', 'ok') : ''}`, L(m.theme))).join(''),
-      mates: () => MATE_DRILLS.map((d, i) => dtile(i, `#/learn/mate/${d.id}`, d.fen, ic('king'), L(d.name),
-        `<span class="stars">${stars(store.mates[d.id] || 0)}</span> · ${L(`maks ${d.limit} langkah`, `${d.limit} moves max`)}`)).join(''),
-      masters: () => MASTER_GAMES.map((g, i) => dtile(i, `#/learn/line/${g.id}`, fenAfter(g.moves.map((m) => m[0])), ic('crown'), `${L(g.name)} ${store.openings[g.id] ? icon('check', 'ok') : ''}`,
+      mates: () => [[L('Pola mat: cari langkah kuncinya', 'Mating patterns: find the key move'), MATE_DRILLS.filter((d) => d.par)],
+        [L('Mat di endgame: giring rajanya', 'Endgame mates: herd the king'), MATE_DRILLS.filter((d) => !d.par)]].map(([h, list]) => `<h4 class="grid-head">${h}</h4>`
+        + list.map((d, i) => dtile(i, `#/learn/mate/${d.id}`, d.fen, ic('king'), L(d.name),
+          `<span class="stars">${stars(store.mates[d.id] || 0)}</span> · ${d.par ? L(`mat dalam ${d.par}`, `mate in ${d.par}`) : L(`maks ${d.limit} langkah`, `${d.limit} moves max`)}`)).join('')).join(''),
+      masters: () => MASTERS.map((g, i) => dtile(i, `#/learn/line/${g.id}`, fenAfter(g.moves.map((m) => m[0])), ic('crown'), `${L(g.name)} ${store.openings[g.id] ? icon('check', 'ok') : ''}`,
         `${g.players} · ${L(g.event)}`, { orientation: g.side })).join(''),
     }[tab]();
     grid.scrollTop = 0;
@@ -92,13 +117,13 @@ function lessonPage(app, l) {
   const pr = l.practice;
   const practice = pr.theme ? { href: `#/puzzles/${pr.theme}`, label: L(`Latihan: ${L(THEMES[pr.theme].name)}`, `Practice: ${L(THEMES[pr.theme].name)}`) }
     : pr.openings ? { href: `#/learn/line/${OPENINGS[0].id}`, label: L('Latihan opening', 'Practice openings') }
-      : pr.mates ? { href: `#/learn/mate/${MATE_DRILLS[0].id}`, label: L('Latihan skakmat', 'Practice mates') }
+      : pr.mates ? { href: '#/learn/mate/kq', label: L('Latihan skakmat', 'Practice mates') }
       : pr.coords ? { href: '#/learn/coords', label: L('Latihan nama petak', 'Square-name drill') }
         : { href: '#/play', label: L('Latihan lawan bot', 'Practice vs a bot') };
   const nextL = LESSONS[LESSONS.indexOf(l) + 1];
   const unit = UNITS.find((u) => u.lesson === l.id && u.task.type === 'puzzles');
   const diags = [l.diagram, l.diagram2].filter(Boolean);
-  if (!diags.length) diags.push({ fen: l.id === 'basicmate' ? MATE_DRILLS[0].fen : START, shapes: [] });
+  if (!diags.length) diags.push({ fen: l.id === 'basicmate' ? MATE_DRILLS.find((d) => d.id === 'kq').fen : START, shapes: [] });
   // Worked example -> you play it (help fades) -> one concept question -> straight into practice.
   const { tries = [], quiz = null } = LESSON_STEPS[l.id] || {};
   const steps = ['read', ...tries.map((_, i) => i), ...(quiz ? ['quiz'] : []), 'done'];
@@ -236,7 +261,8 @@ function lessonPage(app, l) {
 /** Play through an opening or a master game; the player guesses `side`'s moves. */
 function lineTrainer(app, line) {
   if (!line) { location.hash = '#/learn'; return null; }
-  const master = MASTER_GAMES.includes(line);
+  const master = MASTERS.includes(line);
+  const hero = master && line.players.split(' vs ')[line.side === 'white' ? 0 : 1];
   tab = master ? 'masters' : 'openings';
   app.innerHTML = gameHtml({
     panel: `<div class="panel-head">${back()}<h2>${L(line.name)}</h2></div>
@@ -253,7 +279,7 @@ function lineTrainer(app, line) {
   const board = new Board($('.board'), { orientation: line.side });
   let i = 0, wrong = 0, mistakes = 0, timer = 0, gone = false;
   const target = () => board.chess.moves({ verbose: true }).find((m) => m.san === line.moves[i][0]);
-  const text = (m) => L(m[1], m[2]);
+  const text = (m) => (m[1] ? L(m[1], m[2]) : autoNote(m[3]));
   const note = (m) => {
     const li = document.createElement('li');
     li.innerHTML = `<b>${m[0]}</b> ${text(m)}`;
@@ -287,7 +313,7 @@ function lineTrainer(app, line) {
     } else {
       wrong = 0;
       board.setUser(line.side);
-      say(coachEl, master ? L(`Giliranmu. Apa yang dimainkan ${line.players.split(' vs ')[0]} di sini?`, `Your turn. What did ${line.players.split(' vs ')[0]} play here?`) : L('Giliranmu. Langkah apa yang pas?', 'Your turn. What\'s the move?'), 'think');
+      say(coachEl, master ? L(`Giliranmu. Apa yang dimainkan ${hero} di sini?`, `Your turn. What did ${hero} play here?`) : L('Giliranmu. Langkah apa yang pas?', 'Your turn. What\'s the move?'), 'think');
     }
   }
 
@@ -422,7 +448,7 @@ function mateDrill(app, d) {
     board.setUser(null);
     let html = msg;
     if (ok) {
-      const s = moves <= d.limit * 0.6 ? 3 : moves <= d.limit * 0.8 ? 2 : 1;
+      const s = d.par ? (moves <= d.par ? 3 : moves <= d.par + 1 ? 2 : 1) : moves <= d.limit * 0.6 ? 3 : moves <= d.limit * 0.8 ? 2 : 1;
       store.mates[d.id] = Math.max(store.mates[d.id] || 0, s); bumpDaily('learn'); save();
       $('.stars').textContent = stars(store.mates[d.id]);
       html = `<h3 class="stars">${stars(s)}</h3>${msg}`;
@@ -444,6 +470,7 @@ function mateDrill(app, d) {
     const [l] = await analyse(c.fen(), { depth: 10 });
     if (gone) return;
     board.move(l.move);
+    if (c.isCheckmate()) return end(false, L('Malah kamu yang kena mat. Cek dulu ancaman lawan sebelum jalan.', 'You got mated instead. Check their threats before you move.'));
     if (c.isDraw()) return end(false, L('Raja lawan makan bidakmu, jadinya remis. Jaga bidakmu pakai raja!', 'Their king took your piece. Draw. Guard your pieces with your king!'));
     say(coachEl, L(d.tip), 'happy');
     board.setUser('white');
@@ -454,7 +481,9 @@ function mateDrill(app, d) {
     $('.cnt').textContent = 0;
     board.load(d.fen);
     board.setUser('white');
-    say(coachEl, `${L(`Skakmat raja hitam dalam <b>${d.limit}</b> langkah.`, `Checkmate the black king within <b>${d.limit}</b> moves.`)} ${L(d.tip)}`, 'happy');
+    const goal = d.par ? L(`Skakmat dalam <b>${d.par}</b> langkah (bintang 3). Maksimal ${d.limit}.`, `Mate in <b>${d.par}</b> for 3 stars. ${d.limit} max.`)
+      : L(`Skakmat raja hitam dalam <b>${d.limit}</b> langkah.`, `Checkmate the black king within <b>${d.limit}</b> moves.`);
+    say(coachEl, `${goal} ${L(d.tip)}`, 'happy');
   }
   app.querySelector('.panel').onclick = (e) => { if (e.target.closest('button')?.dataset.a === 'restart') restart(); };
   restart();

@@ -3,7 +3,7 @@
 import { Board, gameHtml } from './board.js';
 import { pickPuzzle, recordPuzzle, startPuzzle, bumpDaily, THEMES, explainSolution, explainMiss } from './puzzles.js';
 import { STAGES, UNITS, EXAM, GUIDED, REVIEW_DAYS } from './data/curriculum.js';
-import { OPENINGS } from './data/content.js';
+import { OPENINGS, LESSONS } from './data/content.js';
 import { DEEP_LINES } from './data/openings.js';
 import { store, save } from './store.js';
 import { say } from './mascot.js';
@@ -11,10 +11,11 @@ import { L } from './i18n.js';
 import { icon } from './icons.js';
 import { stamp, confetti, sfx } from './fx.js';
 import PUZZLES from './data/puzzles.json';
+import { miniBoard } from './mini.js';
 
 const WHY = {
   id: [
-    '<b>Ujian per unit (≥8/10).</b> Belajar sampai benar-benar kuasai, baru lanjut. Cara ini terbukti bikin murid rata-rata lebih baik dari 84% murid kelas biasa (Bloom, 1984).',
+    '<b>Tes per unit (≥8/10).</b> Belajar sampai benar-benar kuasai, baru lanjut. Cara ini terbukti bikin murid rata-rata lebih baik dari 84% murid kelas biasa (Bloom, 1984).',
     '<b>Contoh dulu, bantuan dikurangi pelan-pelan.</b> Pemula paling cepat belajar dari contoh, lalu bantuannya dikurangi bertahap (Sweller; Renkl dkk., 2002).',
     '<b>Selalu menebak, bukan membaca.</b> Menguji diri sendiri adalah teknik belajar paling efektif (Dunlosky dkk., 2013).',
     '<b>Diulang dengan jeda 1-3-7-14-30 hari.</b> Jeda bikin ingatan lebih awet (Cepeda dkk., 2008).',
@@ -23,7 +24,7 @@ const WHY = {
     '<b>Pola, pola, pola.</b> Pemain kuat mengenali ribuan pola di papan (Chase & Simon, 1973). Tiap unit = satu pola, dilatih berulang.',
   ],
   en: [
-    '<b>An exam per unit (≥8/10).</b> Master it, then move on. This beats about 84% of conventionally taught students (Bloom, 1984).',
+    '<b>A test per unit (≥8/10).</b> Master it, then move on. This beats about 84% of conventionally taught students (Bloom, 1984).',
     '<b>Examples first, help fades gradually.</b> Novices learn fastest from worked examples with support removed step by step (Sweller; Renkl et al., 2002).',
     '<b>Always guess, never just read.</b> Testing yourself is among the most effective study techniques (Dunlosky et al., 2013).',
     '<b>Spaced over 1-3-7-14-30 days.</b> Gaps make memories last (Cepeda et al., 2008).',
@@ -84,10 +85,10 @@ function stepHref(u, step) {
 
 function taskNote(u) {
   const t = u.task;
-  if (t.type === 'puzzles') return L(`Ujian: ${EXAM.pass}/${EXAM.size} benar di percobaan pertama`, `Exam: ${EXAM.pass}/${EXAM.size} right on the first try`) + (t.drill ? L(' + ★★ latihan Benteng', ' + ★★ on the Rook drill') : '');
-  if (t.type === 'drills') return L(`Ujian: ★★ di ${t.ids.length} latihan mat`, `Exam: ★★ on ${t.ids.length} mate drills`);
-  if (t.type === 'lines') return L(`Ujian: hafal sempurna ${t.need} jalur (${lineIds(u).filter((i) => store.openings[i] === 2).length}/${t.need})`, `Exam: ${t.need} lines memorised perfectly (${lineIds(u).filter((i) => store.openings[i] === 2).length}/${t.need})`);
-  return L(`Ujian: lulus ${t.need} tantangan middlegame (${Object.keys(store.middle || {}).length}/${t.need})`, `Exam: solve ${t.need} middlegame challenges (${Object.keys(store.middle || {}).length}/${t.need})`);
+  if (t.type === 'puzzles') return L(`Tes: ${EXAM.pass}/${EXAM.size} benar di percobaan pertama`, `Test: ${EXAM.pass}/${EXAM.size} right on the first try`) + (t.drill ? L(' + ★★ latihan Benteng', ' + ★★ on the Rook drill') : '');
+  if (t.type === 'drills') return L(`Tes: ★★ di ${t.ids.length} latihan mat`, `Test: ★★ on ${t.ids.length} mate drills`);
+  if (t.type === 'lines') return L(`Tes: hafal sempurna ${t.need} jalur (${lineIds(u).filter((i) => store.openings[i] === 2).length}/${t.need})`, `Test: ${t.need} lines memorised perfectly (${lineIds(u).filter((i) => store.openings[i] === 2).length}/${t.need})`);
+  return L(`Tes: lulus ${t.need} tantangan middlegame (${Object.keys(store.middle || {}).length}/${t.need})`, `Test: solve ${t.need} middlegame challenges (${Object.keys(store.middle || {}).length}/${t.need})`);
 }
 
 function overview(app) {
@@ -96,21 +97,35 @@ function overview(app) {
   const pill = (u, step, label, done, on) => (on
     ? `<a class="step ${done ? 'done' : ''}" href="${stepHref(u, step)}">${done ? icon('check') : ''}${label}</a>`
     : `<span class="step off">${label}</span>`);
+  const done = UNITS.filter(passed).length;
+  const STEP = { learn: L('Belajar', 'Learn'), guided: L('Latihan', 'Practise'), exam: L('Tes', 'Test') };
+  const nextStep = cur && (!store.lessons[cur.lesson] ? 'learn' : !prog(cur).guided && cur.task.type === 'puzzles' ? 'guided' : 'exam');
+  const lesson = cur && LESSONS.find((l) => l.id === cur.lesson);
+  const now = cur ? `<section class="now">
+      <a class="now-board" href="${stepHref(cur, nextStep)}">${miniBoard(lesson?.diagram?.fen || '8/8/8/8/8/8/8/8 w - - 0 1', { mark: (lesson?.diagram?.shapes || []).filter((x) => !x.dest).map((x) => x.orig) })}</a>
+      <div class="now-body"><p class="kicker">${L('Sekarang', 'Now')} · Unit ${UNITS.indexOf(cur) + 1} ${L('dari', 'of')} ${UNITS.length}</p>
+        <h2>${L(cur.title)}</h2><p>${L(cur.goal)}</p>
+        <ol class="now-steps">${['learn', 'guided', 'exam'].map((k, i) => `<li class="${k === nextStep ? 'on' : ['learn', 'guided', 'exam'].indexOf(nextStep) > i ? 'done' : ''}">${i + 1}. ${STEP[k]}</li>`).join('')}</ol>
+        <a class="btn primary big" href="${stepHref(cur, nextStep)}">${icon('play')} ${L(`Lanjut: ${STEP[nextStep]}`, `Next: ${STEP[nextStep]}`)}</a></div>
+      <div class="now-stats"><span><b data-count="${done}">${done}</b>/${UNITS.length} ${L('unit lulus', 'units passed')}</span>
+        <span><b data-count="${due}">${due}</b>${L('review hari ini', 'reviews due')}</span>
+        ${STAGES.map((s) => { const us = UNITS.filter((u) => u.stage === s.n), k = us.filter(passed).length; return `<span class="stage-bar"><small>${L('Tahap', 'Stage')} ${s.n} · ${k}/${us.length}</small><span class="progress"><span style="width:${(100 * k) / us.length}%"></span></span></span>`; }).join('')}</div>
+    </section>` : `<section class="now"><div class="now-body"><p class="kicker">${L('Tamat', 'Complete')}</p><h2>${L('Semua unit lulus. Kamu siap main di 1000!', 'Every unit passed. You are ready for 1000!')}</h2><a class="btn primary" href="#/play">${icon('swords')} ${L('Buktikan lawan bot', 'Prove it vs a bot')}</a></div></section>`;
   app.innerHTML = `<section class="page path">
-    <div class="page-head"><div class="grow"><p class="kicker">${L('Kurikulum 400 → 1000', 'Curriculum 400 → 1000')}</p><h1>${L('Jalur Belajar', 'Learning Path')}</h1></div>
-      <a class="btn ${due ? 'primary' : ''}" href="#/path/review">${icon('reset')} ${due ? L(`Ulangan hari ini (${due})`, `Today's review (${due})`) : L('Ulangan', 'Review')}</a></div>
-    <p class="lede">${L('Tiap unit: <b>pelajari</b> contohnya, <b>latihan</b> dengan bantuan, lalu <b>ujian</b> tanpa bantuan. Lulus ujian membuka unit berikutnya, dan unit yang lulus akan diulang 1, 3, 7, 14, lalu 30 hari kemudian supaya nggak lupa.', 'Each unit: <b>study</b> the example, <b>practise</b> with help, then take the <b>exam</b> without help. Passing opens the next unit, and passed units come back after 1, 3, 7, 14 and 30 days so they stick.')}
-</p>
+    <div class="page-head"><div class="grow"><p class="kicker">${L('Dari 400 ke 1000', 'From 400 to 1000')}</p><h1>${L('Jalur Belajar', 'Learning Path')}</h1></div>
+      <a class="btn ${due ? 'primary' : ''}" href="#/path/review">${icon('reset')} ${due ? L(`Review hari ini (${due})`, `Today's review (${due})`) : 'Review'}</a></div>
+    <div class="scroll fill stages">${now}
+    <p class="lede">${L('Tiap unit ada 3 langkah: <b>belajar</b> dari contoh, <b>latihan</b> pakai bantuan, lalu <b>tes</b> tanpa bantuan. Lulus tes = unit berikutnya kebuka. Unit yang udah lulus bakal muncul lagi di Review setelah 1, 3, 7, 14, dan 30 hari biar nggak lupa.', 'Each unit has 3 steps: <b>learn</b> from an example, <b>practise</b> with help, then a <b>test</b> without help. Pass the test and the next unit opens. Passed units come back in Review after 1, 3, 7, 14 and 30 days so they stick.')}</p>
     <details class="why"><summary>${L('Kenapa caranya begini?', 'Why this way?')}</summary><ul>${L(WHY).map((w) => `<li>${w}</li>`).join('')}</ul></details>
-    <div class="scroll fill stages">${STAGES.map((s) => `<section class="stage-block">
+    ${STAGES.map((s) => `<section class="stage-block">
       <header><span class="stage-n">${L('Tahap', 'Stage')} ${s.n}</span><h2>${L(s.name)}</h2><span class="muted small">${s.range} · ${L(s.motto)}</span></header>
       <ol class="units">${UNITS.filter((u) => u.stage === s.n).map((u) => {
         const on = unlocked(u), ok = passed(u), p = prog(u);
         const r = store.review[u.id];
         return `<li class="unit ${ok ? 'passed' : ''} ${u === cur ? 'current' : ''} ${on ? '' : 'locked'}">
           <span class="unum">${ok ? icon('check') : UNITS.indexOf(u) + 1}</span>
-          <div class="ubody"><h3>${L(u.title)}</h3><p>${L(u.goal)}</p><small class="muted">${taskNote(u)}${r ? ` · ${L('ulang', 'review')} ${r.due}` : ''}</small>
-            <div class="steps">${pill(u, 'learn', L('1. Pelajari', '1. Study'), store.lessons[u.lesson], on)}${pill(u, 'guided', L('2. Latihan', '2. Practise'), p.guided || ok, on)}${pill(u, 'exam', L('3. Ujian', '3. Exam'), ok, on)}</div></div>
+          <div class="ubody"><h3>${L(u.title)}</h3><p>${L(u.goal)}</p><small class="muted">${taskNote(u)}${r ? ` · review ${r.due}` : ''}</small>
+            <div class="steps">${pill(u, 'learn', L('1. Belajar', '1. Learn'), store.lessons[u.lesson], on)}${pill(u, 'guided', L('2. Latihan', '2. Practise'), p.guided || ok, on)}${pill(u, 'exam', L('3. Tes', '3. Test'), ok, on)}</div></div>
         </li>`;
       }).join('')}</ol></section>`).join('')}</div>
   </section>`;
@@ -143,13 +158,13 @@ function runSet(app, u, mode) {
   const items = buildSet(u, mode);
   if (!items.length) {
     const next = Object.values(store.review).map((r) => r.due).sort()[0];
-    app.innerHTML = `<section class="page"><div class="page-head"><a href="#/path" class="back">${icon('left')}</a><h1 class="grow">${L('Ulangan', 'Review')}</h1></div>
-      <div class="empty"><p>${L('Nggak ada yang perlu diulang hari ini.', 'Nothing is due today.')}</p><p class="muted">${next ? L(`Ulangan berikutnya: ${next}`, `Next review: ${next}`) : L('Lulus satu ujian dulu, nanti unitnya muncul di sini.', 'Pass an exam first and its unit will show up here.')}</p>
+    app.innerHTML = `<section class="page"><div class="page-head"><a href="#/path" class="back">${icon('left')}</a><h1 class="grow">${'Review'}</h1></div>
+      <div class="empty"><p>${L('Nggak ada yang perlu di-review hari ini.', 'Nothing is due today.')}</p><p class="muted">${next ? L(`Review berikutnya: ${next}`, `Next review: ${next}`) : L('Lulus satu tes dulu, nanti unitnya muncul di sini.', 'Pass an exam first and its unit will show up here.')}</p>
       <a class="btn primary" href="#/path">${L('Ke Jalur Belajar', 'To the Learning Path')}</a></div></section>`;
     return null;
   }
   const guided = mode === 'guided', exam = mode === 'exam';
-  const title = mode === 'review' ? L('Ulangan campuran', 'Mixed review') : `${L(u.title)} · ${guided ? L('Latihan', 'Practice') : L('Ujian', 'Exam')}`;
+  const title = mode === 'review' ? L('Review campuran', 'Mixed review') : `${L(u.title)} · ${guided ? L('Latihan', 'Practice') : L('Tes', 'Test')}`;
   app.innerHTML = gameHtml({
     panel: `<div class="panel-head"><a href="#/path" class="back">${icon('left')}</a><h2>${title}</h2></div>
       <ol class="dots">${items.map(() => '<li></li>').join('')}</ol>
@@ -188,7 +203,7 @@ function runSet(app, u, mode) {
         const p = missP = explainMiss(m);
         p.then((why) => {
           if (at !== i || p !== missP || strict) return; // strict: the solved message below includes it
-          say(coachEl, `${why} ${strict ? L('Lihat solusinya. Soal ini muncul lagi di Ulangan.', 'Watch the solution. This one comes back in Review.') : L('Coba lagi: skak, makan, ancaman.', 'Try again: checks, captures, threats.')}`, 'worried');
+          say(coachEl, `${why} ${strict ? L('Lihat solusinya. Soal ini bakal muncul lagi di Review.', 'Watch the solution. This one comes back in Review.') : L('Coba lagi: skak, makan, ancaman.', 'Try again: checks, captures, threats.')}`, 'worried');
         });
       },
       onSolved: async (clean, key) => {
@@ -217,8 +232,8 @@ function runSet(app, u, mode) {
     let html;
     if (guided) {
       prog(u).guided = true; bumpDaily('learn'); save();
-      html = `<h3>${L('Latihan selesai', 'Practice done')}</h3><p>${L(`${score}/${items.length} tanpa salah.`, `${score}/${items.length} without a mistake.`)} ${L('Kalau sudah yakin, ambil ujiannya.', 'When you feel ready, take the exam.')}</p>
-        <div class="row"><a class="btn primary" href="#/path/exam/${u.id}">${L('Ambil ujian', 'Take the exam')}</a><a class="btn" href="#/path/guided/${u.id}">${L('Latihan lagi', 'Practise again')}</a></div>`;
+      html = `<h3>${L('Latihan selesai', 'Practice done')}</h3><p>${L(`${score}/${items.length} tanpa salah.`, `${score}/${items.length} without a mistake.`)} ${L('Kalau udah yakin, ambil tesnya.', 'When you feel ready, take the exam.')}</p>
+        <div class="row"><a class="btn primary" href="#/path/exam/${u.id}">${L('Ambil tes', 'Take the test')}</a><a class="btn" href="#/path/guided/${u.id}">${L('Latihan lagi', 'Practise again')}</a></div>`;
     } else if (exam) {
       const ok = score >= EXAM.pass;
       if (ok) { prog(u).passed = true; schedule(u.id, true); stamp(board.wrap, L('LULUS', 'PASSED'), 'mate', { big: true, hold: 1400 }); confetti(90); sfx('win'); }
@@ -227,16 +242,16 @@ function runSet(app, u, mode) {
       save();
       const missedThemes = [...new Set(results.filter((r) => !r.ok).map((r) => L(THEMES[r.p.themes.find((t) => THEMES[t]) || 'mix']?.name || THEMES.mix.name)))];
       html = ok
-        ? `<h3>${L('Lulus!', 'Passed!')} ${score}/${items.length}</h3><p>${L('Unit berikutnya terbuka. Unit ini akan muncul lagi di Ulangan besok, supaya polanya nempel.', 'The next unit is open. This one comes back in tomorrow\'s Review so the pattern sticks.')}</p>
+        ? `<h3>${L('Lulus!', 'Passed!')} ${score}/${items.length}</h3><p>${L('Unit berikutnya terbuka. Unit ini muncul lagi di Review besok biar polanya nempel.', 'The next unit is open. This one comes back in tomorrow\'s Review so the pattern sticks.')}</p>
           <div class="row"><a class="btn primary" href="#/path">${L('Ke unit berikutnya', 'Next unit')}</a></div>`
-        : `<h3>${score}/${items.length}. ${L(`Perlu ${EXAM.pass} buat lulus.`, `You need ${EXAM.pass} to pass.`)}</h3><p>${L('Soal yang salah sudah masuk Bank Salah. Yang perlu diperkuat:', 'The misses went into your mistake bank. Worth strengthening:')} <b>${missedThemes.join(', ')}</b>.</p>
-          <div class="row"><a class="btn primary" href="#/path/guided/${u.id}">${L('Latihan dulu', 'Practise first')}</a><a class="btn" href="#/path/exam/${u.id}">${L('Ujian ulang (soal baru)', 'Retake (new questions)')}</a></div>`;
+        : `<h3>${score}/${items.length}. ${L(`Perlu ${EXAM.pass} buat lulus.`, `You need ${EXAM.pass} to pass.`)}</h3><p>${L('Soal yang salah bakal muncul lagi besok. Yang perlu dilatih:', 'The misses went into your mistake bank. Worth strengthening:')} <b>${missedThemes.join(', ')}</b>.</p>
+          <div class="row"><a class="btn primary" href="#/path/guided/${u.id}">${L('Latihan dulu', 'Practise first')}</a><a class="btn" href="#/path/exam/${u.id}">${L('Tes ulang (soal baru)', 'Retake (new questions)')}</a></div>`;
     } else {
       const byUnit = {};
       for (const r of results) if (r.unit) byUnit[r.unit] = (byUnit[r.unit] ?? true) && r.ok;
       for (const [uid, ok] of Object.entries(byUnit)) schedule(uid, ok);
       bumpDaily('learn'); save();
-      html = `<h3>${L('Ulangan selesai', 'Review done')}: ${score}/${items.length}</h3><p>${L('Unit yang benar semua diundur ke jadwal berikutnya yang lebih jauh. Yang masih salah balik ke besok.', 'Units you got fully right move to a longer gap. Anything missed comes back tomorrow.')}</p>
+      html = `<h3>${L('Review selesai', 'Review done')}: ${score}/${items.length}</h3><p>${L('Unit yang benar semua dijadwalkan lebih lama lagi. Yang masih salah balik besok.', 'Units you got fully right move to a longer gap. Anything missed comes back tomorrow.')}</p>
         <div class="row"><a class="btn primary" href="#/path">${L('Ke Jalur Belajar', 'To the Learning Path')}</a></div>`;
     }
     say(coachEl, html, score >= items.length * 0.8 ? 'wow' : 'think');

@@ -76,7 +76,7 @@ export const LESSONS = [
   },
   {
     id: 'opening',
-    title: { id: 'Prinsip Pembukaan', en: 'Opening Principles' },
+    title: { id: 'Prinsip Opening', en: 'Opening Principles' },
     tag: { id: 'Opening', en: 'Opening' },
     body: {
       id: `<ol>
@@ -238,7 +238,7 @@ export const LESSONS = [
 export const OPENINGS = [
   {
     id: 'italian', name: { id: 'Italian Game', en: 'Italian Game' }, side: 'white',
-    desc: { id: 'Pembukaan klasik 1.e4: bidak cepat keluar, gajah ngincer f7, rokade cepat.', en: 'A classic 1.e4 opening: quick development, bishop eyeing f7, early castling.' },
+    desc: { id: 'Opening klasik 1.e4: bidak cepat keluar, gajah ngincer f7, rokade cepat.', en: 'A classic 1.e4 opening: quick development, bishop eyeing f7, early castling.' },
     moves: [
       ['e4', 'Rebut tengah dan buka jalan buat gajah dan ratu.', 'Grab the center and open lines for the bishop and queen.'],
       ['e5', 'Hitam juga ngerebut tengah.', 'Black claims the center too.'],
@@ -352,7 +352,36 @@ export const OPENINGS = [
   },
 ];
 
+// par = fastest forced mate (checked with Stockfish 19). Pattern drills get par + 2 moves.
 export const MATE_DRILLS = [
+  {
+    id: 'backrank', par: 1, limit: 3, name: { id: 'Mat Baris Belakang', en: 'Back-Rank Mate' }, fen: '6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1',
+    tip: { id: 'Raja hitam kekurung pionnya sendiri. Baris paling belakang nggak ada yang jaga.', en: "Black's king is walled in by its own pawns. Nobody guards the back rank." },
+  },
+  {
+    id: 'epaulette', par: 1, limit: 3, name: { id: 'Mat Epolet', en: 'Epaulette Mate' }, fen: '3rkr2/8/8/8/8/7Q/8/6K1 w - - 0 1',
+    tip: { id: 'Dua benteng di samping raja itu kayak hiasan bahu: malah ngehalangin rajanya kabur.', en: 'The rooks beside the king are like shoulder pads: they block its own escape.' },
+  },
+  {
+    id: 'arabian', par: 1, limit: 3, name: { id: 'Mat Arab', en: 'Arabian Mate' }, fen: '7k/1R6/5N2/8/8/8/8/6K1 w - - 0 1',
+    tip: { id: 'Kuda jaga benteng sekaligus nutup petak kabur. Raja di pojok paling gampang dimatiin.', en: 'The knight guards the rook and covers the escape square. A cornered king is easiest to mate.' },
+  },
+  {
+    id: 'smothered', par: 2, limit: 4, name: { id: 'Mat Tercekik', en: 'Smothered Mate' }, fen: '5r1k/6pp/7N/3Q4/8/8/6PP/6K1 w - - 0 1',
+    tip: { id: 'Korbankan ratu biar benteng hitam nutup petak terakhir raja. Habis itu kuda yang ngasih mat.', en: "Sacrifice the queen so Black's rook plugs the king's last square. Then the knight mates." },
+  },
+  {
+    id: 'anastasia', par: 2, limit: 4, name: { id: 'Mat Anastasia', en: "Anastasia's Mate" }, fen: 'r4r1k/pp2Nppp/8/7Q/8/5R2/PP3PPP/6K1 w - - 0 1',
+    tip: { id: 'Kuda di e7 ngunci raja. Buka jalur h pakai pengorbanan, lalu benteng masuk.', en: 'The e7 knight cages the king. Rip open the h-file with a sacrifice, then the rook comes in.' },
+  },
+  {
+    id: 'boden', par: 2, limit: 4, name: { id: 'Mat Boden', en: "Boden's Mate" }, fen: '2kr4/pp1n4/2p5/8/5B2/5Q2/8/4KB2 w - - 0 1',
+    tip: { id: 'Dua gajah nyilang kayak gunting. Ratu dikorbanin buat buka diagonalnya.', en: 'Two bishops cross like scissors. The queen is sacrificed to open the diagonal.' },
+  },
+  {
+    id: 'nostale', par: 1, limit: 3, name: { id: 'Jangan Pat!', en: "Don't Stalemate!" }, fen: '7k/8/6K1/8/8/8/8/5Q2 w - - 0 1',
+    tip: { id: 'Ada satu langkah yang mat, ada satu yang kelihatan mirip tapi malah pat (remis). Cek dulu: raja lawan masih di-skak nggak?', en: 'One move mates, a similar-looking one stalemates (draw). Check: is their king actually in check?' },
+  },
   {
     id: 'kq', name: { id: 'Ratu + Raja vs Raja', en: 'Queen + King vs King' }, fen: '8/8/8/4k3/8/8/8/3QK3 w - - 0 1', limit: 20,
     tip: { id: 'Taruh ratu sejarak satu lompatan kuda dari raja lawan buat ngurung dia, lalu bawa rajamu mendekat. Awas pat!', en: "Keep your queen a knight's jump from their king to box it in, then walk your king over. Watch out for stalemate!" },
@@ -400,7 +429,7 @@ export const MASTER_GAMES = [
     bio: { id: 'Sire de Légal (1702–1792), master Prancis dari Café de la Régence di Paris, dikenal sebagai guru Philidor.', en: "Sire de Légal (1702–1792), a French master at the Café de la Régence in Paris, known as Philidor's teacher." },
     desc: { id: 'Pin ke ratu itu bukan pin beneran. Plus hukuman buat yang rakus.', en: "A pin against the queen isn't a real pin. And a lesson for the greedy." },
     moves: [
-      ['e4', 'Pembukaan klasik.', 'A classic start.'], ['e5', 'Hitam balas.', 'Black replies.'],
+      ['e4', 'Langkah pertama paling klasik.', 'A classic start.'], ['e5', 'Hitam balas.', 'Black replies.'],
       ['Bc4', 'Gajah ngincer f7.', 'Bishop eyes f7.'], ['d6', 'Hitam perkuat e5.', 'Black reinforces e5.'],
       ['Nf3', 'Kuda keluar.', 'Knight out.'], ['Bg4', 'Hitam nge-pin kuda f3 ke ratu d1.', 'Black pins the f3 knight to the d1 queen.'],
       ['Nc3', 'Putih terus ngeluarin bidak.', 'White keeps developing.'], ['g6', 'Langkah lambat. Hitam nggak ngembangin bidak.', "A slow move. Black isn't developing."],

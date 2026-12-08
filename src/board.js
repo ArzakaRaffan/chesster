@@ -2,6 +2,7 @@
 import { Chessground } from '@lichess-org/chessground';
 import { Chess } from 'chess.js';
 import { uciToMove } from './coach.js';
+import { store } from './store.js';
 import { moveSound, burst, land, topple, shake, badge } from './fx.js';
 
 export { uciToMove };
@@ -53,9 +54,10 @@ export class Board {
     this.cg = Chessground(el, {
       orientation,
       viewOnly,
-      animation: { duration: 220 },
-      premovable: { enabled: premove, showDests: true },
-      movable: { free: false, showDests: true, events: { after: (o, d) => this.userMove(o, d) } },
+      animation: { duration: store.motion === 'calm' ? 80 : 220 },
+      coordinates: store.coords !== false,
+      premovable: { enabled: premove, showDests: store.dests !== false },
+      movable: { free: false, showDests: store.dests !== false, events: { after: (o, d) => this.userMove(o, d) } },
       drawable: { onChange: (shapes) => this.userDrew(shapes) },
     });
     // a left click wipes your own drawings, including the knight Ls chessground doesn't know about

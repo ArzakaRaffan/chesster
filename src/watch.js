@@ -12,7 +12,9 @@ import { stamp, sfx } from './fx.js';
 import { miniBoard, fenAfter } from './mini.js';
 
 const nm = (p) => (typeof p === 'string' ? p : L(p));
-const AV = [['Fischer', 'fischer'], ['Kasparov', 'kasparov'], ['Carlsen', 'carlsen'], ['Polgar', 'polgar']];
+const AV = [['Fischer', 'fischer'], ['Kasparov', 'kasparov'], ['Carlsen', 'carlsen'], ['Polgar', 'polgar'], ['Emanuel Lasker', 'lasker'],
+  ['Capablanca', 'capablanca'], ['Alekhine', 'alekhine'], ['Botvinnik', 'botvinnik'], ['Tal', 'tal'], ['Karpov', 'karpov'], ['Kramnik', 'kramnik'],
+  ['Menchik', 'menchik'], ['Hou Yifan', 'hou']];
 const avFor = (name, side) => {
   const m = AV.find(([k]) => name.includes(k));
   if (m) return avatar(m[1]);
@@ -29,8 +31,8 @@ export function archiveScreen(app, id) {
 
 function list(app) {
   app.innerHTML = `<section class="page">
-    <div class="page-head"><h1 class="grow">${L('Arsip Partai Legendaris', 'Legendary Games')}</h1>
-      <span class="muted small">${L('Tonton ulang, coba langkahmu sendiri, lalu lanjutkan lawan bot.', 'Replay, try your own moves, then play on vs a bot.')}</span></div>
+    <div class="page-head"><div class="grow"><p class="kicker">${L('Tonton ulang, coba langkahmu sendiri, lalu lanjutkan lawan bot', 'Replay, try your own moves, then play on vs a bot')}</p><h1>${L('Game Legendaris', 'Legendary Games')}</h1></div>
+      <div class="tabs"><button class="on">${icon('history')}${L('Game legendaris', 'Legendary games')}</button><a class="tab-link" href="#/paper">${icon('paper')}${L('Koranmu', 'Your paper')}${store.clips?.length ? ` (${store.clips.length})` : ''}</a></div></div>
     <div class="grid fill scroll stagger archive-grid">${ARCHIVE.map((a, i) => `<a class="tile" href="#/archive/${a.id}" style="--i:${i}">
       <span class="thumb">${miniBoard(fenAfter(a.pgn), { orientation: a.result === '0-1' ? 'black' : 'white' })}</span>
       <div class="txt"><span class="year">${a.year}</span><h3>${nm(a.name)}</h3><p>${nm(a.white)} – ${nm(a.black)}</p><small>${nm(a.event)} · ${a.result}</small></div></a>`).join('')}</div>
@@ -38,7 +40,7 @@ function list(app) {
   return null;
 }
 
-function viewer(app, g) {
+export function viewer(app, g) {
   const c = new Chess();
   c.loadPgn(g.pgn);
   const line = c.history();
@@ -50,10 +52,10 @@ function viewer(app, g) {
   app.innerHTML = gameHtml({
     top: '<div class="pbar p-top"></div>',
     bottom: '<div class="pbar p-bot"></div>',
-    panel: `<div class="panel-head"><a href="#/archive" class="back">${icon('left')}</a><h2>${nm(g.name)}</h2><span class="year">${g.year}</span></div>
+    panel: `<div class="panel-head"><a href="${g.back || '#/archive'}" class="back">${icon('left')}</a><h2>${nm(g.name)}</h2><span class="year">${g.year}</span></div>
       <p class="muted small land-only">${nm(g.event)} · ${g.result}</p>
       <div class="coach"></div>
-      <div class="sandbox hidden">${icon('sparkle')}<span>${L('Mode coba-coba', 'Sandbox mode')}</span><button class="btn" data-reset>${icon('reset')} ${L('Balik ke partai', 'Back to game')}</button></div>
+      <div class="sandbox hidden">${icon('sparkle')}<span>${L('Mode coba-coba', 'Sandbox mode')}</span><button class="btn" data-reset>${icon('reset')} ${L('Balik ke game', 'Back to game')}</button></div>
       <div class="ctrl">
         <button data-c="first" title="${L('Awal', 'Start')}">${icon('first')}</button>
         <button data-c="prev" title="${L('Mundur', 'Back')}">${icon('prev')}</button>
@@ -81,7 +83,7 @@ function viewer(app, g) {
 
   const talk = (key, html, mood) => { if (key !== said) { said = key; say(coachEl, html, mood); } };
   function showNote() {
-    if (sandbox) return talk('sandbox', L('Bebas! Gerakin bidak dua sisi buat coba ide sendiri. Tekan <b>Balik ke partai</b> kapan aja.', 'Free play! Move both sides to test your own ideas. Hit <b>Back to game</b> any time.'), 'think');
+    if (sandbox) return talk('sandbox', L('Bebas! Gerakin bidak dua sisi buat coba ide sendiri. Tekan <b>Balik ke game</b> kapan aja.', 'Free play! Move both sides to test your own ideas. Hit <b>Back to game</b> any time.'), 'think');
     const n = notes[ply - 1];
     if (n) { sfx('pop'); return talk(`n${ply}`, `<b>${label(ply - 1)} ${n[1]}</b> ${L(n[2], n[3])}`, 'wow'); }
     if (ply === N) return talk('end', `<b>${resultText(g.result)} (${g.result}).</b> ${L('Mau coba versimu sendiri? Mundur ke posisi mana aja, lalu tekan <b>Lanjutkan dari sini</b>.', 'Want your own version? Go back to any position and hit <b>Play on from here</b>.')}`, 'happy');

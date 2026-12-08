@@ -12,7 +12,7 @@ export const LEGENDS = [
   {
     id: 'agadmator', yt: true, name: 'agadmator', elo: 2010, tag: { id: 'YouTuber · Puncak 2010', en: 'YouTuber · Peak 2010' },
     bio: {
-      id: 'Nama aslinya Antonio Radić, dari Kroasia (lahir 1987). Kanal YouTube-nya awalnya buat video pernikahan, dan dia kerja jadi desainer grafis. Lalu dia mulai upload analisis satu partai catur tiap hari, sampai akhirnya full-time. Februari 2021 dia jadi kreator catur pertama yang tembus 1 juta subscriber. Rating tertingginya "cuma" 2010, tapi cara dia ngejelasin game para GM bikin jutaan orang jatuh cinta sama catur. Videonya selalu dibuka dengan "Hello everyone!".',
+      id: 'Nama aslinya Antonio Radić, dari Kroasia (lahir 1987). Kanal YouTube-nya awalnya buat video pernikahan, dan dia kerja jadi desainer grafis. Lalu dia mulai upload analisis satu game catur tiap hari, sampai akhirnya full-time. Februari 2021 dia jadi kreator catur pertama yang tembus 1 juta subscriber. Rating tertingginya "cuma" 2010, tapi cara dia ngejelasin game para GM bikin jutaan orang jatuh cinta sama catur. Videonya selalu dibuka dengan "Hello everyone!".',
       en: 'Real name Antonio Radić, from Croatia (born 1987). His YouTube channel started out for wedding videos while he worked as a graphic designer. Then he began posting one analysed chess game a day, and eventually went full-time. In February 2021 he became the first chess creator to reach a million subscribers. His peak rating is "only" 2010, but the way he explains grandmaster games made millions fall for chess. Every video opens with "Hello everyone!"',
     },
     book: ['e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6', 'e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3', 'd4 d5 c4 e6 Nc3 Nf6', 'e4 e6 d4 d5 Nc3'],
@@ -122,6 +122,104 @@ export const LEGENDS = [
       en: "Born in Japan (1987), raised in the US. Became a GM at 15 (2003), peak rating 2816 (2015). One of the best blitz players in the world and the most popular chess streamer. This bot likes the Berlin and the King's Indian.",
     },
     book: ['e4 e5 Nf3 Nc6 Bb5 Nf6 O-O Nxe4 d4 Nd6', 'd4 Nf6 c4 g6 Nc3 Bg7 e4 d6', 'Nf3 d5 g3 c5 Bg2 Nc6', 'e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6'],
+  },
+  // ---- world champions of the past (facts: Wikipedia). Pre-Elo players get an estimated playing strength, not a "peak". ----
+  {
+    id: 'lasker', name: 'Emanuel Lasker', elo: 2700, era: true, tag: { id: 'Juara Dunia 1894–1921', en: 'World Champion 1894–1921' },
+    bio: {
+      id: 'Lahir di Jerman (1868), wafat 1941. Pegang gelar juara dunia 27 tahun, paling lama sepanjang sejarah. Di luar catur dia doktor matematika: ada teorema aljabar yang pakai namanya. Lawan-lawannya bilang dia main "psikologis", sengaja milih langkah yang bikin lawan nggak nyaman. Bot ini suka Ruy Lopez varian tukar (Bxc6) dan Pertahanan Lasker di Queen\'s Gambit.',
+      en: 'Born in Germany (1868), died 1941. Held the world title for 27 years, the longest reign in history. Away from the board he was a doctor of mathematics, with an algebra theorem named after him. Opponents called his play "psychological": he picked moves that made them uncomfortable. This bot likes the Exchange Ruy Lopez (Bxc6) and the Lasker Defence of the Queen\'s Gambit.',
+    },
+    book: ['e4 e5 Nf3 Nc6 Bb5 a6 Bxc6 dxc6 O-O', 'd4 d5 c4 e6 Nc3 Nf6 Bg5 Be7 e3 O-O Nf3 h6 Bh4 Ne4', 'e4 e5 Nf3 Nc6 Bb5 Nf6 O-O d6'],
+  },
+  {
+    id: 'capablanca', name: 'José Raúl Capablanca', elo: 2725, era: true, style: 'solid', tag: { id: 'Juara Dunia 1921–1927', en: 'World Champion 1921–1927' },
+    bio: {
+      id: 'Lahir di Havana, Kuba (1888), wafat 1942. Umur 12 dia ngalahin juara Kuba. Juara dunia 1921–1927 setelah ngalahin Lasker, dan dari 1916 sampai 1924 nggak kalah sekali pun. Terkenal jago endgame dan mainnya kelihatan gampang banget. Bukunya, Chess Fundamentals, disebut Botvinnik sebagai buku catur terbaik yang pernah ada. Bot ini main rapi: suka tukar bidak, lalu menang di endgame.',
+      en: 'Born in Havana, Cuba (1888), died 1942. Beat the Cuban champion at 12. World champion 1921–1927 after beating Lasker, and unbeaten from 1916 to 1924. Famous for endgame skill and for making chess look easy. Botvinnik called his book Chess Fundamentals the best chess book ever written. This bot plays clean: it trades pieces and wins the endgame.',
+    },
+    book: ['d4 d5 c4 e6 Nc3 Nf6 Bg5 Be7 e3 O-O Nf3 Nbd7', 'e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7', 'd4 Nf6 c4 e6 Nc3 Bb4 Qc2'],
+  },
+  {
+    id: 'alekhine', name: 'Alexander Alekhine', elo: 2690, era: true, style: 'aggro', tag: { id: 'Juara Dunia 1927–1935, 1937–1946', en: 'World Champion 1927–35, 1937–46' },
+    bio: {
+      id: 'Lahir di Moskow (1892), lalu jadi warga Prancis. Tahun 1927 dia ngerebut gelar dari Capablanca, padahal sebelumnya belum pernah ngalahin dia sekali pun. Kalah dari Max Euwe tahun 1935, lalu merebutnya lagi dua tahun kemudian. Satu-satunya juara dunia yang wafat masih memegang gelar (1946). Gayanya ganas dan penuh imajinasi. Bot ini sering main Pertahanan Alekhine: 1.e4 Nf6!',
+      en: 'Born in Moscow (1892), later a French citizen. In 1927 he took the title from Capablanca, whom he had never beaten before the match. He lost it to Max Euwe in 1935 and won it back two years later. The only world champion to die while holding the title (1946). Fierce, imaginative attacking chess. This bot often plays Alekhine\'s Defence: 1.e4 Nf6!',
+    },
+    book: ['e4 Nf6 e5 Nd5 d4 d6 Nf3 Bg4', 'e4 e6 d4 d5 Nc3 Bb4 e5 c5 Bd2', 'd4 d5 c4 e6 Nc3 Nf6 Bg5 Nbd7', 'd4 Nf6 c4 e6 Nf3 b6'],
+  },
+  {
+    id: 'botvinnik', name: 'Mikhail Botvinnik', elo: 2690, era: true, tag: { id: 'Juara Dunia 1948–1963', en: 'World Champion 1948–1963' },
+    bio: {
+      id: 'Lahir dekat St. Petersburg (1911), wafat 1995. Juara dunia tiga periode antara 1948 dan 1963, dan sekaligus insinyur listrik yang ikut merintis program catur komputer. Dijuluki "bapak" sekolah catur Soviet: murid-muridnya termasuk Karpov, Kasparov, dan Kramnik. Persiapannya terkenal disiplin dan ilmiah. Bot ini suka French Winawer dan Semi-Slav varian Botvinnik.',
+      en: 'Born near St. Petersburg (1911), died 1995. World champion in three spells between 1948 and 1963, and an electrical engineer who helped pioneer computer chess. Called the patriarch of the Soviet chess school: his students include Karpov, Kasparov and Kramnik. Famous for disciplined, scientific preparation. This bot likes the French Winawer and the Botvinnik Semi-Slav.',
+    },
+    book: ['e4 e6 d4 d5 Nc3 Bb4 e5 c5 a3 Bxc3+ bxc3 Ne7', 'd4 d5 c4 c6 Nf3 Nf6 Nc3 e6 Bg5 dxc4', 'c4 e5 Nc3 Nc6 g3 g6 Bg2 Bg7 e4', 'd4 Nf6 c4 e6 Nc3 Bb4 a3'],
+  },
+  {
+    id: 'tal', name: 'Mikhail Tal', elo: 2705, style: 'aggro', tag: { id: 'Juara Dunia 1960–1961', en: 'World Champion 1960–1961' },
+    bio: {
+      id: 'Lahir di Riga, Latvia (1936), wafat 1992. Dijuluki "Penyihir dari Riga". Tahun 1960 dia ngalahin Botvinnik dan jadi juara dunia di umur 23. Gayanya: korbanin bidak, bikin posisi jadi kacau, lalu menang di kekacauan itu. Pernah nggak kalah 95 game berturut-turut (1973–1974). Hati-hati, bot ini doyan banget korban dan serangan!',
+      en: 'Born in Riga, Latvia (1936), died 1992. Known as "the Magician from Riga". In 1960 he beat Botvinnik to become world champion at 23. His style: sacrifice, make the position wild, and win in the chaos. He once went 95 games unbeaten (1973–1974). Careful, this bot loves sacrifices and attacks!',
+    },
+    book: ['e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 e6 Be3', 'e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1', 'd4 Nf6 c4 c5 d5 e6 Nc3 exd5 cxd5 d6', 'e4 c5 Nf3 d6'],
+  },
+  {
+    id: 'karpov', name: 'Anatoly Karpov', elo: 2780, style: 'solid', tag: { id: 'Juara Dunia 1975–1985', en: 'World Champion 1975–1985' },
+    bio: {
+      id: 'Lahir di Rusia (1951). Juara dunia 1975–1985, lalu tiga kali juara dunia FIDE (1993, 1996, 1998). Menang lebih dari 160 turnamen, rating tertinggi 2780. Gayanya dijuluki "ular piton": pelan-pelan mencekik, ambil satu petak demi satu petak sampai lawan nggak bisa napas. Bot ini main Caro-Kann sebagai hitam dan suka posisi yang aman.',
+      en: 'Born in Russia (1951). World champion 1975–1985, then three-time FIDE world champion (1993, 1996, 1998). Over 160 tournament wins, peak rating 2780. His style is called the "boa constrictor": squeeze slowly, take one square at a time until the opponent cannot breathe. This bot plays the Caro-Kann as Black and likes safe positions.',
+    },
+    book: ['e4 c6 d4 d5 Nd2 dxe4 Nxe4 Nd7', 'e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 d6 c3 O-O h3', 'd4 Nf6 c4 e6 Nf3 b6 g3 Bb7', 'e4 c5 Nf3 e6 d4 cxd4 Nxd4 Nc6'],
+  },
+  {
+    id: 'kramnik', name: 'Vladimir Kramnik', elo: 2817, style: 'solid', tag: { id: 'Juara Dunia 2000–2007', en: 'World Champion 2000–2007' },
+    bio: {
+      id: 'Lahir di Rusia (1975). Tahun 2000 dia ngalahin Kasparov di London dan jadi juara dunia klasik, lalu tahun 2006 menyatukan gelar dengan ngalahin Topalov. Rating tertinggi 2817 (2016). Senjata rahasianya waktu lawan Kasparov: Berlin Defence, yang sejak itu dijuluki "Tembok Berlin" karena susah banget ditembus. Bot ini main Berlin dan Catalan.',
+      en: 'Born in Russia (1975). In 2000 he beat Kasparov in London to become Classical World Champion, then unified the title by beating Topalov in 2006. Peak rating 2817 (2016). His secret weapon against Kasparov was the Berlin Defence, nicknamed "the Berlin Wall" because it is so hard to break. This bot plays the Berlin and the Catalan.',
+    },
+    book: ['e4 e5 Nf3 Nc6 Bb5 Nf6 O-O Nxe4 d4 Nd6 Bxc6 dxc6 dxe5 Nf5 Qxd8+ Kxd8', 'd4 Nf6 c4 e6 g3 d5 Bg2 Be7 Nf3 O-O', 'Nf3 d5 d4 Nf6 c4 e6 g3', 'd4 d5 c4 c6 Nf3 Nf6 Nc3 e6'],
+  },
+  // ---- the strongest women in history ----
+  {
+    id: 'menchik', name: 'Vera Menchik', elo: 2350, era: true, style: 'solid', tag: { id: 'Juara Dunia Putri 1927–1944', en: "Women's World Champion 1927–1944" },
+    bio: {
+      id: 'Lahir di Moskow (1906) dari ayah Ceko dan ibu Inggris, lalu pindah ke Inggris. Juara Dunia Putri pertama (1927) dan nggak pernah lepas gelar itu sampai wafat tahun 1944, akibat serangan udara waktu Perang Dunia II. Delapan kali juara dunia. Dia satu-satunya perempuan di turnamen master zamannya, dan dua kali ngalahin Max Euwe, calon juara dunia. Bot ini main rapi dan sabar.',
+      en: "Born in Moscow (1906) to a Czech father and an English mother, then moved to England. The first Women's World Champion (1927), she never lost the title until her death in 1944 in an air raid during World War II. Eight world titles. She was the only woman in the master tournaments of her day, and beat future world champion Max Euwe twice. This bot plays tidy, patient chess.",
+    },
+    book: ['d4 d5 c4 e6 Nc3 Nf6 Bg5 Be7 e3 O-O', 'e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6', 'd4 Nf6 c4 e6 Nc3 d5'],
+  },
+  {
+    id: 'gaprindashvili', name: 'Nona Gaprindashvili', elo: 2470, style: 'aggro', tag: { id: 'Juara Dunia Putri 1962–1978', en: "Women's World Champion 1962–1978" },
+    bio: {
+      id: 'Lahir di Georgia (1941). Juara Dunia Putri 1962–1978, dan tahun 1978 jadi perempuan pertama yang dapat gelar Grandmaster. Gayanya agresif, dan dia sering main di turnamen putra. Serial Netflix The Queen\'s Gambit sempat bilang dia "nggak pernah lawan laki-laki". Itu salah, dia menggugat, dan Netflix berdamai tahun 2022.',
+      en: "Born in Georgia (1941). Women's World Champion 1962–1978, and in 1978 the first woman ever awarded the Grandmaster title. An aggressive player who often competed in men's events. Netflix's The Queen's Gambit said she had \"never faced men\". That was false; she sued, and Netflix settled in 2022.",
+    },
+    book: ['e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 Nc6', 'd4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Nf3 O-O', 'e4 e5 Nf3 Nc6 Bc4 Bc5'],
+  },
+  {
+    id: 'chiburdanidze', name: 'Maia Chiburdanidze', elo: 2560, tag: { id: 'Juara Dunia Putri 1978–1991', en: "Women's World Champion 1978–1991" },
+    bio: {
+      id: 'Lahir di Kutaisi, Georgia (1961). Umur 17 dia ngerebut gelar Juara Dunia Putri dari Nona Gaprindashvili, rekor termuda sampai dipecahkan Hou Yifan tahun 2010. Pegang gelar 13 tahun (1978–1991), dan jadi perempuan kedua yang dapat gelar Grandmaster (1984). Ikut sembilan tim Olimpiade Catur Putri yang meraih emas.',
+      en: "Born in Kutaisi, Georgia (1961). At 17 she took the Women's World title from Nona Gaprindashvili, the youngest ever until Hou Yifan in 2010. She held it for 13 years (1978–1991) and became the second woman awarded the Grandmaster title (1984). Played on nine gold-medal teams at the Women's Chess Olympiad.",
+    },
+    book: ['e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O', 'd4 Nf6 c4 e6 Nc3 Bb4', 'e4 e6 d4 d5 Nc3 Nf6', 'd4 d5 c4 e6 Nf3 Nf6'],
+  },
+  {
+    id: 'humpy', name: 'Koneru Humpy', elo: 2623, tag: { id: 'GM · Puncak 2623', en: 'GM · Peak 2623' },
+    bio: {
+      id: 'Lahir di India (1987). Tahun 2002, di umur 15, dia jadi perempuan termuda yang dapat gelar Grandmaster, rekor yang cuma dipecahkan Hou Yifan. Tahun 2007 dia jadi perempuan kedua setelah Judit Polgár yang tembus rating 2600, dengan puncak 2623. Dua kali Juara Dunia Catur Cepat Putri (2019 dan 2024).',
+      en: "Born in India (1987). In 2002, at 15, she became the youngest woman to earn the Grandmaster title, a record broken only by Hou Yifan. In 2007 she became the second woman after Judit Polgár to pass 2600, peaking at 2623. Two-time Women's World Rapid Champion (2019 and 2024).",
+    },
+    book: ['e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7', 'd4 Nf6 c4 e6 Nf3 d5 Nc3 Be7', 'e4 c6 d4 d5 e5 Bf5', 'd4 d5 c4 c6 Nf3 Nf6'],
+  },
+  {
+    id: 'hou', name: 'Hou Yifan', elo: 2686, tag: { id: 'Juara Dunia Putri 4×', en: "4× Women's World Champion" },
+    bio: {
+      id: 'Lahir di Tiongkok (1994). Grandmaster putri termuda sepanjang sejarah (14 tahun 6 bulan, 2008) dan Juara Dunia Putri termuda (16 tahun, 2010). Empat kali juara dunia putri; di tiga pertandingan perebutan gelar dia menang 10 kali tanpa kalah sekali pun. Rating tertinggi 2686, dan di umur 26 dia jadi profesor termuda di Universitas Shenzhen. Bot ini suka Ruy Lopez dan Queen\'s Indian.',
+      en: "Born in China (1994). The youngest woman ever to earn the Grandmaster title (14 years 6 months, 2008) and the youngest Women's World Champion (16, in 2010). Four women's world titles; across her three title matches she won 10 games and lost none. Peak rating 2686, and at 26 she became the youngest professor at Shenzhen University. This bot likes the Ruy Lopez and the Queen's Indian.",
+    },
+    book: ['e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3', 'd4 e6 c4 Nf6 Nf3 b6 g3 Ba6', 'e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6', 'd4 Nf6 c4 e6 Nc3 Bb4'],
   },
   {
     id: 'carlsen', name: 'Magnus Carlsen', elo: 2882, tag: { id: 'Juara Dunia 2013–2023', en: 'World Champion 2013–2023' },

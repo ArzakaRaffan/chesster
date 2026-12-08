@@ -92,7 +92,7 @@ export function onlineScreen(app, code) {
     const busy = status !== 'idle';
     const t = tcOf(tc);
     // the wire: a ticker like the bottom of a news channel, built only from real data
-    const wire = [`<b class="live">${L('LANGSUNG', 'LIVE')}</b>`, online ? players(online) : L('Server nyala', 'Server up'),
+    const wire = [`<b class="live">${'LIVE'}</b>`, online ? players(online) : L('Server nyala', 'Server up'),
       ...(board || []).slice(0, 5).map((p, i) => `#${i + 1} ${esc(p.name)} <b>${p.rating}</b>`),
       L('Bullet 1+0: satu menit per pemain', 'Bullet 1+0: one minute each'), L('Tamu main unrated, akun dapat rating', 'Guests play unrated, accounts get a rating'), L('Undang teman lewat link, tanpa login', 'Invite a friend by link, no login')];
     const ticker = wire.map((w) => `<span>${w}</span>`).join('');

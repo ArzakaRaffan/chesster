@@ -6,13 +6,15 @@ import '@lichess-org/chessground/assets/chessground.base.css';
 import '@lichess-org/chessground/assets/chessground.cburnett.css';
 import './style.css';
 import './motion.css';
-import { store, save, resetAll } from './store.js';
-import { L, setLang } from './i18n.js';
+import { store } from './store.js';
+import { L } from './i18n.js';
 import { icon } from './icons.js';
 import { avatar } from './avatars.js';
 import { mascot } from './mascot.js';
 import { initMotion, toggleMute, sfx } from './fx.js';
-import { confirmBox } from './ui.js';
+import { settingsScreen, applyPrefs } from './settings.js';
+import { paperScreen, clipCard } from './paper.js';
+import { maybeTour } from './onboard.js';
 import { playScreen, findBot, BOTS } from './play.js';
 import { LEGENDS } from './data/legends.js';
 import { puzzleScreen } from './puzzles.js';
@@ -29,15 +31,15 @@ import { initMotion as initPrint, transition } from './motion.js';
 import { miniBoard, fenAfter } from './mini.js';
 import { samplePuzzle } from './puzzles.js';
 
+applyPrefs();
 initMotion();
-setLang(store.lang);
 const app = document.getElementById('app');
 const rail = document.getElementById('rail');
 initPrint(app);
 
 const NAV = [
   ['', 'home', () => L('Beranda', 'Home')],
-  ['path', 'path', () => L('Kurikulum', 'Path')],
+  ['path', 'path', () => L('Jalur', 'Path')],
   ['climb', 'climb', () => 'Climb'],
   ['play', 'swords', () => L('Main', 'Play')],
   ['puzzles', 'puzzle', () => 'Puzzle'],
@@ -46,7 +48,7 @@ const NAV = [
 ];
 
 const toolBtns = () => `<a class="iconbtn acct ${session.user ? 'in' : ''}" href="#/account" title="${session.user ? session.user.name.replace(/[<>"&]/g, '') : L('Masuk', 'Sign in')}">${icon('user')}</a>
-  <button class="iconbtn" data-lang title="${L('Ganti ke English', 'Ganti ke Bahasa Indonesia')}">${store.lang === 'en' ? 'EN' : 'ID'}</button>
+  <a class="iconbtn" href="#/settings" title="${L('Pengaturan', 'Settings')}">${icon('gear')}</a>
   <button class="iconbtn" data-mute title="${L('Suara', 'Sound')}">${icon(store.muted ? 'mute' : 'sound')}</button>`;
 
 function renderRail() {
@@ -58,15 +60,12 @@ function renderRail() {
 function markNav() {
   let name = location.hash.replace(/^#\/?/, '').split('/')[0];
   if (name === 'online') name = 'play';
+  if (name === 'paper') name = 'archive';
   rail.querySelectorAll('nav a').forEach((a) => a.classList.toggle('on', a.dataset.r === name));
 }
-// Lang + mute buttons live in the rail (and on the home hero on phones).
+// Mute lives in the rail (and on the home hero on phones); everything else is in #/settings.
 document.addEventListener('click', (e) => {
-  if (e.target.closest('[data-lang]')) {
-    store.lang = store.lang === 'en' ? 'id' : 'en';
-    setLang(store.lang); save();
-    renderRail(); route();
-  } else if (e.target.closest('[data-mute]')) {
+  if (e.target.closest('[data-mute]')) {
     const m = toggleMute();
     document.querySelectorAll('[data-mute]').forEach((b) => (b.innerHTML = icon(m ? 'mute' : 'sound')));
     if (!m) sfx('pop');
@@ -120,44 +119,43 @@ function home(el) {
           <h1>${L('Halo, aku Pino!', "Hi, I'm Pino!")}</h1>
           <p class="intro">${L('Pion kecil yang pengin jadi ratu. Yuk, naik bareng dari <b>400</b> ke <b>1000</b>.', "A little pawn who wants to be a queen. Let's climb from <b>400</b> to <b>1000</b> together.")}</p>
           <div class="rankbox"><span class="rank-badge">${icon(rank[1])}</span>
-            <div><b>${L('Pangkat', 'Rank')}: ${name(rank)}</b> <small class="muted">· ${L('skor', 'score')} ${s}</small>
+            <div><b>Rank: ${name(rank)}</b> <small class="muted">· ${L('skor', 'score')} ${s}</small>
               <div class="progress"><div style="width:${pct}%"></div></div>
-              <small class="muted">${next ? L(`Berikutnya: ${name(next)} (${next[0]})`, `Next: ${name(next)} (${next[0]})`) : L('Pangkat tertinggi!', 'Top rank!')}</small></div>
+              <small class="muted">${next ? L(`Berikutnya: ${name(next)} (${next[0]})`, `Next: ${name(next)} (${next[0]})`) : L('Rank tertinggi!', 'Top rank!')}</small></div>
           </div>
         </div>
       </div>
       ${cur ? `<a class="resume" href="#/play/game">${avatar(cur.av)}<span>${L(`Lanjutkan game lawan <b>${cur.name}</b>`, `Continue your game vs <b>${cur.name}</b>`)}</span>${icon('right')}</a>` : ''}
+      ${!cur && store.clips?.length ? clipCard(store.clips[0]) : ''}
       <div class="daily">
-        <h2>${L('Jadwal hari ini', "Today's plan")} <small class="muted">${L('±20 menit', '~20 min')}</small></h2>
+        <h2>${L('Target hari ini', "Today's plan")} <small class="muted">${L('±20 menit', '~20 min')}</small></h2>
         <div class="goals">
-          ${due ? goal(0, due, L('Ulangan dulu (ingat lagi yang lama)', 'Review first (recall the old stuff)'), '#/path/review') : goal(1, 1, L('Ulangan: beres', 'Review: done'), '#/path')}
-          ${unit ? goal(0, 1, `Unit ${UNITS.indexOf(unit) + 1}: ${L(unit.title)}`, '#/path') : goal(1, 1, L('Kurikulum tamat', 'Curriculum complete'), '#/path')}
+          ${due ? goal(0, due, L('Review dulu (ingat lagi yang kemarin)', 'Review first (recall the old stuff)'), '#/path/review') : goal(1, 1, L('Review: beres', 'Review: done'), '#/path')}
+          ${unit ? goal(0, 1, `Unit ${UNITS.indexOf(unit) + 1}: ${L(unit.title)}`, '#/path') : goal(1, 1, L('Jalur tamat', 'Path complete'), '#/path')}
           ${goal(d.games, 1, L('1 game lawan bot', '1 game vs a bot'), '#/play')}
         </div>
       </div>
-      <p class="foot">${L('Progres disimpan di browser ini.', 'Progress is saved in this browser.')} <button class="link" data-reset>${L('Reset progres', 'Reset progress')}</button></p>
+      ${session.user ? '' : `<p class="foot">${L('Progresmu baru tersimpan di browser ini.', 'Your progress only lives in this browser.')} <a href="#/account">${L('Bikin akun biar aman', 'Make an account to keep it safe')}</a></p>`}
     </div>
     <div class="modes stagger">
-      ${tile(0, '#/climb', 'climb', 'var(--green)', 'Climb', L('Bawa Pino dari baris 2 ke baris 8. Puzzle, duel bot, dan promosi jadi ratu.', 'Take Pino from rank 2 to rank 8. Puzzles, bot duels, then promotion.'),
+      ${tile(0, '#/climb', 'climb', 'var(--green)', 'Climb', L('Bawa Pino dari baris 2 ke baris 8: puzzle, duel bot, lalu promosi jadi ratu.', 'Take Pino from rank 2 to rank 8. Puzzles, bot duels, then promotion.'),
         store.climb ? L(`Run aktif · baris ${store.climb.rank}`, `Run in progress · rank ${store.climb.rank}`) : L(`Rekor: baris ${store.bestFloor || 2}`, `Best: rank ${store.bestFloor || 2}`), `<div class="climb-art">${climbArt()}</div>`, 'feature')}
       ${tile(1, '#/play', 'swords', 'var(--red)', L('Main vs Bot', 'Play a Bot'), L(`${BOTS.length} bot latihan dan ${LEGENDS.length} legenda, dari Dewa Kipas sampai Magnus.`, `${BOTS.length} training bots and ${LEGENDS.length} legends, from Dewa Kipas to Magnus.`), L(`Bot terkuat dikalahkan: ${store.bestBot || '-'}`, `Strongest bot beaten: ${store.bestBot || '-'}`),
         art(`<div class="lineup">${BOTS.slice(0, 6).map((b, k) => `<span style="--k:${k}">${avatar(b.av)}</span>`).join('')}</div>`))}
-      ${tile(2, '#/puzzles', 'puzzle', 'var(--blue)', 'Puzzle', L('3.000 puzzle dari game asli. Bisa nemu mat di diagram ini?', '3,000 puzzles from real games. Can you find the mate here?'), L(`Rating puzzle: ${store.puzzleRating}`, `Puzzle rating: ${store.puzzleRating}`),
+      ${tile(2, pz ? `#/puzzles/mateIn1/${pz.id}` : '#/puzzles', 'puzzle', 'var(--blue)', 'Puzzle', L('3.000 puzzle dari game asli. Bisa nemu mat di diagram ini?', '3,000 puzzles from real games. Can you find the mate here?'), L(`Rating puzzle: ${store.puzzleRating}`, `Puzzle rating: ${store.puzzleRating}`),
         pz ? art(miniBoard(pz.fen, { orientation: pz.side })) : '')}
-      ${tile(3, '#/learn', 'book', 'var(--purple)', L('Belajar', 'Learn'), L('Pelajaran, opening, latihan mat, Kelas Master.', 'Lessons, openings, mate drills, master games.'), L(`${Object.keys(store.lessons).length}/${LESSONS.length} pelajaran`, `${Object.keys(store.lessons).length}/${LESSONS.length} lessons`),
+      ${tile(3, '#/learn', 'book', 'var(--purple)', L('Belajar', 'Learn'), L('Pelajaran, opening, latihan mat, dan Kelas Master.', 'Lessons, openings, mate drills, master games.'), L(`${Object.keys(store.lessons).length}/${LESSONS.length} pelajaran`, `${Object.keys(store.lessons).length}/${LESSONS.length} lessons`),
         art(miniBoard(lesson.diagram.fen)))}
-      ${tile(4, '#/archive', 'history', 'var(--yellow)', L('Arsip Partai', 'Game Archive'), L('Tonton ulang partai legendaris, lalu lanjutkan sendiri.', 'Replay legendary games, then play on yourself.'), L(`${ARCHIVE.length} partai`, `${ARCHIVE.length} games`),
+      ${tile(4, '#/archive', 'history', 'var(--yellow)', L('Game Legendaris', 'Legendary Games'), L('Tonton ulang game legendaris, lalu lanjutin versimu sendiri.', 'Replay legendary games, then play on yourself.'), L(`${ARCHIVE.length} game`, `${ARCHIVE.length} games`),
         art(miniBoard(fenAfter(ARCHIVE[0].pgn))))}
     </div>
   </section>`;
-  el.querySelector('[data-reset]').onclick = async () => {
-    if (await confirmBox({ title: L('Hapus progres?', 'Erase progress?'), text: L('Semua mahkota, rating puzzle, dan run Climb bakal hilang. Nggak bisa dibatalkan.', 'All crowns, puzzle rating and Climb runs will be gone. This cannot be undone.'),
-      ok: L('Hapus semua', 'Erase all'), cancel: L('Batal', 'Cancel'), danger: true, icon: 'reset', mood: 'sad' })) resetAll();
-  };
+  maybeTour();
   return null;
 }
 
-const routes = { '': home, path: pathScreen, play: playScreen, online: onlineScreen, account: accountScreen, puzzles: puzzleScreen, learn: learnScreen, climb: climbScreen, archive: archiveScreen };
+const routes = { '': home, path: pathScreen, play: playScreen, online: onlineScreen, account: accountScreen, puzzles: puzzleScreen, learn: learnScreen, climb: climbScreen, archive: archiveScreen, paper: paperScreen,
+  settings: (el) => settingsScreen(el, (k) => { if (k === 'lang') { renderRail(); route(); } }) };
 
 let cleanup = null;
 export function route() {
@@ -175,6 +173,6 @@ renderRail();
 route();
 // account + progress pull happen in the background; redraw if the server had newer progress
 initAccount().then((changed) => {
-  if (changed) { setLang(store.lang); route(); }
+  if (changed) { applyPrefs(); route(); }
   renderRail();
 });

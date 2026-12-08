@@ -23,7 +23,18 @@ const defaults = () => ({
   lineReview: {},  // openingLineId -> { box, due }
   middle: {},      // middlegame challenge id -> true
   rushBest: 0,
+  onboarded: false,
+  rivals: {},      // botId -> { w, d, l, streak, last: 'win'|'loss'|'draw' } (bots remember you)
+  clips: [],       // newest first: front pages printed after your games (max 30), see paper.js
+  clipNo: 0,       // edition counter for those front pages
+  // settings
+  theme: 'auto',   // 'auto' | 'light' | 'dark'
+  boardTheme: 'koran',
+  coords: true,
+  dests: true,
+  motion: 'full',  // 'full' | 'calm'
 });
+const PREFS = ['lang', 'muted', 'theme', 'boardTheme', 'coords', 'dests', 'motion', 'onboarded'];
 
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { /* corrupted -> start fresh */ }
@@ -34,4 +45,5 @@ export const onSave = (fn) => listeners.push(fn);
 export const save = () => { localStorage.setItem(KEY, JSON.stringify(store)); listeners.forEach((fn) => fn()); };
 /** Swap the whole store (progress pulled from the account). */
 export const replaceStore = (data) => { for (const k of Object.keys(store)) delete store[k]; Object.assign(store, defaults(), data); localStorage.setItem(KEY, JSON.stringify(store)); };
-export const resetAll = () => { const { lang, muted } = store; localStorage.setItem(KEY, JSON.stringify({ lang, muted })); location.reload(); };
+/** Erase progress, keep settings. */
+export const resetAll = () => { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(PREFS.map((k) => [k, store[k]])))); location.reload(); };
