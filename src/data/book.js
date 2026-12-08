@@ -3,6 +3,7 @@
 import { Chess } from 'chess.js';
 import { OPENINGS, MASTER_GAMES } from './content.js';
 import { LEGENDS } from './legends.js';
+import { DEEP_LINES } from './openings.js';
 
 export const NAMED = [
   ['e4', "King's Pawn Opening"], ['d4', "Queen's Pawn Opening"], ['c4', 'English Opening'], ['Nf3', 'Réti Opening'], ['e3', "Van 't Kruijs Opening"],
@@ -47,7 +48,7 @@ function build() {
     if (name) KEYS.set(key(c.fen()), name);
   };
   for (const [line, name] of NAMED) walk(line.split(' '), name);
-  for (const o of OPENINGS) walk(o.moves.map((m) => m[0]), '', 16);
+  for (const o of [...OPENINGS, ...DEEP_LINES.filter((l) => l.kind !== 'trap')]) walk(o.moves.map((m) => m[0]), '', 16);
   for (const g of MASTER_GAMES) walk(g.moves.map((m) => m[0]), '', 10);
   for (const l of LEGENDS) for (const line of l.book || []) walk(line.split(' '));
 }

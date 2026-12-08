@@ -1,5 +1,7 @@
-import '@fontsource/lilita-one';
-import '@fontsource-variable/nunito';
+import '@fontsource-variable/source-serif-4/opsz.css';
+import '@fontsource-variable/source-serif-4/opsz-italic.css';
+import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource/ibm-plex-mono/600.css';
 import '@lichess-org/chessground/assets/chessground.base.css';
 import '@lichess-org/chessground/assets/chessground.cburnett.css';
 import './style.css';
@@ -16,6 +18,8 @@ import { puzzleScreen } from './puzzles.js';
 import { learnScreen } from './learn.js';
 import { climbScreen } from './climb.js';
 import { archiveScreen } from './watch.js';
+import { pathScreen, currentUnit, dueUnits, dueRedo } from './path.js';
+import { UNITS } from './data/curriculum.js';
 import { ARCHIVE } from './data/archive.js';
 import { LESSONS } from './data/content.js';
 
@@ -26,6 +30,7 @@ const rail = document.getElementById('rail');
 
 const NAV = [
   ['', 'home', () => L('Beranda', 'Home')],
+  ['path', 'path', () => L('Kurikulum', 'Path')],
   ['climb', 'climb', () => 'Climb'],
   ['play', 'swords', () => L('Main', 'Play')],
   ['puzzles', 'puzzle', () => 'Puzzle'],
@@ -86,6 +91,7 @@ function home(el) {
   const pct = next ? Math.max(4, Math.min(100, ((s - rank[0]) / (next[0] - rank[0])) * 100)) : 100;
   const name = (r) => L(r[2], r[3]);
   const cur = store.current && findBot(store.current.bot, store.current.elo);
+  const unit = currentUnit(), due = dueUnits().length + Math.min(2, dueRedo().length);
   const tile = (i, href, ic, c, title, desc, foot, extra = '', cls = '') => `<a class="tile ${cls}" href="${href}" style="--i:${i};--c:${c}">
     <span class="tile-ic">${icon(ic)}</span><h3>${title}</h3><p>${desc}</p>${extra}<small>${foot}</small></a>`;
   el.innerHTML = `<section class="home">
@@ -105,10 +111,10 @@ function home(el) {
       </div>
       ${cur ? `<a class="resume" href="#/play/game">${avatar(cur.av)}<span>${L(`Lanjutkan game lawan <b>${cur.name}</b>`, `Continue your game vs <b>${cur.name}</b>`)}</span>${icon('right')}</a>` : ''}
       <div class="daily">
-        <h2>${L('Target hari ini', "Today's goals")} <small class="muted">${L('±20 menit', '~20 min')}</small></h2>
+        <h2>${L('Jadwal hari ini', "Today's plan")} <small class="muted">${L('±20 menit', '~20 min')}</small></h2>
         <div class="goals">
-          ${goal(d.puzzles, 10, L('10 puzzle taktik', '10 tactics puzzles'), '#/puzzles/mix')}
-          ${goal(d.learn, 1, L('1 pelajaran', '1 lesson'), '#/learn')}
+          ${due ? goal(0, due, L('Ulangan dulu (ingat lagi yang lama)', 'Review first (recall the old stuff)'), '#/path/review') : goal(1, 1, L('Ulangan: beres', 'Review: done'), '#/path')}
+          ${unit ? goal(0, 1, `Unit ${UNITS.indexOf(unit) + 1}: ${L(unit.title)}`, '#/path') : goal(1, 1, L('Kurikulum tamat', 'Curriculum complete'), '#/path')}
           ${goal(d.games, 1, L('1 game lawan bot', '1 game vs a bot'), '#/play')}
         </div>
       </div>
@@ -130,7 +136,7 @@ function home(el) {
   return null;
 }
 
-const routes = { '': home, play: playScreen, puzzles: puzzleScreen, learn: learnScreen, climb: climbScreen, archive: archiveScreen };
+const routes = { '': home, path: pathScreen, play: playScreen, puzzles: puzzleScreen, learn: learnScreen, climb: climbScreen, archive: archiveScreen };
 
 let cleanup = null;
 export function route() {

@@ -75,7 +75,7 @@ export function startPuzzle(board, p, cb) {
     const want = p.moves[i];
     const uci = mv.from + mv.to;
     board.setLayer('hint', []);
-    const ok = uci === want.slice(0, 4) || board.chess.isCheckmate();
+    const ok = (uci === want.slice(0, 4) && (!want[4] || mv.promotion === want[4])) || board.chess.isCheckmate();
     board.setUser(null);
     if (!ok) {
       failed = true;
@@ -83,7 +83,6 @@ export function startPuzzle(board, p, cb) {
       setTimeout(() => { if (!cancelled) { board.undo(); board.setUser(userColor); } }, 500);
       return;
     }
-    if (want[4] && mv.promotion !== want[4]) { board.undo(); board.move(want); }
     i++;
     if (i >= p.moves.length || board.chess.isCheckmate()) return finish();
     cb.onRight();
@@ -116,13 +115,87 @@ export function startPuzzle(board, p, cb) {
 
 const sideName = (c) => (c === 'white' ? L('putih', 'White') : L('hitam', 'Black'));
 
+/** Puzzle Rush: 3 minutes, 3 strikes, puzzles get harder each solve. Unrated (speed, not accuracy, is the point). */
+function rush(app) {
+  const SECS = 180, STRIKES = 3;
+  app.innerHTML = gameHtml({
+    panel: `<div class="panel-head"><a href="#/puzzles" class="back">${icon('left')}</a><h2>Puzzle Rush</h2></div>
+      <div class="rush-hud"><div><small>${L('Waktu', 'Time')}</small><b class="clock">3:00</b></div><div><small>${L('Skor', 'Score')}</small><b class="score">0</b></div>
+        <div><small>${L('Nyawa', 'Strikes')}</small><b class="strikes">${'<i></i>'.repeat(STRIKES)}</b></div></div>
+      <div class="coach"></div>
+      <div class="tools"><button data-a="go" class="primary">${icon('play')}<span>${L('Mulai', 'Start')}</span></button></div>`,
+  });
+  const $ = (s) => app.querySelector(s);
+  const coachEl = $('.coach');
+  const board = new Board($('.board'));
+  let run = null, score = 0, strikes = 0, left = SECS, timer = 0, over = true;
+  const seen = [];
+  const tick = () => {
+    left--;
+    $('.clock').textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+    $('.clock').classList.toggle('low', left <= 20);
+    if (left <= 0) end(L('Waktu habis!', "Time's up!"));
+  };
+  function next() {
+    run?.cancel();
+    const p = pickPuzzle('mix', 400 + score * 45, seen);
+    seen.push(p.id);
+    let missed = false;
+    run = startPuzzle(board, p, {
+      onStart: (c) => say(coachEl, L(`Kamu <b>${sideName(c)}</b>. Gas!`, `You are <b>${sideName(c)}</b>. Go!`), 'happy'),
+      onRight: () => sfx('good'),
+      onWrong: () => {
+        if (missed || over) return;
+        missed = true; strikes++;
+        sfx('bad');
+        app.querySelectorAll('.strikes i')[strikes - 1]?.classList.add('x');
+        stamp(board.wrap, 'X', 'bad', { hold: 300 });
+        if (strikes >= STRIKES) return end(L('Tiga kali salah.', 'Three strikes.'));
+        setTimeout(() => { if (!over) next(); }, 600);
+      },
+      onSolved: () => {
+        if (over || missed) return;
+        score++;
+        $('.score').textContent = score;
+        stamp(board.wrap, `+1`, 'good', { hold: 200 });
+        setTimeout(() => { if (!over) next(); }, 350);
+      },
+    });
+  }
+  function end(why) {
+    over = true;
+    clearInterval(timer);
+    run?.cancel();
+    board.setUser(null);
+    const best = score > store.rushBest;
+    if (best) { store.rushBest = score; save(); confetti(80); }
+    bumpDaily('puzzles');
+    say(coachEl, `<h3>${why} ${L('Skor', 'Score')}: ${score}</h3><p>${best ? L('Rekor baru!', 'New best!') : L(`Rekormu ${store.rushBest}.`, `Your best is ${store.rushBest}.`)}</p>`, best ? 'wow' : 'think');
+    $('[data-a=go]').innerHTML = `${icon('reset')}<span>${L('Main lagi', 'Again')}</span>`;
+  }
+  $('.tools').onclick = (e) => {
+    if (!e.target.closest('[data-a=go]')) return;
+    score = 0; strikes = 0; left = SECS; over = false; seen.length = 0;
+    $('.score').textContent = 0; $('.clock').textContent = '3:00';
+    app.querySelectorAll('.strikes i').forEach((x) => x.classList.remove('x'));
+    clearInterval(timer); timer = setInterval(tick, 1000);
+    $('[data-a=go]').innerHTML = `${icon('flag')}<span>${L('Berhenti', 'Stop')}</span>`;
+    $('[data-a=go]').onclick = (ev) => { if (!over) { ev.stopPropagation(); end(L('Berhenti.', 'Stopped.')); $('[data-a=go]').onclick = null; } };
+    next();
+  };
+  say(coachEl, L('Selesaikan sebanyak mungkin puzzle dalam 3 menit. Salah 3 kali, selesai. Soal makin susah tiap kamu benar.', 'Solve as many as you can in 3 minutes. Three misses ends the run. Each solve makes the next one harder.'), 'happy');
+  return () => { over = true; clearInterval(timer); run?.cancel(); board.destroy(); };
+}
+
 /** #/puzzles and #/puzzles/<theme> */
 export function puzzleScreen(app, theme) {
+  if (theme === 'rush') return rush(app);
   if (!theme || !THEMES[theme]) {
     app.innerHTML = `<section class="page">
       <div class="page-head"><h1 class="grow">${L('Puzzle Taktik', 'Tactics Puzzles')}</h1>
         <span class="chip bulb">${icon('star')} ${L('Rating', 'Rating')} ${store.puzzleRating}</span></div>
-      <div class="grid themes fill stagger">${Object.entries(THEMES).map(([k, t], i) => {
+      <div class="grid themes fill stagger"><a class="tile rush-tile" href="#/puzzles/rush" style="--i:0;--c:var(--red)"><span class="tile-ic">${icon('bolt')}</span>
+          <div class="txt"><h3>Puzzle Rush</h3><p>${L('3 menit, 3 nyawa. Soal makin susah. Berapa yang bisa kamu selesaikan?', '3 minutes, 3 strikes, rising difficulty. How many can you solve?')}</p><small>${L('Rekor', 'Best')}: ${store.rushBest}</small></div></a>${Object.entries(THEMES).map(([k, t], i) => {
         const pool = poolFor(k);
         const solved = pool.filter((p) => store.solved[p.id]).length;
         return `<a class="tile" href="#/puzzles/${k}" style="--i:${i};--c:${t.c}"><span class="tile-ic">${icon(t.icon)}</span>
@@ -172,6 +245,7 @@ export function puzzleScreen(app, theme) {
   function record(ok) {
     const before = store.puzzleRating;
     const d = recordPuzzle(current, ok);
+    if (!ok) { store.redo[current.id] = new Date(Date.now() + 864e5).toISOString().slice(0, 10); save(); }
     streak = ok ? streak + 1 : 0;
     countUp($('.pr'), before, store.puzzleRating);
     $('.delta').textContent = ` ${d >= 0 ? '+' : ''}${d}`;

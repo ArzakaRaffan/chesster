@@ -1,8 +1,13 @@
 // Lessons, opening/master-game trainer, checkmate drills.
 import { Chessground } from '@lichess-org/chessground';
-import { Board, gameHtml, boardSlot } from './board.js';
+import { Board, gameHtml, boardSlot, lShapes } from './board.js';
 import { analyse } from './engine.js';
 import { LESSONS, OPENINGS, MATE_DRILLS, MASTER_GAMES } from './data/content.js';
+import { DEEP_LINES, FAMILIES } from './data/openings.js';
+import { MIDDLEGAMES } from './data/middlegames.js';
+import { REVIEW_DAYS } from './data/curriculum.js';
+import { winChance } from './coach.js';
+import { Chess } from 'chess.js';
 import { THEMES, bumpDaily } from './puzzles.js';
 import { store, save } from './store.js';
 import { say } from './mascot.js';
@@ -11,18 +16,32 @@ import { icon } from './icons.js';
 import { pname } from './coach.js';
 import { stamp, confetti, sfx } from './fx.js';
 
-const LINES = [...OPENINGS, ...MASTER_GAMES];
+export const LINES = [...OPENINGS, ...DEEP_LINES, ...MASTER_GAMES];
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const stars = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
 const back = (href = '#/learn') => `<a href="${href}" class="back">${icon('left')}</a>`;
+const KIND = { main: { id: 'Jalur utama', en: 'Main line' }, side: { id: 'Variasi', en: 'Sideline' }, trap: { id: 'Jebakan', en: 'Trap' } };
+
+// Spaced review of memorised lines (Leitner boxes over REVIEW_DAYS).
+const today = () => new Date().toISOString().slice(0, 10);
+const addDays = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+export const lineDue = (id) => store.lineReview?.[id] && store.lineReview[id].due <= today();
+function scheduleLine(id, perfect) {
+  store.lineReview ||= {};
+  const r = store.lineReview[id] || { box: -1 };
+  r.box = perfect ? Math.min(REVIEW_DAYS.length - 1, r.box + 1) : 0;
+  r.due = addDays(REVIEW_DAYS[r.box]);
+  store.lineReview[id] = r;
+}
 
 let tab = 'lessons';
 export function learnScreen(app, kind, id) {
   if (kind === 'lesson') return lessonPage(app, LESSONS.find((l) => l.id === id));
   if (kind === 'line') return lineTrainer(app, LINES.find((l) => l.id === id));
   if (kind === 'mate') return mateDrill(app, MATE_DRILLS.find((d) => d.id === id));
+  if (kind === 'middle') return middleChallenge(app, MIDDLEGAMES.find((m) => m.id === id));
 
-  const TABS = [['lessons', 'book', L('Pelajaran', 'Lessons')], ['openings', 'knight', 'Opening'], ['mates', 'king', L('Latihan Mat', 'Mate Drills')], ['masters', 'crown', L('Kelas Master', 'Master Class')]];
+  const TABS = [['lessons', 'book', L('Pelajaran', 'Lessons')], ['openings', 'knight', 'Opening'], ['middle', 'swords', 'Middlegame'], ['mates', 'king', L('Latihan Mat', 'Mate Drills')], ['masters', 'crown', L('Kelas Master', 'Master Class')]];
   app.innerHTML = `<section class="page">
     <div class="page-head"><h1 class="grow">${L('Belajar', 'Learn')}</h1>
       <div class="tabs">${TABS.map(([k, ic, label]) => `<button data-t="${k}">${icon(ic)}${label}</button>`).join('')}</div></div>
@@ -36,8 +55,16 @@ export function learnScreen(app, kind, id) {
     const done = store.lessons;
     grid.innerHTML = {
       lessons: () => LESSONS.map((l, i) => tile(i, `#/learn/lesson/${l.id}`, `<span class="num ${done[l.id] ? 'done' : ''}">${done[l.id] ? icon('check') : i + 1}</span>`, L(l.title), '', L(l.tag))).join(''),
-      openings: () => OPENINGS.map((o, i) => tile(i, `#/learn/line/${o.id}`, ic('pawn', o.side === 'black' ? 'dark' : ''), `${L(o.name)} ${store.openings[o.id] ? icon('check', 'ok') : ''}`, L(o.desc),
-        o.side === 'white' ? L('Kamu main putih', 'You play White') : L('Kamu main hitam', 'You play Black'), o.side === 'white' ? '#f1ead8' : '#8a7fa8')).join(''),
+      openings: () => FAMILIES.map((f) => `<section class="family"><header><h3>${L(f.name)}</h3><p class="muted small">${L(f.who)}</p>
+          <ul class="ideas">${L(f.ideas).map((x) => `<li>${x}</li>`).join('')}</ul></header>
+          <div class="family-lines">${f.lines.map((lid) => {
+            const o = LINES.find((x) => x.id === lid);
+            const st = store.openings[lid];
+            return `<a class="line-row" href="#/learn/line/${lid}"><span class="kind ${o.kind || 'main'}">${L(KIND[o.kind || 'main'])}</span>
+              <span class="nm">${L(o.name)}</span><small class="muted">${o.moves.length} ${L('langkah', 'plies')}</small>
+              <span class="st">${lineDue(lid) ? `<b class="due">${L('ulang', 'review')}</b>` : st === 2 ? icon('check', 'ok') : st ? '·' : ''}</span></a>`;
+          }).join('')}</div></section>`).join(''),
+      middle: () => MIDDLEGAMES.map((m, i) => tile(i, `#/learn/middle/${m.id}`, ic('swords'), `${L(m.title)} ${store.middle?.[m.id] ? icon('check', 'ok') : ''}`, L(m.theme), '', 'var(--red)')).join(''),
       mates: () => MATE_DRILLS.map((d, i) => tile(i, `#/learn/mate/${d.id}`, ic('king'), L(d.name), `<span class="stars">${stars(store.mates[d.id] || 0)}</span>`,
         L(`Maksimal ${d.limit} langkah`, `${d.limit} moves max`), 'var(--purple)')).join(''),
       masters: () => MASTER_GAMES.map((g, i) => tile(i, `#/learn/line/${g.id}`, ic('crown'), `${L(g.name)} ${store.openings[g.id] ? icon('check', 'ok') : ''}`, L(g.desc),
@@ -74,13 +101,13 @@ function lessonPage(app, l) {
         ${nextL ? `<a class="btn" href="#/learn/lesson/${nextL.id}">${L('Berikutnya', 'Next')} ${icon('right')}</a>` : ''}
       </div>
     </aside></section>`;
-  const cg = Chessground(app.querySelector('.board'), { fen: diags[0].fen, viewOnly: true, coordinates: true, drawable: { autoShapes: diags[0].shapes } });
+  const cg = Chessground(app.querySelector('.board'), { fen: diags[0].fen, viewOnly: true, coordinates: true, drawable: { autoShapes: lShapes(diags[0].shapes) } });
   app.querySelector('.seg')?.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
     app.querySelectorAll('.seg button').forEach((x) => x.classList.toggle('on', x === b));
     const d = diags[+b.dataset.d];
-    cg.set({ fen: d.fen, drawable: { autoShapes: d.shapes } });
+    cg.set({ fen: d.fen, drawable: { autoShapes: lShapes(d.shapes) } });
     sfx('move');
   });
   if (!store.lessons[l.id]) { store.lessons[l.id] = true; bumpDaily('learn'); save(); }
@@ -120,7 +147,9 @@ function lineTrainer(app, line) {
     if (i >= line.moves.length) {
       board.setUser(null);
       const perfect = mistakes === 0;
-      store.openings[line.id] = true; bumpDaily('learn'); save();
+      store.openings[line.id] = Math.max(+store.openings[line.id] || 0, perfect ? 2 : 1);
+      if (!master) scheduleLine(line.id, perfect);
+      bumpDaily('learn'); save();
       stamp(board.wrap, perfect ? L('SEMPURNA!', 'PERFECT!') : L('HAFAL!', 'NAILED IT!'), perfect ? 'gold' : 'good', { big: perfect });
       if (perfect) confetti(80);
       say(coachEl, `<h3>${perfect ? L('Sempurna!', 'Perfect!') : L('Selesai!', 'Done!')}</h3><p>${perfect ? L('Nggak salah sekali pun.', 'Not a single mistake.') : L(`${mistakes} kali salah tebak. Ulangi sampai sempurna!`, `${mistakes} wrong guesses. Go again until it's perfect!`)}</p>
@@ -182,6 +211,77 @@ function lineTrainer(app, line) {
   };
   restart();
   return () => { gone = true; clearTimeout(timer); board.destroy(); };
+}
+
+/** Find the plan move in a typical middlegame. Graded by Stockfish: the key move or anything close to best counts. */
+function middleChallenge(app, m) {
+  if (!m) { location.hash = '#/learn'; return null; }
+  tab = 'middle';
+  const start = new Chess();
+  for (const s of m.setup.split(' ')) start.move(s);
+  const side = start.turn() === 'w' ? 'white' : 'black';
+  const next = MIDDLEGAMES[MIDDLEGAMES.indexOf(m) + 1];
+  app.innerHTML = gameHtml({
+    panel: `<div class="panel-head">${back()}<h2>${L(m.title)}</h2></div>
+      <p class="kicker">${L(m.theme)} · ${side === 'white' ? L('Putih jalan', 'White to move') : L('Hitam jalan', 'Black to move')}</p>
+      <div class="coach"></div>
+      <div class="tools">
+        <button data-a="hint">${icon('bulb')}<span>${L('Petunjuk', 'Hint')}</span></button>
+        <button data-a="show">${icon('eye')}<span>${L('Jawaban', 'Answer')}</span></button>
+        <button data-a="restart">${icon('reset')}<span>${L('Ulang', 'Restart')}</span></button>
+      </div>`,
+  });
+  const $ = (s) => app.querySelector(s);
+  const coachEl = $('.coach');
+  const board = new Board($('.board'), { orientation: side });
+  let gone = false, tries = 0;
+  const best = analyse(start.fen(), { depth: 14, multipv: 1 });
+  const keyMove = () => start.moves({ verbose: true }).find((x) => x.san === m.key[0]);
+  const done = (ok) => {
+    board.setUser(null);
+    const k = keyMove();
+    board.setLayer('hint', [{ orig: k.from, dest: k.to, brush: 'green' }]);
+    if (ok) { store.middle ||= {}; store.middle[m.id] = true; bumpDaily('learn'); save(); stamp(board.wrap, L('RENCANA TEPAT!', 'GOOD PLAN!'), 'good'); }
+    const pgn = (() => { const c = new Chess(); for (const s of m.setup.split(' ')) c.move(s); return c.pgn(); })();
+    say(coachEl, `${L(m.explain)}
+      <div class="row"><button class="btn" data-a="play">${icon('swords')} ${L('Mainkan posisi ini', 'Play it out')}</button>${next ? `<a class="btn primary" href="#/learn/middle/${next.id}">${L('Berikutnya', 'Next')} ${icon('right')}</a>` : ''}</div>`, ok ? 'wow' : 'think');
+    coachEl.querySelector('[data-a=play]').onclick = () => {
+      store.current = { bot: 'laras', color: side, assisted: true, pgn, started: true };
+      save(); location.hash = '#/play/game';
+    };
+  };
+  board.onMove = async (mv) => {
+    board.setUser(null);
+    if (m.key.includes(mv.san)) return done(true);
+    say(coachEl, `<span class="dots">${L('Pino cek pakai engine', 'Pino is checking with the engine')}</span>`, 'think');
+    const [b] = await best;
+    const [after] = board.chess.isGameOver() ? [{ score: board.chess.isCheckmate() ? -100000 : 0 }] : await analyse(mv.after, { depth: 14, multipv: 1 });
+    if (gone) return;
+    if (winChance(b.score) - winChance(-after.score) < 0.07) {
+      stamp(board.wrap, L('BAGUS!', 'GOOD!'), 'good');
+      return done(true);
+    }
+    tries++;
+    sfx('bad');
+    board.undo();
+    board.setUser(side);
+    say(coachEl, tries >= 2 ? `${L('Belum. Baca lagi pertanyaannya, lalu coba petunjuk.', 'Not yet. Reread the question, then try the hint.')}` : L('Langkah itu bikin posisimu lebih jelek. Coba pikir rencananya dulu, bukan cuma satu langkah.', 'That one makes your position worse. Think about the plan first, not just one move.'), 'worried');
+  };
+  function restart() {
+    tries = 0;
+    board.layers = {};
+    board.load(start.fen());
+    board.setUser(side);
+    say(coachEl, L(m.prompt), 'think');
+  }
+  app.querySelector('.panel').onclick = (e) => {
+    const a = e.target.closest('button')?.dataset.a;
+    if (a === 'restart') restart();
+    if (a === 'hint' && board.user) board.setLayer('hint', [{ orig: keyMove().from, brush: 'yellow' }]);
+    if (a === 'show' && board.user) done(false);
+  };
+  restart();
+  return () => { gone = true; board.destroy(); };
 }
 
 /** Checkmate a lone king against Stockfish within a move limit. */

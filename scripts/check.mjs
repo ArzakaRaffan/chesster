@@ -84,6 +84,35 @@ for (const [line, name] of NAMED) { const c = new Chess(); for (const s of line.
   assert.equal(openingName(s), 'Stafford Gambit');
 }
 console.log(`ok: ${NAMED.length} named opening lines legal, The Cow plays out`);
+
+// curriculum, deep openings, middlegames
+import { DEEP_LINES, FAMILIES } from '../src/data/openings.js';
+import { MIDDLEGAMES } from '../src/data/middlegames.js';
+import { UNITS, STAGES } from '../src/data/curriculum.js';
+const THEME_KEYS = ['mix', 'hangingPiece', 'mateIn1', 'fork', 'pin', 'skewer', 'backRankMate', 'discoveredAttack', 'mateIn2', 'trappedPiece', 'opening', 'endgame'];
+for (const l of DEEP_LINES) {
+  bi(l.name, l.id); bi(l.desc, l.id);
+  const c = new Chess();
+  for (const m of l.moves) { assert.ok(c.move(m[0]), `${l.id} ${m[0]}`); assert.ok(m[1] && m[2], `${l.id} ${m[0]} text`); }
+  assert.equal(l.moves.length % 2 === 1 ? 'white' : 'black', l.side, `${l.id}: line should end on the learner's move`);
+}
+const allLines = new Set([...OPENINGS, ...DEEP_LINES].map((l) => l.id));
+for (const f of FAMILIES) { bi(f.name, f.id); bi(f.who, f.id); for (const id of f.lines) assert.ok(allLines.has(id), `${f.id}: ${id}`); }
+for (const m of MIDDLEGAMES) {
+  const c = new Chess();
+  for (const s of m.setup.split(' ')) assert.ok(c.move(s), `${m.id} setup ${s}`);
+  for (const k of m.key) assert.ok(c.moves().includes(k), `${m.id} key ${k}`);
+  bi(m.title, m.id); bi(m.prompt, m.id); bi(m.explain, m.id); bi(m.theme, m.id);
+}
+const lessonIds = new Set(LESSONS.map((l) => l.id));
+for (const u of UNITS) {
+  assert.ok(lessonIds.has(u.lesson), `${u.id} lesson ${u.lesson}`);
+  assert.ok(STAGES.some((s) => s.n === u.stage), `${u.id} stage`);
+  bi(u.title, u.id); bi(u.goal, u.id);
+  if (u.task.theme) assert.ok(THEME_KEYS.includes(u.task.theme) && puzzles.some((p) => u.task.theme === 'mix' || p.themes.includes(u.task.theme)), `${u.id} theme`);
+  for (const id of u.task.ids || []) assert.ok(allLines.has(id) || MATE_DRILLS.some((d) => d.id === id), `${u.id} ${id}`);
+}
+console.log(`ok: ${UNITS.length} curriculum units, ${DEEP_LINES.length} deep lines, ${MIDDLEGAMES.length} middlegames`);
 assert.equal(bookMove(['e4 e5 Nf3'], ['e4', 'e5']), 'Nf3');
 assert.equal(bookMove(['e4 e5 Nf3'], ['d4']), null);
 for (const l of LESSONS) { bi(l.title, l.id); bi(l.body, l.id); bi(l.tag, l.id); }

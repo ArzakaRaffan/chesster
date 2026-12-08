@@ -1,5 +1,6 @@
 // Juice: synthesized sounds (WebAudio, no files), real spring motion, stamps, particles, confetti, king topple, VS intro.
 import { store, save } from './store.js';
+import { L } from './i18n.js';
 
 // ---------- spring physics -> CSS linear() easing ----------
 function spring(stiffness, damping) {
@@ -12,8 +13,8 @@ function spring(stiffness, damping) {
   return { easing: `linear(${pts.join(',')})`, ms: Math.round(dur * 1000) };
 }
 const canLinear = typeof CSS !== 'undefined' && CSS.supports('transition-timing-function', 'linear(0, 1)');
-export const BOUNCY = canLinear ? spring(260, 13) : { easing: 'cubic-bezier(.2,1.6,.4,1)', ms: 560 };
-export const SOFT = canLinear ? spring(220, 22) : { easing: 'cubic-bezier(.2,1.15,.4,1)', ms: 480 };
+export const BOUNCY = canLinear ? spring(300, 30) : { easing: 'cubic-bezier(.2,1.6,.4,1)', ms: 560 };
+export const SOFT = canLinear ? spring(220, 26) : { easing: 'cubic-bezier(.2,1.15,.4,1)', ms: 480 };
 /** Push the spring curves into CSS so stylesheet animations use them too. */
 export function initMotion() {
   const s = document.documentElement.style;
@@ -97,47 +98,25 @@ export function shake(el, power = 8, ms = 380) {
   el.animate(k, { duration: ms, easing: 'ease-out' });
 }
 
-function flashOn(host, c = '#fff', peak = 0.55) {
-  const f = document.createElement('i');
-  f.className = 'flash';
-  f.style.setProperty('--c', c);
-  host.append(f);
-  f.animate([{ opacity: 0 }, { opacity: peak, offset: 0.25 }, { opacity: 0 }], { duration: 320, easing: 'ease-out' }).onfinish = () => f.remove();
-}
-const COLORS = { good: '#7ed957', bad: '#ff5d5d', info: '#5cc8ff', gold: '#ffd24d', mate: '#ffd24d', purple: '#b592ff' };
 
-/**
- * Motion-graphic stamp: color flash, spinning ray burst, plate slams in on a spring,
- * letters drop in one by one, host shakes on impact, then everything blows away.
- */
+/** Rubber stamp: the plate presses down once (quick, no bounce), sits, then fades like drying ink. */
 export function stamp(host, text, kind = 'good', { big = false, hold = 800 } = {}) {
   if (!host) return;
-  host.querySelectorAll('.stamp, .rays').forEach((e) => e.remove());
-  const c = COLORS[kind] || '#fff';
+  host.querySelectorAll('.stamp').forEach((e) => e.remove());
   const el = document.createElement('div');
   el.className = `stamp ${kind} ${big ? 'big' : ''}`;
   el.style.translate = '-50% -50%';
-  el.innerHTML = [...text].map((ch) => `<span class="ltr">${ch === ' ' ? '&nbsp;' : ch}</span>`).join('');
-  const rays = document.createElement('div');
-  rays.className = 'rays';
-  rays.style.setProperty('--c', c);
-  host.append(rays, el);
-  if (reduce()) { setTimeout(() => { el.remove(); rays.remove(); }, hold + 300); return; }
-  const r = rnd(-7, 3);
-  flashOn(host, c);
-  rays.animate([{ transform: 'scale(.2) rotate(0deg)', opacity: 0 }, { transform: 'scale(1) rotate(25deg)', opacity: 0.6, offset: 0.3 }, { transform: 'scale(1.25) rotate(60deg)', opacity: 0 }],
-    { duration: hold + 500, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' }).onfinish = () => rays.remove();
-  el.animate([{ transform: `scale(2.6) rotate(${r - 18}deg)`, opacity: 0 }, { transform: `scale(1) rotate(${r}deg)`, opacity: 1 }],
-    { duration: BOUNCY.ms, easing: BOUNCY.easing, fill: 'forwards' });
-  el.querySelectorAll('.ltr').forEach((s, i) => s.animate(
-    [{ transform: `translateY(-70%) scale(1.9) rotate(${rnd(-25, 25)}deg)`, opacity: 0 }, { transform: 'none', opacity: 1 }],
-    { duration: BOUNCY.ms, delay: 60 + i * 38, easing: BOUNCY.easing, fill: 'backwards' }));
+  el.textContent = text;
+  host.append(el);
+  if (reduce()) { setTimeout(() => el.remove(), hold + 300); return; }
+  const r = rnd(-9, -3);
+  el.animate([{ transform: `scale(1.35) rotate(${r}deg)`, opacity: 0 }, { transform: `scale(.97) rotate(${r}deg)`, opacity: 1, offset: 0.7 }, { transform: `scale(1) rotate(${r}deg)`, opacity: 1 }],
+    { duration: 170, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' });
   sfx('stamp');
-  setTimeout(() => shake(host, big ? 14 : 7), 90);
+  setTimeout(() => shake(host, big ? 5 : 3, 160), 120);
   setTimeout(() => {
-    el.animate([{ transform: `scale(1) rotate(${r}deg)`, opacity: 1, filter: 'blur(0)' }, { transform: `scale(1.3) rotate(${r + 4}deg)`, opacity: 0, filter: 'blur(4px)' }],
-      { duration: 260, easing: 'cubic-bezier(.5,0,.9,.4)', fill: 'forwards' }).onfinish = () => el.remove();
-  }, hold + 200 + text.length * 38);
+    el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: 'ease-in', fill: 'forwards' }).onfinish = () => el.remove();
+  }, hold + 400);
 }
 
 /** Pixel center of a square within a board element. */
@@ -236,7 +215,7 @@ export function confetti(n = 110) {
   const host = document.createElement('div');
   host.className = 'fx-confetti';
   document.body.append(host);
-  const cols = ['#ffd24d', '#ff6b6b', '#8be36b', '#5cc8ff', '#c79bff', '#fff'];
+  const cols = ['#1a1714', '#b3261e', '#f7f1e3', '#d9cfb8'];
   const W = innerWidth, H = innerHeight;
   for (let i = 0; i < n; i++) {
     const p = document.createElement('i');
@@ -253,42 +232,27 @@ export function confetti(n = 110) {
   setTimeout(() => host.remove(), 3700);
 }
 
-/** Fighting-game style intro. a/b: { name, sub, av (markup), color } */
+/** Fixture card, like a match listing in the paper. a/b: { name, sub, av (markup) } */
 export function versus(a, b) {
   return new Promise((resolve) => {
     if (reduce()) return resolve();
     const el = document.createElement('div');
     el.className = 'vs';
-    el.innerHTML = `<div class="vs-side l" style="--c:${a.color}">${a.av}<b>${a.name}</b><small>${a.sub}</small></div>
-      <div class="vs-side r" style="--c:${b.color}">${b.av}<b>${b.name}</b><small>${b.sub}</small></div>
-      <div class="vs-word">VS</div>`;
+    const side = (p) => `<div class="vs-side">${p.av}<b>${p.name}</b><small>${p.sub}</small></div>`;
+    el.innerHTML = `<div class="vs-card"><p class="kicker">${L('Partai hari ini', "Today's game")}</p>
+      <div class="vs-row">${side(a)}<i class="vs-word">${L('lawan', 'vs')}</i>${side(b)}</div></div>`;
     document.body.append(el);
     sfx('whoosh');
-    const portrait = matchMedia('(orientation: portrait) and (max-width: 900px)').matches;
-    const off = (s) => (portrait ? `translateY(${s * 115}%)` : `translateX(${s * 115}%) skewX(-8deg)`);
-    const on = portrait ? 'translateY(0)' : 'translateX(0) skewX(-8deg)';
-    el.querySelector('.l').animate([{ transform: off(-1) }, { transform: on }], { duration: SOFT.ms + 120, easing: SOFT.easing, fill: 'both' });
-    el.querySelector('.r').animate([{ transform: off(1) }, { transform: on }], { duration: SOFT.ms + 120, easing: SOFT.easing, fill: 'both', delay: 90 });
-    el.querySelectorAll('.vs-side .av').forEach((av, i) => av.animate([{ transform: 'skewX(8deg) scale(0) rotate(-30deg)' }, { transform: 'skewX(8deg) scale(1) rotate(0)' }],
-      { duration: BOUNCY.ms, delay: 260 + i * 120, easing: BOUNCY.easing, fill: 'backwards' }));
-    const w = el.querySelector('.vs-word');
-    w.style.translate = '-50% -50%';
-    w.animate([{ transform: 'scale(5) rotate(-30deg)', opacity: 0 }, { transform: 'scale(1) rotate(-8deg)', opacity: 1 }],
-      { duration: 260, delay: 520, easing: 'cubic-bezier(.6,0,.9,.4)', fill: 'both' }).onfinish = () => {
-      sfx('stamp'); shake(el, 18, 480); flashOn(el, '#fff', 0.7);
-      w.animate([{ transform: 'scale(1) rotate(-8deg)' }, { transform: 'scale(1.12) rotate(-6deg)' }, { transform: 'scale(1) rotate(-8deg)' }], { duration: 700, iterations: 2 });
-    };
+    el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, fill: 'both' });
+    el.firstChild.animate([{ transform: 'translateY(12px)' }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.7,.3,1)' });
     let done = false;
     const end = () => {
       if (done) return; done = true;
-      el.querySelector('.l').animate([{ transform: on }, { transform: off(-1) }], { duration: 320, easing: 'cubic-bezier(.6,0,.9,.5)', fill: 'forwards' });
-      el.querySelector('.r').animate([{ transform: on }, { transform: off(1) }], { duration: 320, easing: 'cubic-bezier(.6,0,.9,.5)', fill: 'forwards' });
-      w.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(2) rotate(-8deg)' }], { duration: 260, fill: 'forwards' });
-      el.animate([{ backgroundColor: 'rgba(8,6,14,.75)' }, { backgroundColor: 'rgba(8,6,14,0)' }], { duration: 340, fill: 'forwards' });
-      setTimeout(() => { el.remove(); resolve(); }, 350); // timer, not onfinish: stalled animations must never block the game
+      el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' });
+      setTimeout(() => { el.remove(); resolve(); }, 210); // timer, not onfinish: stalled animations must never block the game
     };
     el.onclick = end;
-    setTimeout(end, 2200);
+    setTimeout(end, 1500);
   });
 }
 

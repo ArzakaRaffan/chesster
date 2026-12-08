@@ -141,7 +141,7 @@ function viewer(app, g) {
     if (a === 'last') goto(N);
     if (a === 'prev') prev();
     if (a === 'next') next();
-    if (a === 'flip') { board.cg.toggleOrientation(); drawBars(); board.clearFx(); }
+    if (a === 'flip') { board.cg.toggleOrientation(); drawBars(); board.clearFx(); board.drawShapes(); }
     if (a === 'play') {
       if (timer) stop();
       else { if (ply >= N && !sandbox) goto(0); timer = setInterval(next, 1100); next(); }

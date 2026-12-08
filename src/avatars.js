@@ -57,6 +57,18 @@ const BOT_AV = {
   dewi: { bg: '#7fd6c2', svg: () => `${PIECES.bishop('#fff4e8')}
     <path d="M26 90 Q22 50 50 26 Q78 50 74 90 Q62 80 50 80 Q38 80 26 90Z" fill="#3f7fbf" ${S}/><ellipse cx="50" cy="58" rx="16" ry="18" fill="#f2c9a1" ${S}/>
     ${eyes(56, 'dot', 7)}${glasses(56, 7, 5.5)}${mouth(66)}${blush(63, 11)}` },
+  ucok: { bg: '#ffd9a0', svg: () => `${PIECES.pawn('#fff6e8')}
+    <path d="M34 30 Q50 14 66 30 L64 34 Q50 26 36 34Z" fill="#e2574c" ${S}/><path d="M64 33 L78 35 Q74 40 63 37Z" fill="#e2574c" ${S}/>
+    ${eyes(50, 'dot', 9)}${mouth(60, 'grin')}${blush(57, 16)}` },
+  mira: { bg: '#ff9fb2', svg: () => `${PIECES.knight('#fff0f3', '#fff8fa')}
+    <path d="M40 22 q10 -10 22 -2" fill="none" stroke="#c2185b" stroke-width="5" stroke-linecap="round"/>
+    ${eyes(46, 'sharp', 9)}${mouth(60, 'smirk')}` },
+  harun: { bg: '#c9d6a3', svg: () => `${PIECES.rook('#f4f1e6')}
+    <path d="M34 62 q8 10 16 4 q8 6 16 -4 q-4 14 -16 14 q-12 0 -16 -14Z" fill="#e9e6dc" ${S.replace('3"', '2"')}/>
+    ${eyes(50, 'dot', 8)}${glasses(50, 8, 6.5)}<path d="M36 40 q6 -3 10 0 M54 40 q6 -3 10 0" stroke="#e9e6dc" stroke-width="3" fill="none" stroke-linecap="round"/>` },
+  gilang: { bg: '#b8a6ff', svg: () => `${PIECES.queen('#f4f0ff')}
+    <path d="M30 30 l6 -12 8 8 6 -12 6 12 8 -8 6 12Z" fill="#ffd24d" ${S}/>
+    ${eyes(54, 'dot', 8)}${mouth(65, 'grin')}` },
   robo: { bg: '#9aa4b8', svg: () => `<path d="M24 104 Q26 82 38 78 H62 Q74 82 76 104Z" fill="#cfd6e3" ${S}/><path d="M40 90h20" stroke="#5cc8ff" stroke-width="3" stroke-linecap="round"/>
     <rect x="26" y="32" width="48" height="44" rx="10" fill="#dfe5ef" ${S}/><path d="M50 32 V18" ${S}/><circle cx="50" cy="15" r="5" fill="#ff5d5d" ${S}/>
     <rect x="32" y="44" width="36" height="14" rx="7" fill="#1d1726"/><rect x="37" y="48" width="9" height="6" rx="3" fill="#5cc8ff"/><rect x="54" y="48" width="9" height="6" rx="3" fill="#5cc8ff"/>

@@ -51,21 +51,34 @@ async function search(fen, depth, multipv, movetime) {
 /** Coach analysis settings: strong enough to catch tactics, fast enough for phones. */
 export const coachAnalyse = (fen) => analyse(fen, { depth: 12, movetime: 1500 });
 
+/** Chance per move that a bot "slips" (plays a plausible-looking but unchecked move). */
+export const slipRate = (elo) => 0.14 * Math.exp(-(elo - 250) / 400);
+
+// Style bonus (centipawns) a bot adds to moves it likes: aggro = captures/checks, pawns = pawn pushes, queen = queen moves.
+const STYLE = {
+  aggro: (m) => (m.captured || m.san.includes('+') ? 60 : 0),
+  pawns: (m) => (m.piece === 'p' ? 50 : 0),
+  queen: (m) => (m.piece === 'q' ? 70 : 0),
+  solid: (m) => (m.captured ? -20 : m.piece === 'k' && !m.san.startsWith('O') ? -30 : 0) + (m.san.startsWith('O') ? 60 : 0),
+};
+
 /**
  * Pick a move like a human of roughly `elo` strength.
- * ponytail: rough calibration (random-blunder rate + softmax over Stockfish multipv); tune numbers if bots feel off.
+ * Slips: a depth-1 look (sees only the obvious), so mistakes look human (grabbing a poisoned pawn), not random.
+ * ponytail: rough calibration (slip rate + softmax over Stockfish multipv); tune numbers if bots feel off.
  */
-export async function botMove(fen, elo, avoid = []) {
+export async function botMove(fen, elo, avoid = [], style = null) {
   const legal = new Chess(fen).moves({ verbose: true });
-  const blunderRate = Math.max(0, 0.18 - (elo - 400) * 0.00016);
-  if (Math.random() < blunderRate) {
-    const m = legal[Math.floor(Math.random() * legal.length)];
-    const u = m.from + m.to + (m.promotion || '');
-    if (!avoid.includes(u)) return u;
+  const byUci = new Map(legal.map((m) => [m.from + m.to + (m.promotion || ''), m]));
+  const ok = (ls) => (ls.filter((l) => !avoid.includes(l.move)).length ? ls.filter((l) => !avoid.includes(l.move)) : ls);
+  if (Math.random() < slipRate(elo)) {
+    const shallow = ok(await analyse(fen, { depth: 1, multipv: Math.min(10, legal.length) }));
+    return shallow[Math.floor(Math.random() * shallow.length)].move;
   }
   const depth = Math.max(1, Math.min(12, Math.round(1 + (elo - 400) / 120)));
-  const all = await analyse(fen, { depth, multipv: Math.min(6, legal.length) });
-  const lines = all.filter((l) => !avoid.includes(l.move)).length ? all.filter((l) => !avoid.includes(l.move)) : all;
+  const lines = ok(await analyse(fen, { depth, multipv: Math.min(6, legal.length) }))
+    .map((l) => ({ ...l, score: l.score + (STYLE[style]?.(byUci.get(l.move) || {}) || 0) }));
+  lines.sort((a, b) => b.score - a.score);
   const temp = Math.max(6, 300 * Math.exp(-(elo - 400) / 280));
   const best = lines[0].score;
   const w = lines.map((l) => Math.exp(-(best - l.score) / temp));

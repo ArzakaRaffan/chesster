@@ -141,6 +141,42 @@ export const ARCHIVE = [
       ['58b', 'Ke5', 'Ding menyerah. Gukesh juara dunia ke-18.', 'Ding resigns. Gukesh is the 18th world champion.'],
     ],
   },
+  {
+    id: 'steinitz-bardeleben', name: { id: 'Steinitz vs von Bardeleben', en: 'Steinitz vs von Bardeleben' }, year: 1895, white: 'Wilhelm Steinitz', black: 'Curt von Bardeleben',
+    event: { id: 'Hastings', en: 'Hastings' }, result: '1-0',
+    story: { id: 'Juara dunia pertama, Steinitz, ninggalin bentengnya buat dimakan berkali-kali. Raja hitam yang belum rokade diburu sampai Bardeleben memilih pergi dari ruang turnamen daripada menyerah.', en: 'Steinitz, the first world champion, leaves his rook en prise again and again. Black\'s uncastled king is hunted until Bardeleben walks out of the hall rather than resign.' },
+    pgn: '1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4 exd4 6.cxd4 Bb4+ 7.Nc3 d5 8.exd5 Nxd5 9.O-O Be6 10.Bg5 Be7 11.Bxd5 Bxd5 12.Nxd5 Qxd5 13.Bxe7 Nxe7 14.Re1 f6 15.Qe2 Qd7 16.Rac1 c6 17.d5 cxd5 18.Nd4 Kf7 19.Ne6 Rhc8 20.Qg4 g6 21.Ng5+ Ke8 22.Rxe7+ Kf8 23.Rf7+ Kg8 24.Rg7+ Kh8 25.Rxh7+',
+    notes: [
+      ['14w', 'Re1', 'Benteng ke lajur e: raja hitam masih di e8, belum rokade.', 'Rook to the e-file: the black king is still on e8.'],
+      ['17w', 'd5', 'Korban pion buat buka petak d4 untuk kuda.', 'A pawn sacrifice to open d4 for the knight.'],
+      ['22w', 'Rxe7+', 'Benteng masuk. Benteng ini nggak boleh dimakan: ratu dan benteng c1 putih sama-sama mengancam.', 'The rook crashes in. It cannot be taken: the white queen and c1 rook both lurk.'],
+      ['25w', 'Rxh7+', 'Benteng terus kasih skak, dan memakannya kena mat. Hitam meninggalkan ruangan; Steinitz menunjukkan mat dalam 10 langkah ke penonton.', 'The rook keeps checking, and taking it gets mated. Black left the room; Steinitz showed the audience a mate in 10.'],
+    ],
+  },
+  {
+    id: 'rubinstein', name: { id: 'Mahakarya Rubinstein', en: "Rubinstein's Immortal" }, year: 1907, white: 'Georg Rotlewi', black: 'Akiba Rubinstein',
+    event: { id: 'Łódź', en: 'Łódź' }, result: '0-1',
+    story: { id: 'Rubinstein ngorbanin ratunya di langkah 22, lalu dua gajahnya yang membidik raja dari jauh menyelesaikan semuanya.', en: 'Rubinstein offers his queen on move 22, and his two long-range bishops aimed at the king finish the job.' },
+    pgn: '1.d4 d5 2.Nf3 e6 3.e3 c5 4.c4 Nc6 5.Nc3 Nf6 6.dxc5 Bxc5 7.a3 a6 8.b4 Bd6 9.Bb2 O-O 10.Qd2 Qe7 11.Bd3 dxc4 12.Bxc4 b5 13.Bd3 Rd8 14.Qe2 Bb7 15.O-O Ne5 16.Nxe5 Bxe5 17.f4 Bc7 18.e4 Rac8 19.e5 Bb6+ 20.Kh1 Ng4 21.Be4 Qh4 22.g3 Rxc3 23.gxh4 Rd2 24.Qxd2 Bxe4+ 25.Qg2 Rh3',
+    notes: [
+      ['19b', 'Bb6+', 'Dua gajah hitam membidik raja putih di sepanjang diagonal.', "Both black bishops now aim down the long diagonals at White's king."],
+      ['21b', 'Qh4', 'Ratu maju ke h4. Kalau gxh4, kombinasi hitam meledak.', 'The queen goes to h4. If gxh4, the combination explodes.'],
+      ['22b', 'Rxc3', 'Benteng makan kuda dan menyingkirkan penjaga.', 'The rook takes the knight and removes a defender.'],
+      ['25b', 'Rh3', 'Mat nggak bisa dihindari. Putih menyerah.', 'Mate cannot be stopped. White resigns.'],
+    ],
+  },
+  {
+    id: 'lasker-thomas', name: { id: 'Perburuan Raja Lasker', en: "Lasker's King Hunt" }, year: 1912, white: 'Edward Lasker', black: 'George Alan Thomas',
+    event: { id: 'London, game santai', en: 'London, casual game' }, result: '1-0',
+    story: { id: 'Korban ratu di langkah 11, lalu raja hitam diseret dari h8 sampai g1, ke baris pertama putih, dan kena mat di sana.', en: 'A queen sacrifice on move 11, then the black king is dragged from h8 all the way to g1, White\'s back rank, and mated there.' },
+    pgn: '1.d4 e6 2.Nf3 f5 3.Nc3 Nf6 4.Bg5 Be7 5.Bxf6 Bxf6 6.e4 fxe4 7.Nxe4 b6 8.Ne5 O-O 9.Bd3 Bb7 10.Qh5 Qe7 11.Qxh7+ Kxh7 12.Nxf6+ Kh6 13.Neg4+ Kg5 14.h4+ Kf4 15.g3+ Kf3 16.Be2+ Kg2 17.Rh2+ Kg1 18.Kd2#',
+    notes: [
+      ['11w', 'Qxh7+', 'Korban ratu! Raja hitam dipaksa keluar.', 'Queen sacrifice! The black king is forced out.'],
+      ['12w', 'Nxf6+', 'Skak ganda dari kuda dan gajah d3.', 'Double check from the knight and the d3 bishop.'],
+      ['15w', 'g3+', 'Setiap skak menggiring raja makin jauh dari rumahnya.', 'Every check drives the king further from home.'],
+      ['18w', 'Kd2#', 'Mat oleh raja putih yang cuma melangkah biasa (O-O-O# juga mat).', 'Mate by a quiet king step (O-O-O# also mates).'],
+    ],
+  },
 ];
 
 /** '17w' -> ply index 32 */

@@ -7,6 +7,23 @@ import { moveSound, burst, land, topple, shake, badge } from './fx.js';
 export { uciToMove };
 const color = (c) => (c === 'w' ? 'white' : 'black');
 
+const BRUSH = { green: '#15781B', red: '#882020', blue: '#003088', yellow: '#e68f00' };
+/** Knight-jump arrows become an L (two squares, then one), like chess.com. Other shapes pass through. */
+export function lShapes(shapes, orientation = 'white') {
+  return shapes.map((s) => {
+    if (!s.dest || !BRUSH[s.brush]) return s;
+    let dx = s.dest.charCodeAt(0) - s.orig.charCodeAt(0), dy = -(s.dest[1] - s.orig[1]);
+    if (orientation === 'black') { dx = -dx; dy = -dy; }
+    if (!((Math.abs(dx) === 1 && Math.abs(dy) === 2) || (Math.abs(dx) === 2 && Math.abs(dy) === 1))) return s;
+    const [cx, cy] = Math.abs(dx) === 2 ? [dx * 100, 0] : [0, dy * 100]; // corner after the long leg
+    const ux = Math.sign(dx * 100 - cx), uy = Math.sign(dy * 100 - cy);   // direction of the short leg
+    const ex = dx * 100 - ux * 30, ey = dy * 100 - uy * 30;               // stop short for the head
+    const c = BRUSH[s.brush];
+    const head = `M${dx * 100 - ux * 6} ${dy * 100 - uy * 6} L${ex + uy * 22} ${ey - ux * 22} L${ex - uy * 22} ${ey + ux * 22}Z`;
+    return { orig: s.orig, customSvg: { html: `<g opacity=".8"><path d="M0 0 L${cx} ${cy} L${ex} ${ey}" fill="none" stroke="${c}" stroke-width="15" stroke-linejoin="miter"/><path d="${head}" fill="${c}"/></g>` } };
+  });
+}
+
 /** Markup for a board slot: wrap (for stamps/fx) + board. */
 export const boardSlot = () => '<div class="board-wrap"><div class="board"></div></div>';
 
@@ -44,12 +61,31 @@ export class Board {
 
   get orientation() { return this.cg.state.orientation; }
 
-  userMove(from, to) {
+  async userMove(from, to) {
     const p = this.chess.get(from);
-    // ponytail: auto-queen; under-promotion is almost never right below 1500
-    const promotion = p?.type === 'p' && (to[1] === '8' || to[1] === '1') ? 'q' : undefined;
+    const promo = p?.type === 'p' && (to[1] === '8' || to[1] === '1');
+    const promotion = promo ? await this.pickPromotion(to, p.color) : undefined;
+    if (promo && !promotion) return this.sync(); // cancelled: put the pawn back
     const mv = this.move({ from, to, promotion });
     if (mv) this.onMove(mv);
+  }
+
+  /** Queen/knight/rook/bishop column over the promotion square (like lichess). Resolves the letter, or null. */
+  pickPromotion(sq, c) {
+    return new Promise((resolve) => {
+      const w = this.el.clientWidth / 8;
+      let f = sq.charCodeAt(0) - 97;
+      if (this.orientation === 'black') f = 7 - f;
+      const top = (sq[1] === '8') === (this.orientation === 'white');
+      const side = c === 'w' ? 'white' : 'black';
+      const el = document.createElement('div');
+      el.className = 'promo cg-wrap';
+      el.innerHTML = ['queen', 'knight', 'rook', 'bishop'].map((t, i) => `<button data-p="${t === 'knight' ? 'n' : t[0]}" aria-label="${t}"
+        style="left:${f * w}px;${top ? 'top' : 'bottom'}:${i * w}px;width:${w}px;height:${w}px"><piece class="${t} ${side}"></piece></button>`).join('');
+      const done = (v) => { el.remove(); resolve(v); };
+      el.onclick = (e) => done(e.target.closest('[data-p]')?.dataset.p || null);
+      this.wrap.append(el);
+    });
   }
 
   move(m, { quiet = false } = {}) {
@@ -84,8 +120,9 @@ export class Board {
 
   setLayer(name, shapes) {
     this.layers[name] = shapes;
-    this.cg.setAutoShapes(Object.values(this.layers).flat());
+    this.drawShapes();
   }
+  drawShapes() { this.cg.setAutoShapes(lShapes(Object.values(this.layers).flat(), this.orientation)); }
 
   sync() {
     const c = this.chess;

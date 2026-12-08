@@ -17,6 +17,12 @@ const defaults = () => ({
   climb: null,     // active roguelike run
   bestFloor: 0,
   current: null,   // unfinished free-play game { bot, color, assisted, pgn, fromArchive? }
+  path: {},        // unitId -> { guided, passed, best }
+  review: {},      // unitId -> { box, due } spaced review
+  redo: {},        // puzzleId -> due date (missed puzzles come back)
+  lineReview: {},  // openingLineId -> { box, due }
+  middle: {},      // middlegame challenge id -> true
+  rushBest: 0,
 });
 
 let saved = {};
