@@ -12,10 +12,11 @@ const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
 /**
  * Fog of War: normal moves but no check at all (no pins, a king may step into attack and castle through it),
- * and taking the king wins. kingTaken survives clone(), so search and replays see the end.
+ * and taking the king wins, so even a lone king can still win. kingTaken survives clone(), so search and replays see the end.
  */
 export class Fog extends Chess {
   kingAttackers() { return SquareSet.empty(); }
+  hasInsufficientMaterial() { return false; }
   ctx() { return { ...super.ctx(), blockers: SquareSet.empty() }; }
   playCaptureAt(square, captured) {
     super.playCaptureAt(square, captured);

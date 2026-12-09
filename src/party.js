@@ -299,6 +299,7 @@ function mountVariant(app, cfg) {
 
   // one phone, Fog of War: hide the board until the next player taps in
   function cover(side) {
+    board.viewer = side; // the move list redraws now, so it must already hide the last player's moves
     board.setUser(null);
     const el = document.createElement('div');
     el.className = 'fog-cover';

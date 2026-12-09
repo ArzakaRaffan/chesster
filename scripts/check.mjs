@@ -193,6 +193,7 @@ import { Bughouse, bugMated } from '../src/bughouse.js';
 const fog = playAll('fog', ['e2e4', 'f7f6', 'd1h5']);
 assert.equal(fog.play('a7a6'), 'a6', 'fog: you may ignore a check you cannot see');
 assert.deepEqual([fog.play('h5e8'), fog.result], ['Qxe8#', { winner: 'white', reason: 'king' }]);
+assert.equal(playAll('fog', ['e1e2'], '4k3/8/8/8/8/8/8/2n1K3 w - - 0 1').result, null, 'fog: king + knight vs king is no draw, the king can be taken');
 assert.equal(fogView(playAll('fog', ['e2e4']).pos, 'black').fen.split(' ')[0], 'rnbqkbnr/pppppppp/8/8/8/8/8/8', 'fog: black sees none of white');
 const bug = new Bughouse();
 for (const uci of ['f2f3', 'e7e5', 'g2g4', 'd8h4']) assert.ok(bug.play(0, uci), uci);

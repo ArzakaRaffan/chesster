@@ -1009,7 +1009,7 @@ cg-board square.fog { background: repeating-linear-gradient(135deg, rgba(29, 23,
 .pbar.team-1 { box-shadow: inset 4px 0 0 var(--red); padding-left: 8px; }
 .bug-thumb { display: flex; gap: 3px; width: 100%; }
 .bug-thumb > * { flex: 1; min-width: 0; }
-.pbar .name small.off { color: var(--red); font: .66rem var(--mono); }
+.pbar .name small.off, .seat small.off { color: var(--red); font: .66rem var(--mono); }
 
 /* online room: two teams of two seats */
 .bug-lobby .invite-box { display: flex; flex-direction: column; gap: 14px; max-width: 760px; }

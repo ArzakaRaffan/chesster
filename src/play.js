@@ -37,11 +37,13 @@ const LEVELS = [400, 600, 800, 1000, 1200];
 const LEGEND_BOTS = LEGENDS.map((l) => ({ ...l, av: l.id, legend: true })).sort((a, b) => a.elo - b.elo);
 export const ALL = [...BOTS, ...LEGEND_BOTS];
 const LEGEND_GROUPS = [
+  [{ id: 'Catur Indonesia', en: 'Indonesian chess' }, ['utut', 'susanto', 'irene', 'kipas']],
   [{ id: 'Streamer yang jatuh cinta sama catur', en: 'Streamers who fell for chess' }, ['jynxzi', 'ludwig', 'xqc', 'samay', 'tyler1']],
   [{ id: 'Kreator catur', en: 'Chess creators' }, ['agadmator', 'botez', 'cramling', 'rudolf', 'rosen', 'levy', 'finegold', 'hikaru']],
   [{ id: 'Juara dunia', en: 'World champions' }, ['steinitz', 'lasker', 'capablanca', 'alekhine', 'euwe', 'botvinnik', 'smyslov', 'tal', 'petrosian', 'spassky', 'fischer', 'karpov', 'kasparov', 'kramnik', 'anand', 'carlsen', 'ding', 'gukesh']],
   [{ id: 'Ratu catur', en: 'Queens of chess' }, ['polgar', 'menchik', 'gaprindashvili', 'chiburdanidze', 'humpy', 'hou']],
   [{ id: 'Jenius tanpa mahkota', en: 'Uncrowned geniuses' }, ['morphy', 'ivanchuk']],
+  [{ id: 'Tokoh publik yang main catur', en: 'Famous people who play chess' }, ['franklin', 'duchamp', 'bogart', 'kubrick', 'gates', 'harrelson']],
 ];
 /** Bot by id (falls back to elo for saves from v1). */
 export const findBot = (id, elo) => ALL.find((b) => b.id === id) || BOTS.find((b) => b.elo === elo);

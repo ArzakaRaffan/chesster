@@ -184,9 +184,23 @@ q3.send({ t: 'bug-join', code: room.code });
 assert.equal((await q3.next('bug')).seat, 1);
 q3.send({ t: 'bug-seat', seat: 2 });
 assert.equal((await q3.next('bug')).seat, 2, 'free seats can be swapped before the start');
-q3.send({ t: 'bug-start' }); // only the host starts
+const until = async (c, t, ok) => { for (;;) { const m = await c.next(t); if (ok(m)) return m; } };
+q3.ws.close();
+const away = await until(q1, 'bug', (m) => m.seats[2] && !m.seats[2].online);
+assert.equal(away.seats[2].name, 'Cia', 'a dropped socket keeps its lobby seat for a while');
+const q3b = client({ guest: 'guest-token-bug-three-1234', name: 'Cia' });
+await q3b.open; await q3b.next('hello');
+q3b.send({ t: 'bug-join', code: room.code });
+assert.equal((await q3b.next('bug')).seat, 2, 'coming back gets the same seat');
+q4.send({ t: 'bug-new', tc: 'toString' });
+q4.send({ t: 'bug-join', code: room.code });
+const q4in = await q4.next('bug');
+assert.deepEqual([q4in.code, q4in.seat], [room.code, 1], "an inherited key is no time control, so no room was made");
+q4.send({ t: 'bug-leave' });
+await until(q1, 'bug', (m) => m.seats[1] === null && m.seats[2]?.online);
+q3b.send({ t: 'bug-start' }); // only the host starts
 q1.send({ t: 'bug-start' });
-const [st1] = await Promise.all([q1, q2, q3].map(async (c) => { for (;;) { const m = await c.next('bug'); if (m.started) return m; } }));
+const [st1] = await Promise.all([q1, q2, q3b].map(async (c) => { for (;;) { const m = await c.next('bug'); if (m.started) return m; } }));
 assert.deepEqual([st1.seats[1], st1.clock], [{ bot: true }, [180000, 180000, 180000, 180000]], 'empty seat 1 became a bot');
 q4.send({ t: 'bug-join', code: room.code });
 assert.equal((await q4.next('error')).code, 'bug_started');
@@ -197,11 +211,11 @@ q1.send({ t: 'bug-move', uci: 'd2d4' }); // the bot is to move there now
 assert.equal((await q1.next('bug')).log.length >= 1, true, 'out-of-turn move: resync');
 const botMove = await moveOn(q1, 0);
 assert.match(botMove.uci, /^[a-h][1-8][a-h][1-8]/, 'the bot answers on board 0');
-for (const [c, uci] of [[q3, 'e2e4'], [q2, 'd7d5'], [q3, 'e4d5']]) { c.send({ t: 'bug-move', uci }); await moveOn(q1, 1); }
+for (const [c, uci] of [[q3b, 'e2e4'], [q2, 'd7d5'], [q3b, 'e4d5']]) { c.send({ t: 'bug-move', uci }); await moveOn(q1, 1); }
 q2.send({ t: 'bug-move', uci: 'P@e6' }); // Bob's pawn was sent to the bot's pocket, Bob has none
 const sync2 = await q2.next('bug');
 assert.equal(sync2.log.filter(([b]) => b === 1).length, 3, 'drop from an empty pocket refused');
-q3.ws.close();
+q3b.ws.close();
 const seen = await q1.next('bug-seats');
 assert.equal(seen.seats[2].online, false, 'teammates see who dropped out');
 q2.send({ t: 'bug-resign' });

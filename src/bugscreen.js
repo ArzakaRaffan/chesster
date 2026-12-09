@@ -233,7 +233,7 @@ function bugOnline(app, code) {
       const x = s.seats[i], [b, c] = seatOf(i), mine = i === s.seat;
       const av = mine ? youAvatar() : `<span class="av-dot">${x ? esc(x.name.slice(0, 1).toUpperCase()) : '?'}</span>`;
       return `<button class="seat ${mine ? 'me' : ''} ${x ? '' : 'free'}" data-seat="${i}" ${x ? 'disabled' : ''}>${av}
-        <span><b>${mine ? L('Kamu', 'You') : x ? esc(x.name) : L('Kosong, tap buat duduk', 'Empty, tap to sit')}</b><small>${L('Papan', 'Board')} ${b + 1} · ${c === 'white' ? L('Putih', 'White') : L('Hitam', 'Black')}</small></span></button>`;
+        <span><b>${mine ? L('Kamu', 'You') : x ? esc(x.name) : L('Kosong, tap buat duduk', 'Empty, tap to sit')}${x && !x.online ? ' <small class="off">offline</small>' : ''}</b><small>${L('Papan', 'Board')} ${b + 1} · ${c === 'white' ? L('Putih', 'White') : L('Hitam', 'Black')}</small></span></button>`;
     };
     const level = LEVEL[s?.level] ? L(LEVEL[s.level].name) : '';
     const body = !s ? (error ? '' : `<p class="muted"><span class="dots">${L('Nyiapin room', 'Setting up the room')}</span></p>`)
@@ -262,7 +262,11 @@ function bugOnline(app, code) {
   }
 
   drawLobby();
-  return () => { view?.destroy(); conn.close(); };
+  return () => {
+    if (room && !room.started) conn.send({ t: 'bug-leave' }); // left on purpose: free the seat now, not after the grace time
+    view?.destroy();
+    conn.close();
+  };
 }
 
 /** The running online game. s is the server's room state; our own moves show at once and the server echoes them. */
@@ -313,7 +317,9 @@ function bugGame(app, s, conn) {
     if (taken) {
       talk(L(`${partnerName()} makan ${pname(ROLE_CHAR[taken.role] || 'p')} dan ngirim ke kantongmu.`, `${partnerName()} took a ${pname(ROLE_CHAR[taken.role] || 'p')} and sent it to your pocket.`), 'wow');
       sfx('pop');
-    } else if (b === mb && match.boards[mb].turn === mc && match.boards[mb].pos.isCheck()) stamp(vb[mb].wrap, L('SKAK!', 'CHECK!'), 'bad', { hold: 450 });
+      return;
+    }
+    if (b === mb && match.boards[mb].turn === mc && match.boards[mb].pos.isCheck()) stamp(vb[mb].wrap, L('SKAK!', 'CHECK!'), 'bad', { hold: 450 });
     if (!over && match.boards[mb].turn === mc && match.stuck(mb)) talk(L('Belum ada langkah legal. Tunggu kiriman dari partnermu, jammu tetap jalan.', 'No legal move yet. Wait for your partner to send something; your clock keeps running.'), 'worried');
   }
 

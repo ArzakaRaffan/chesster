@@ -1,7 +1,89 @@
-// Real players as bots. Facts only (sources: chess.com news, Wikipedia, ChessBase).
+// Real players as bots. Facts only (sources: chess.com news, Wikipedia, ChessBase, Indonesian news for the local players).
 // Bots are inspired by these players, not made or endorsed by them. `book`: SAN lines the bot follows while they match.
 export const LEGENDS = [
+  // Indonesian players: their books are common main lines, not a researched repertoire
+  {
+    id: 'utut', name: 'Utut Adianto', elo: 2615, tag: { id: 'GM · Puncak 2615', en: 'GM · Peak 2615' },
+    bio: {
+      id: 'Lahir di Jakarta (1965). Jadi GM tahun 1986 di umur 21. Rating tertingginya 2615 (Januari 1997), waktu itu peringkat 49 dunia. Tahun 2009 dia masuk DPR, sempat jadi Wakil Ketua DPR (2018), dan juga ketua umum PB Percasi.',
+      en: 'Born in Jakarta (1965). Became a GM in 1986 at 21. Peak rating 2615 (January 1997), world number 49 at the time. He entered parliament in 2009, became Deputy Speaker in 2018, and also chairs the Indonesian chess federation, Percasi.',
+    },
+    book: ['e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6', 'd4 Nf6 c4 e6 Nc3 Bb4', 'e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3'],
+  },
+  {
+    id: 'susanto', name: 'Susanto Megaranto', elo: 2569, tag: { id: 'GM · Puncak 2569', en: 'GM · Peak 2569' },
+    bio: {
+      id: 'Dapat gelar GM tahun 2004 di umur 17, waktu itu GM termuda Indonesia, mecahin rekor Utut Adianto. Rating tertingginya 2569 (Oktober 2007).',
+      en: "Earned the GM title in 2004 at 17, Indonesia's youngest grandmaster at the time, beating Utut Adianto's record. Peak rating 2569 (October 2007).",
+    },
+    book: ['d4 Nf6 c4 g6 Nc3 Bg7 e4 d6', 'e4 c5 Nf3 Nc6 d4 cxd4 Nxd4', 'd4 d5 c4 c6 Nf3 Nf6'],
+  },
+  {
+    id: 'irene', name: 'Irene Sukandar', elo: 2432, tag: { id: 'IM · WGM · Puncak 2432', en: 'IM · WGM · Peak 2432' },
+    bio: {
+      id: 'Nama lengkapnya Irene Kharisma Sukandar, lahir di Jakarta (1992). Putri Indonesia pertama yang megang gelar WGM (2009) sekaligus IM (2014). Rating tertingginya 2432 (September 2016). Maret 2021 dia ngalahin Dewa Kipas 3-0 di laga persahabatan yang disiarin di YouTube Deddy Corbuzier. Penontonnya sempat lebih dari 1,2 juta orang barengan, rekor streaming catur waktu itu.',
+      en: 'Full name Irene Kharisma Sukandar, born in Jakarta (1992). The first Indonesian woman to hold both the WGM (2009) and IM (2014) titles. Peak rating 2432 (September 2016). In March 2021 she beat Dewa Kipas 3-0 in a friendly match streamed on Deddy Corbuzier\'s YouTube channel, which peaked at over 1.2 million concurrent viewers, a chess streaming record at the time.',
+    },
+    book: ['e4 e5 Nf3 Nc6 Bc4 Bc5', 'd4 d5 c4 e6 Nc3 Nf6', 'e4 c6 d4 d5 Nc3 dxe4 Nxe4'],
+  },
+  {
+    id: 'kipas', name: 'Dewa Kipas', elo: 1800, tag: { id: 'Viral 2021', en: 'Viral 2021' },
+    bio: {
+      id: 'Nama aslinya Dadang Subur. Maret 2021 akun Chess.com-nya, Dewa_Kipas, ngalahin IM Levy Rozman (GothamChess) di game 10 menit. Nggak lama kemudian akunnya ditutup Chess.com karena dinilai melanggar aturan fair play, dan keluarganya membantah. Kasusnya heboh se-Indonesia sampai akhirnya dia tanding lawan Irene Sukandar dan kalah 0-3. Habis itu dia bilang, "Saya terima kekalahan", dan belakangan juga baikan sama Levy.',
+      en: 'Real name Dadang Subur. In March 2021 his Chess.com account, Dewa_Kipas, beat IM Levy Rozman (GothamChess) in a 10-minute game. Soon after, Chess.com closed the account for breaking its fair play rules, which his family denied. The story blew up across Indonesia and ended in a match against Irene Sukandar, which he lost 0-3. Afterwards he said "I accept the defeat", and he later made peace with Levy too.',
+    },
+    book: ['e4 e5 Nf3 Nc6 Bc4', 'd4 d5 Bf4', 'e4 e5 Nf3 Nc6 Bb5'],
+  },
 
+  // famous people from outside chess: books are common main lines, except Gates, who replays his 2014 game
+  {
+    id: 'franklin', name: 'Benjamin Franklin', elo: 1200, tag: { id: 'Bapak Bangsa AS', en: 'US Founding Father' },
+    bio: {
+      id: 'Salah satu bapak pendiri Amerika Serikat (1706-1790), juga ilmuwan dan penemu. Dia nulis esai "The Morals of Chess", terbit tahun 1786, soal catur sebagai latihan berpikir ke depan, hati-hati, dan nggak gampang nyerah. Tahun 1999 dia masuk US Chess Hall of Fame.',
+      en: 'One of the founding fathers of the United States (1706-1790), and a scientist and inventor. He wrote the essay "The Morals of Chess", published in 1786, on chess as training in foresight, caution and not giving up. He was inducted into the US Chess Hall of Fame in 1999.',
+    },
+    book: ['e4 e5 Nf3 Nc6 Bc4 Bc5 c3', 'e4 e5 Nf3 Nc6 Bc4 Nf6', 'd4 d5 c4 e6'],
+  },
+  {
+    id: 'duchamp', name: 'Marcel Duchamp', elo: 2100, tag: { id: 'Seniman · Olimpiade Catur', en: 'Artist · Chess Olympiad' },
+    bio: {
+      id: 'Seniman Prancis (1887-1968) yang bikin heboh dunia seni lewat "Fountain" (1917). Sempat hampir berhenti berkarya demi catur: dia main buat tim Prancis di empat Olimpiade Catur (1928-1933), dan tahun 1932 nulis buku endgame bareng master Vitaly Halberstadt.',
+      en: 'French artist (1887-1968) who shook the art world with "Fountain" (1917). He all but stopped making art for chess: he played for France in four Chess Olympiads (1928-1933), and in 1932 co-wrote an endgame book with master Vitaly Halberstadt.',
+    },
+    book: ['d4 d5 c4 e6 Nc3 Nf6', 'e4 e5 Nf3 Nc6 Bb5', 'd4 Nf6 c4 e6 Nc3 Bb4'],
+  },
+  {
+    id: 'bogart', name: 'Humphrey Bogart', elo: 1700, tag: { id: 'Aktor · Casablanca', en: 'Actor · Casablanca' },
+    bio: {
+      id: 'Bintang film Hollywood (1899-1957), paling terkenal lewat Casablanca. Main catur serius di sela-sela syuting, dan bareng Lauren Bacall nongol di sampul majalah Chess Review (1945). Majalah yang sama nulis tahun 1956 kalau dia nahan remis GM Samuel Reshevsky di simultan di Los Angeles.',
+      en: 'Hollywood star (1899-1957), best known for Casablanca. He played serious chess between takes and appeared with Lauren Bacall on the cover of Chess Review (1945). The same magazine reported in 1956 that he held GM Samuel Reshevsky to a draw in a simul in Los Angeles.',
+    },
+    book: ['e4 e5 Nf3 Nc6 Bb5 a6', 'd4 d5 c4 c6', 'e4 c5 Nf3 d6'],
+  },
+  {
+    id: 'kubrick', name: 'Stanley Kubrick', elo: 1600, tag: { id: 'Sutradara · 2001', en: 'Director · 2001' },
+    bio: {
+      id: 'Sutradara Amerika (1928-1999), pembuat 2001: A Space Odyssey. Waktu masih muda dan belum laku, dia nambah duit dengan main catur taruhan di Washington Square Park dan klub-klub catur Manhattan. Di film 2001 ada adegan komputer HAL ngalahin astronotnya main catur.',
+      en: 'American director (1928-1999), maker of 2001: A Space Odyssey. As a young man, before his films sold, he made extra money playing chess for stakes in Washington Square Park and Manhattan chess clubs. In 2001 the computer HAL beats an astronaut at chess.',
+    },
+    book: ['e4 e5 Nf3 Nc6 Bb5', 'e4 c5 Nf3 Nc6', 'd4 Nf6 c4 g6'],
+  },
+  {
+    id: 'gates', name: 'Bill Gates', elo: 900, tag: { id: 'Pendiri Microsoft', en: 'Microsoft co-founder' },
+    bio: {
+      id: 'Pendiri Microsoft (lahir 1955). Januari 2014 di acara TV Norwegia dia lawan Magnus Carlsen. Gates dapat 2 menit, Magnus cuma 30 detik, tapi Magnus nge-skakmat dia dalam 9 langkah, sekitar 79 detik. Coba jawab pakai langkah-langkah Magnus: bot ini bakal ngulang langkah Gates di game itu.',
+      en: 'Microsoft co-founder (born 1955). In January 2014, on a Norwegian TV show, he played Magnus Carlsen. Gates had 2 minutes and Magnus only 30 seconds, but Magnus mated him in 9 moves, in about 79 seconds. Try answering with Magnus\'s moves: this bot replays Gates\'s moves from that game.',
+    },
+    book: ['e4 Nc6 Nf3 d5 Bd3 Nf6 exd5 Qxd5 Nc3 Qh5 O-O Bg4 h3 Ne5 hxg4 Nfxg4 Nxe5', 'e4 e5 Nf3 Nc6 Bc4', 'd4 d5 c4 e6'],
+  },
+  {
+    id: 'harrelson', name: 'Woody Harrelson', elo: 1000, tag: { id: 'Aktor', en: 'Actor' },
+    bio: {
+      id: 'Aktor Amerika (lahir 1961) yang hobi main catur. Tahun 1999 dia sempat main remis lawan Garry Kasparov, walaupun jujur aja dia dibantu banyak sama GM Yasser Seirawan.',
+      en: 'American actor (born 1961) and keen chess player. In 1999 he drew Garry Kasparov, though to be fair he had a lot of help from GM Yasser Seirawan.',
+    },
+    book: ['e4 e5 Nf3 Nc6 Bc4', 'e4 c5 Nc3', 'd4 d5 Bf4'],
+  },
   {
     id: 'agadmator', yt: true, name: 'agadmator', elo: 2010, tag: { id: 'YouTuber · Puncak 2010', en: 'YouTuber · Peak 2010' },
     bio: {

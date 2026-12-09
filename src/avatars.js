@@ -122,7 +122,20 @@ function person(p) {
 const HEADSET = (c) => `<path d="M25 48 Q25 14 50 14 Q75 14 75 48" fill="none" stroke="${INK}" stroke-width="4"/><rect x="20" y="42" width="9" height="15" rx="4" fill="${c}" ${S.replace('3"', '2.4"')}/><rect x="71" y="42" width="9" height="15" rx="4" fill="${c}" ${S.replace('3"', '2.4"')}/><path d="M24 55 Q26 66 40 64" fill="none" stroke="${INK}" stroke-width="2.4"/>`;
 const BIG_BEARD = (c) => `<path d="M29 52 Q28 88 50 92 Q72 88 71 52 Q66 66 50 66 Q34 66 29 52Z" fill="${c}" ${S.replace('3"', '2"')}/>`;
 
+// a folding hand fan, for the man they call the fan god
+const FAN = `<path d="M66 94 L74 70 A20 20 0 0 1 94 80 Z" fill="#e2574c" ${S.replace('3"', '2"')}/><path d="M66 94 L80 71 M66 94 L86 73 M66 94 L91 76" stroke="${INK}" stroke-width="1.4"/>`;
+
 const LEGEND_AV = {
+  utut: { bg: '#ffd27f', p: { skin: '#c9966b', hair: 'short', hairColor: '#16100e', clothes: 'suit', shirt: '#26324a', tie: '#c8233a', glasses: true, mouth: 'smile' } },
+  susanto: { bg: '#a8d8ff', p: { skin: '#c08a5e', hair: 'side', hairColor: '#16100e', clothes: 'blazer', shirt: '#1f3a68', mouth: 'smile' } },
+  irene: { bg: '#ffc9de', p: { skin: '#d9a77f', hair: 'side', long: 'straight', hairColor: '#16100e', clothes: 'blazer', shirt: '#c8233a', mouth: 'grin', blush: true } },
+  franklin: { bg: '#e8d5b5', p: { skin: '#f2cbab', hair: 'receding', long: 'straight', hairColor: '#b8b2aa', clothes: 'suit', shirt: '#6b4a30', tie: '#f2f2f2', glasses: true, mouth: 'smile' } },
+  duchamp: { bg: '#d9d2c2', p: { skin: '#f0c9a4', hair: 'slick', hairColor: '#3a2a20', clothes: 'suit', shirt: '#3a3f4c', tie: '#16161c', mouth: 'flat' } },
+  bogart: { bg: '#c7ccd6', p: { skin: '#efc6a0', hair: 'slick', hairColor: '#4a3426', clothes: 'suit', shirt: '#8a7a5a', tie: '#2a2a33', brows: 3, mouth: 'smirk' } },
+  kubrick: { bg: '#ff9f9f', p: { skin: '#f0c7a2', hair: 'curly', hairColor: '#2a1d17', clothes: 'open', shirt: '#2f3540', beard: true, mouth: 'flat' } },
+  gates: { bg: '#a0c4ff', p: { skin: '#f3cdaa', hair: 'side', hairColor: '#8a6a45', clothes: 'blazer', shirt: '#3b4a5a', glasses: true, mouth: 'grin' } },
+  harrelson: { bg: '#b5e48c', p: { skin: '#efc29c', hair: 'receding', hairColor: '#c9a46a', clothes: 'open', shirt: '#355070', mouth: 'grin' } },
+  kipas: { bg: '#b5e48c', p: { skin: '#b98457', hair: 'receding', hairColor: '#5a5450', clothes: 'batik', shirt: '#8a4b20', mustache: true, mouth: 'smile', extra: FAN } },
   levy: { bg: '#a8d8ff', p: { skin: '#f0c7a2', hair: 'quiff', hairColor: '#3a2618', clothes: 'hoodie', shirt: '#3b3f4a', beard: true } },
   // streamers: headsets and hoodies
   jynxzi: { bg: '#ffd166', p: { skin: '#f0c7a2', hair: 'short', hairColor: '#4a3020', clothes: 'hoodie', shirt: '#1f2a44', mouth: 'grin', extra: HEADSET('#2b2d42') } },

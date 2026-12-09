@@ -299,7 +299,7 @@ function end(g, result, reason) {
 // ---------- bughouse: one room, four seats, two boards; seats nobody took are played by server bots ----------
 const BUG_TCS = { '': null, '5+0': [5, 0], '3+2': [3, 2] };
 const BUG_LEVELS = ['easy', 'medium', 'hard'];
-const LEFT_MS = 60_000;       // a player gone this long from a running game loses it for their team
+const LEFT_MS = 60_000;       // a player gone this long loses the game for their team, or their lobby seat
 const BOT_MS = 300;           // search budget per bot move, it runs on the server thread
 const rooms = new Map();      // code -> room
 const humans = (room) => room.seats.filter(Boolean);
@@ -328,7 +328,7 @@ function bugHandle(me, m) {
     case 'bug-new': {
       if (room && !room.over) return sendTo(me.pid, bugState(room, me.pid));
       if (busy) return sendTo(me.pid, { t: 'error', code: 'in_game' });
-      if (!(m.tc in BUG_TCS)) return;
+      if (!Object.hasOwn(BUG_TCS, m.tc)) return;
       if (limited(`inv:${me.pid}`, 10, 600_000)) return sendTo(me.pid, { t: 'error', code: 'slow_down' });
       const r = { code: rand(6), host: me.pid, tc: m.tc, level: BUG_LEVELS.includes(m.level) ? m.level : 'easy', seats: [null, null, null, null], match: null, log: [], clock: null, turnStart: [0, 0], timers: [0, 0], bots: [0, 0], left: new Map(), over: null };
       r.seats[m.color === 'black' ? 1 : 0] = me.pid;
@@ -345,7 +345,7 @@ function bugHandle(me, m) {
       const hostSeat = r.seats.indexOf(r.host);
       const free = [3 - hostSeat, 0, 1, 2, 3].find((i) => !r.seats[i]); // the host's partner seat first
       if (free === undefined) return sendTo(me.pid, { t: 'error', code: 'bug_full' });
-      if (room) bugGone(me);
+      if (room && !room.over) bugLeave(room, me.pid);
       r.seats[free] = me.pid;
       me.bug = r;
       return bugShow(r);
@@ -358,6 +358,7 @@ function bugHandle(me, m) {
       return bugShow(room);
     }
     case 'bug-start': return room && !room.match && room.host === me.pid && bugStart(room);
+    case 'bug-leave': return room && !room.match && bugLeave(room, me.pid);
     case 'bug-move':
       if (!room?.match || room.over || typeof m.uci !== 'string' || !/^([a-h][1-8][a-h][1-8][qrbn]?|[PNBRQ]@[a-h][1-8])$/.test(m.uci)) return;
       if (!bugPlay(room, room.seats.indexOf(me.pid), m.uci)) sendTo(me.pid, bugState(room, me.pid)); // illegal or not your turn: resync
@@ -369,6 +370,7 @@ function bugHandle(me, m) {
 }
 
 function bugStart(room) {
+  for (const pid of humans(room)) if (!players.get(pid)?.ws) bugLeave(room, pid); // gone at the start: a bot takes the seat
   room.match = new Bughouse();
   if (room.tc) { const ms = BUG_TCS[room.tc][0] * 60_000; room.clock = [ms, ms, ms, ms]; }
   room.turnStart = [now(), now()];
@@ -440,18 +442,28 @@ function bugEnd(room) {
   }, 10 * 60_000).unref();
 }
 
-// socket closed: in the lobby the seat frees up; in a running game the team has LEFT_MS to get them back
+// socket closed: phones drop sockets while the app is in the background (sending the link, say), so the seat
+// waits LEFT_MS. Still gone by then: in a running game the team loses, in the lobby the seat frees up.
 function bugGone(me) {
   const room = me.bug;
   if (room.over) return;
-  if (room.match) {
-    room.left.set(me.pid, setTimeout(() => !players.get(me.pid)?.ws && bugLose(room, room.seats.indexOf(me.pid), 'left'), LEFT_MS));
-    return bugAll(room, { t: 'bug-seats', seats: bugSeats(room) });
-  }
-  room.seats[room.seats.indexOf(me.pid)] = null;
-  me.bug = null;
+  room.left.set(me.pid, setTimeout(() => {
+    room.left.delete(me.pid);
+    if (players.get(me.pid)?.ws || room.over) return;
+    if (room.match) bugLose(room, room.seats.indexOf(me.pid), 'left');
+    else bugLeave(room, me.pid);
+  }, LEFT_MS));
+  bugSeen(room);
+}
+
+function bugLeave(room, pid) {
+  clearTimeout(room.left.get(pid));
+  room.left.delete(pid);
+  room.seats[room.seats.indexOf(pid)] = null;
+  const p = players.get(pid);
+  if (p?.bug === room) { p.bug = null; if (!p.ws && !p.game) players.delete(pid); }
   if (!humans(room).length) return rooms.delete(room.code);
-  if (room.host === me.pid) room.host = humans(room)[0];
+  if (room.host === pid) room.host = humans(room)[0];
   bugShow(room);
 }
 
@@ -459,5 +471,8 @@ function bugBack(p) {
   const room = p.bug;
   clearTimeout(room.left.get(p.pid));
   room.left.delete(p.pid);
-  if (room.match && !room.over) bugAll(room, { t: 'bug-seats', seats: bugSeats(room) });
+  if (!room.over) bugSeen(room);
 }
+
+// who is online: the game screen only redraws names, the lobby gets the whole room
+const bugSeen = (room) => (room.match ? bugAll(room, { t: 'bug-seats', seats: bugSeats(room) }) : bugShow(room));
