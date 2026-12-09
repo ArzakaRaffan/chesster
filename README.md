@@ -35,10 +35,41 @@ sudo cp deploy/chesster.service /etc/systemd/system/ && sudo systemctl daemon-re
 sudo cp deploy/nginx.conf /etc/nginx/sites-available/chesster && sudo ln -s ../sites-available/chesster /etc/nginx/sites-enabled/
 sudo certbot --nginx -d chess.trackster.dev
 
-# 2. tiap update
-cd /opt/chesster && sudo git pull && sudo npm ci --omit=dev && sudo systemctl restart chesster
-npm ci && npm run build && rsync -av --delete dist/ user@vps:/var/www/chesster/   # dari laptop (atau build di VPS)
+# 2. tiap update: otomatis lewat GitHub Actions (lihat bawah), atau manual:
+sudo /usr/local/bin/chesster-deploy     # = deploy/update.sh: pull, build, rsync ke /var/www/chesster, restart
 ```
+
+### Deploy otomatis (GitHub Actions)
+
+Tiap push ke `main`, [.github/workflows/deploy.yml](.github/workflows/deploy.yml) jalanin `npm run check` + build dulu. Kalau lolos, dia SSH ke VPS dan jalanin `chesster-deploy`. Push ke `main` = langsung live.
+
+Setup sekali:
+
+```bash
+# di VPS
+sudo apt install -y rsync
+sudo adduser --disabled-password --gecos "" deploy
+sudo install -m 755 -o root -g root /opt/chesster/deploy/update.sh /usr/local/bin/chesster-deploy
+echo 'deploy ALL=(root) NOPASSWD: /usr/local/bin/chesster-deploy' | sudo tee /etc/sudoers.d/chesster-deploy
+sudo chmod 440 /etc/sudoers.d/chesster-deploy && sudo visudo -cf /etc/sudoers.d/chesster-deploy
+
+# di laptop: kunci khusus deploy (tanpa passphrase, cuma dipakai GitHub)
+ssh-keygen -t ed25519 -N "" -C chesster-deploy -f chesster-deploy
+
+# di VPS: kunci itu cuma boleh jalanin deploy, nggak bisa shell
+sudo install -d -m 700 -o deploy -g deploy /home/deploy/.ssh
+echo 'command="sudo /usr/local/bin/chesster-deploy",restrict <isi chesster-deploy.pub>' | sudo tee /home/deploy/.ssh/authorized_keys
+sudo chown deploy: /home/deploy/.ssh/authorized_keys && sudo chmod 600 /home/deploy/.ssh/authorized_keys
+
+# di laptop: secrets repo (butuh gh CLI), lalu hapus file kuncinya
+gh secret set VPS_HOST --body "<ip VPS>"
+gh secret set VPS_USER --body deploy
+gh secret set VPS_SSH_KEY < chesster-deploy
+ssh-keyscan -H <ip VPS> | gh secret set VPS_KNOWN_HOSTS    # pakai IP, bukan domain (Cloudflare proxy); cek fingerprint-nya sama dengan VPS
+# VPS_PORT opsional (default 22)
+```
+
+Selama secrets belum diisi, workflow cuma build dan lewatin deploy. `chesster-deploy` sengaja salinan milik root: kalau `deploy/update.sh` berubah, ulangi baris `sudo install …` di atas.
 
 Isi `.env` (lihat [deploy/.env.example](deploy/.env.example)):
 
