@@ -268,3 +268,72 @@ assert.ok(aged(50, 30) > 50 && aged(50, 30) < 120 && aged(80, -1) === 80);
 assert.equal(shown(900, 200), '900?');
 assert.equal(shown(900, 110), '900');
 console.log('ok: glicko ratings');
+
+// four-player chess (Chaturaji layout)
+import { newGame, moves, play, resign, botMove, clone, sqName, kingSq, attacked, QUIET_LIMIT, ROUNDS } from '../src/four.js';
+{
+  const g = newGame();
+  const at = (n) => g.board[n.charCodeAt(0) - 97 + 8 * (+n[1] - 1)];
+  // the pinwheel: each army sits in its own corner, kings on d1, a5, e8, h4
+  assert.deepEqual(['d1', 'a5', 'e8', 'h4'].map((n) => [at(n).o, at(n).t]), [[0, 'k'], [1, 'k'], [2, 'k'], [3, 'k']]);
+  assert.deepEqual(['a2', 'b8', 'h7', 'g1'].map((n) => [at(n).o, at(n).t]), [[0, 'p'], [1, 'p'], [2, 'p'], [3, 'p']]);
+  assert.equal(g.board.filter(Boolean).length, 32);
+  const names = (seat) => moves(g, seat).map((m) => sqName(m.from) + sqName(m.to)).sort();
+  // pawns step one square in their own direction (no double step); knights jump
+  assert.deepEqual(names(0), ['a2a3', 'b1a3', 'b1c3', 'b2b3', 'c2c3', 'd1e1', 'd1e2', 'd2d3'].sort());
+  assert.deepEqual(names(1), ['a5a4', 'a5b4', 'a7c6', 'a7c8', 'b5c5', 'b6c6', 'b7c7', 'b8c8'].sort());
+  // turns go clockwise: south, west, north, east
+  const seen = [];
+  for (let i = 0; i < 4; i++) { seen.push(g.turn); play(g, moves(g)[0]); }
+  assert.deepEqual(seen, [0, 1, 2, 3]);
+  assert.equal(g.turn, 0);
+  // resigning takes your army off and passes the turn on
+  resign(g);
+  assert.deepEqual([g.alive, g.turn, g.board.filter((p) => p?.o === 0).length, g.over], [[false, true, true, true], 1, 0, null]);
+}
+{
+  // taking a king knocks that seat out and clears its army; last king standing wins
+  const g = newGame();
+  g.board.fill(null);
+  const put = (n, o, t) => { g.board[n.charCodeAt(0) - 97 + 8 * (+n[1] - 1)] = { o, t }; };
+  put('a1', 0, 'k'); put('d4', 0, 'r'); put('d8', 1, 'k'); put('h8', 1, 'p'); put('h1', 2, 'k'); put('f6', 3, 'k');
+  assert.ok(attacked(g, kingSq(g, 1), 1), 'the rook eyes the west king');
+  play(g, moves(g).find((m) => sqName(m.to) === 'd8'));
+  assert.deepEqual([g.alive, g.score[0], g.board.filter((p) => p?.o === 1).length], [[true, false, true, true], 5, 0]);
+  assert.equal(g.turn, 2, 'the knocked-out seat is skipped');
+  assert.equal(g.over, null);
+  // a pawn on its last row becomes a queen: seat 2 moves down
+  put('c2', 2, 'p');
+  play(g, moves(g).find((m) => sqName(m.from) === 'c2'));
+  assert.equal(g.board[2].t, 'q');
+}
+{
+  // teams: partners can't take each other, and the game ends when one team has no king left
+  const g = newGame({ teams: true });
+  g.board.fill(null);
+  const put = (n, o, t) => { g.board[n.charCodeAt(0) - 97 + 8 * (+n[1] - 1)] = { o, t }; };
+  put('a1', 0, 'k'); put('a8', 0, 'r'); put('c8', 2, 'k'); put('a5', 1, 'k'); put('h4', 3, 'k');
+  assert.ok(!moves(g).some((m) => sqName(m.to) === 'c8'), 'no taking your partner');
+  play(g, moves(g).find((m) => sqName(m.to) === 'a5'));
+  assert.equal(g.over, null);
+  g.alive[3] = false; g.board[31] = null; g.turn = 0;
+  play(g, moves(g).find((m) => sqName(m.to) === 'a7'));
+  assert.equal(g.over?.winner, 0, 'team 0 wins once team 1 is out');
+}
+{
+  // the bot takes a free king, and a whole game of bots always ends
+  const g = newGame();
+  g.board.fill(null);
+  const put = (n, o, t) => { g.board[n.charCodeAt(0) - 97 + 8 * (+n[1] - 1)] = { o, t }; };
+  put('a1', 0, 'k'); put('e4', 0, 'n'); put('d6', 1, 'k'); put('b8', 1, 'q'); put('h8', 2, 'k'); put('h1', 3, 'k');
+  assert.equal(sqName(botMove(g, 'hard').to), 'd6');
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (const level of ['easy', 'medium', 'hard']) {
+    const h = newGame({ teams: level === 'medium' });
+    while (!h.over && h.ply < 2000) play(h, botMove(clone(h), level, rnd));
+    assert.ok(h.over, `${level} bots finish a game`);
+    assert.ok(h.over.why !== 'points' || h.quiet >= QUIET_LIMIT || h.ply === ROUNDS * 4, 'points only after a quiet spell or the last round');
+  }
+}
+console.log('ok: four-player chess (layout, clockwise turns, king capture, promotion, teams, bot)');

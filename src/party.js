@@ -16,6 +16,8 @@ import { confirmBox } from './ui.js';
 import { miniBoard } from './mini.js';
 import { bumpDaily } from './puzzles.js';
 import { BUG_RULES } from './bughouse.js';
+import { fourGame, fourThumb, ARMY } from './fourgame.js';
+import { newGame as newFour, ROUNDS as FOUR_ROUNDS } from './four.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const other = (c) => (c === 'white' ? 'black' : 'white');
@@ -96,12 +98,14 @@ export function variantStamp(game, wrap) {
 export function partyScreen(app, sub, arg) {
   if (sub === 'play') return localGame(app);
   if (sub === 'hb') return hbGame(app);
+  if (sub === 'four') return fourGame(app);
   if (sub === 'tour') return arg === 'play' ? tourGame(app) : tourScreen(app);
   return hub(app);
 }
 
 // ---------- hub ----------
 let pick = 'threeCheck', who = 'sofa', level = 'easy', color = 'white', flip = true, preset = 'hand', tc = '';
+let fourSeats = ['me', 'bot', 'bot', 'bot'], fourTeams = false;
 const HB = {
   hand: { me: { brain: 'bot', hand: 'me' }, name: { id: 'Kamu Hand, Pino Brain', en: 'You Hand, Pino Brain' }, desc: { id: 'Pino nyebut bidaknya, kamu cari langkah terbaik pakai bidak itu. Latihan paling ampuh buat nyari langkah.', en: 'Pino names the piece, you find its best move. The best drill for finding moves.' } },
   brain: { me: { brain: 'me', hand: 'bot' }, name: { id: 'Kamu Brain, Pino Hand', en: 'You Brain, Pino Hand' }, desc: { id: 'Kamu cuma milih bidak, Pino yang jalanin. Latihan mikir rencana: bidak mana yang harus kerja sekarang?', en: 'You only pick the piece, Pino moves it. Trains planning: which piece should work now?' } },
@@ -118,12 +122,14 @@ function hub(app) {
   const wins = (id) => (p.wins[id] ? `<span class="vwins">${icon('trophy')}${p.wins[id]}</span>` : '');
   const special = card('hb', 0, miniBoard('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR', { mark: ['b1', 'g1'] }), 'Hand &amp; Brain', L('2 lawan 2: satu milih bidak, satu jalanin', '2 vs 2: one names the piece, one moves it'), wins('hb'))
     + card('bug', 1, `<span class="bug-thumb">${miniBoard('r1bqkb1r/pppp1ppp/2n2n2/4p3/4P3/2N2N2/PPPP1PPP/R1BQKB1R')}${miniBoard('rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR', { orientation: 'black' })}</span>`, 'Bughouse', L('2 lawan 2 di dua papan, bidak dioper ke partner', '2 vs 2 on two boards, captures go to your partner'), wins('bughouse'))
-    + card('tour', 2, `<span class="trip-thumb">${VARIANTS.slice(0, 5).map((v) => icon(v.ic)).join('')}</span>`, L('Tur Varian', 'Variant Tour'), L('5 varian acak, 3 nyawa. Tamatin semua!', '5 random variants, 3 lives. Clear them all!'),
+    + card('four', 2, fourThumb(), L('Catur Berempat', 'Four-Player Chess'), L('4 pasukan di 1 papan, raja bisa dimakan', 'Four armies, one board, kings can be taken'), wins('four'))
+    + card('tour', 3, `<span class="trip-thumb">${VARIANTS.slice(0, 5).map((v) => icon(v.ic)).join('')}</span>`, L('Tur Varian', 'Variant Tour'), L('5 varian acak, 3 nyawa. Tamatin semua!', '5 random variants, 3 lives. Clear them all!'),
       p.tourBest ? `<span class="vwins">${icon('star')}${p.tourBest}/5</span>` : '');
   const thumb = (v) => (v.fog ? fogView(positionOf(v.id, v.fen), 'white').fen : v.shuffle ? startFen(v.id) : v.fen);
-  const cards = VARIANTS.map((v, i) => card(v.id, i + 3, miniBoard(thumb(v), { mark: v.hill || [] }), L(v.name), L(v.tag), wins(v.id))).join('');
+  const cards = VARIANTS.map((v, i) => card(v.id, i + 4, miniBoard(thumb(v), { mark: v.hill || [] }), L(v.name), L(v.tag), wins(v.id))).join('');
   const resume = p.cur ? `<a class="btn primary" href="#/party/play">${icon('continue')} ${L(`Lanjut ${L(VARIANT[p.cur.variant].name)}`, `Resume ${L(VARIANT[p.cur.variant].name)}`)}</a>`
-    : p.hb ? `<a class="btn primary" href="#/party/hb">${icon('continue')} ${L('Lanjut Hand & Brain', 'Resume Hand & Brain')}</a>` : '';
+    : p.hb ? `<a class="btn primary" href="#/party/hb">${icon('continue')} ${L('Lanjut Hand & Brain', 'Resume Hand & Brain')}</a>`
+    : p.four ? `<a class="btn primary" href="#/party/four">${icon('continue')} ${L('Lanjut Catur Berempat', 'Resume Four-Player Chess')}</a>` : '';
   app.innerHTML = `<section class="page party">
     <div class="page-head"><div class="grow"><p class="kicker">${L('Halaman hiburan', 'The fun pages')}</p><h1>${L('Pesta Catur', 'Chess Party')}</h1></div>${resume}</div>
     <div class="setup">
@@ -157,6 +163,19 @@ function hub(app) {
           ${levelSeg()}${colorSeg()}${who === 'online' ? `<p class="muted small">${L('Kamu dapat link. Kirim ke 1 sampai 3 teman. Kursi yang kosong diisi bot dengan level di atas.', 'You get a link. Send it to one to three friends. Empty seats get a bot at the level above.')}</p>` : ''}
           ${seg('tc', tc, [['', L('Santai', 'Casual')], ['5+0', '5+0'], ['3+2', '3+2']])}</div>
         <button class="btn primary big" data-go>${icon(who === 'online' ? 'right' : 'play')} ${who === 'online' ? L('Bikin link undangan', 'Make an invite link') : L('Mulai main', 'Start game')}</button>`;
+    } else if (pick === 'four') {
+      const seatRow = (i) => `<div class="four-seat" style="--c:${ARMY[i].c}"><span class="dot"></span><b>${L(ARMY[i].name)}</b>
+        <div class="seg" data-k="seat${i}">${[['me', L('Kamu', 'You')], ['friend', L('Teman', 'Friend')], ['bot', 'Bot']].map(([v, label]) => `<button data-v="${v}" class="${fourSeats[i] === v ? 'on' : ''}">${label}</button>`).join('')}</div></div>`;
+      body = `<div class="detail-head"><span class="vbadge">${icon('crown')}</span><div><h2>${L('Catur Berempat', 'Four-Player Chess')}</h2><span class="tag">${L('2 sampai 4 orang, satu HP', '2 to 4 players, one device')}</span></div></div>
+        <div class="bio"><ul class="vrules">
+          <li>${L('Empat pasukan kecil (raja, benteng, kuda, gajah, 4 pion) di empat pojok, kayak <b>Chaturaji</b>, catur kuno dari India. Giliran muter searah jarum jam.', 'Four small armies (king, rook, knight, bishop, four pawns) in the four corners, like <b>Chaturaji</b>, an old Indian game. Turns go clockwise.')}</li>
+          <li>${L('Nggak ada skak: <b>raja bisa dimakan</b>. Rajamu dimakan = kamu keluar, pasukanmu hilang.', 'No check: <b>kings can be taken</b>. Lose your king and you are out, your army leaves the board.')}</li>
+          <li>${L(`Makan bidak dapat poin (pion 1, kuda/gajah 3, benteng/raja 5, ratu 9). Pion maju satu petak, jadi ratu di ujung. Menang: raja terakhir, atau poin terbanyak setelah ${FOUR_ROUNDS} ronde.`, `Captures score points (pawn 1, knight/bishop 3, rook/king 5, queen 9). Pawns step one square and queen on the far edge. Win: last king standing, or most points after ${FOUR_ROUNDS} rounds.`)}</li></ul>
+          <p class="note"><b>${L('Kenapa bagus buat belajar', 'Why it helps you learn')}:</b> ${L('Ancaman datang dari tiga arah. Kamu kebiasa ngecek "bidak mana yang nggak dijaga?" sebelum tiap langkah.', 'Threats come from three sides. You get used to asking "what is undefended?" before every move.')}</p></div>
+        <div class="opts">${[0, 1, 2, 3].map(seatRow).join('')}
+          ${seg('mode', fourTeams ? 'teams' : 'ffa', [['ffa', L('Semua lawan semua', 'Free-for-all')], ['teams', L('Tim 2v2 (Merah+Kuning)', 'Teams 2v2 (Red+Yellow)')]])}
+          ${fourSeats.includes('bot') ? levelSeg() : ''}</div>
+        <button class="btn primary big" data-go>${icon('play')} ${L('Mulai main', 'Start game')}</button>`;
     } else if (pick === 'tour') {
       body = `<div class="detail-head"><span class="vbadge">${icon('climb')}</span><div><h2>${L('Tur Varian', 'Variant Tour')}</h2><span class="tag">roguelike</span></div></div>
         <div class="bio"><ul class="vrules"><li>${L('5 varian diundi acak. Tiap varian satu duel lawan bot yang makin susah.', 'Five variants drawn at random. One duel each against a bot that keeps getting tougher.')}</li>
@@ -201,6 +220,8 @@ function hub(app) {
     if (k === 'flip') flip = v === '1';
     if (k === 'preset') preset = v;
     if (k === 'tc') tc = v;
+    if (k.startsWith('seat')) fourSeats[+k.slice(4)] = v;
+    if (k === 'mode') fourTeams = v === 'teams';
     sfx('pop');
     drawDetail();
   };
@@ -218,6 +239,14 @@ function hub(app) {
       p.cur = null;
       save();
       location.hash = '#/party/hb';
+      return;
+    }
+    if (pick === 'four') {
+      // one "me" at most: a second one is a friend
+      const seats = fourSeats.map((x, i) => (x === 'me' && fourSeats.indexOf('me') !== i ? 'friend' : x));
+      p.four = { cfg: { seats, level }, g: newFour({ teams: fourTeams }) };
+      save();
+      location.hash = '#/party/four';
       return;
     }
     if (pick === 'bug') {

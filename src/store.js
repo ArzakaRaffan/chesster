@@ -35,7 +35,7 @@ const defaults = () => ({
   clipNo: 0,       // edition counter for those front pages
   lastGame: null,  // last finished bot game for #/review/last (its engine analysis is cached by review.js)
   imported: null,  // any other game under review (online, pasted PGN) for #/review/pgn, see openReview in review.js
-  party: { cur: null, hb: null, tour: null, wins: {}, tourBest: 0 }, // see party.js: open variant game, Hand & Brain game, Variant Tour run
+  party: { cur: null, hb: null, tour: null, four: null, wins: {}, tourBest: 0 }, // see party.js: open variant game, Hand & Brain game, Variant Tour run, four-player game
   // settings
   theme: 'auto',   // 'auto' | 'light' | 'dark'
   boardTheme: 'koran',
