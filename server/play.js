@@ -6,6 +6,7 @@ import { VariantGame, VARIANT, fogView } from '../src/variants.js';
 import { Bughouse, seatOf, seatAt } from '../src/bughouse.js';
 import { rate, rdNow } from '../src/glicko.js';
 import { bestMove } from '../src/varbot.js';
+import { newGame as newFour, moves as fourMoves, play as fourMove, resign as fourResign, botMove as fourBot, clone as fourClone } from '../src/four.js';
 import { db, tx } from './db.js';
 import { userOf } from './auth.js';
 import { ORIGIN, rand, sha, limited, ipOf, cleanName, now } from './util.js';
@@ -312,9 +313,11 @@ function end(g, result, reason) {
 }
 
 // ---------- 2v2 rooms: four seats, seats nobody took are played by server bots ----------
-// kind 'bug': bughouse on two boards. kind 'hb': Hand & Brain on one board (see the hb section below).
+// kind 'bug': bughouse on two boards. kind 'hb': Hand & Brain on one board. kind 'four': four-player chess.
+// The last two have their own sections below.
 const BUG_TCS = { '': null, '5+0': [5, 0], '3+2': [3, 2] };
 const BUG_LEVELS = ['easy', 'medium', 'hard'];
+const BUG_KINDS = ['bug', 'hb', 'four'];
 const LEFT_MS = 60_000;       // a player gone this long loses the game for their team, or their lobby seat
 const BOT_MS = 300;           // search budget per bot move, it runs on the server thread
 // Bots think on the one server thread, so rooms are capped: past that the event loop lags and every clock
@@ -336,7 +339,7 @@ function bugClocks(room) {
 const bugSeats = (room) => room.seats.map((p) => (p ? { name: players.get(p)?.name || 'Guest', online: !!players.get(p)?.ws } : room.match ? { bot: true } : null));
 function bugState(room, pid) {
   return {
-    t: 'bug', kind: room.kind, code: room.code, seat: room.seats.indexOf(pid), host: room.host === pid, tc: room.tc, level: room.level, started: !!room.match,
+    t: 'bug', kind: room.kind, teams: room.teams, code: room.code, seat: room.seats.indexOf(pid), host: room.host === pid, tc: room.tc, level: room.level, started: !!room.match,
     seats: bugSeats(room), log: room.log, clock: bugClocks(room), over: room.over,
   };
 }
@@ -349,12 +352,12 @@ function bugHandle(me, m) {
     case 'bug-new': {
       if (room && !room.over) return sendTo(me.pid, bugState(room, me.pid));
       if (busy) return sendTo(me.pid, { t: 'error', code: 'in_game' });
-      if (!Object.hasOwn(BUG_TCS, m.tc)) return;
+      if (!Object.hasOwn(BUG_TCS, m.tc) || (m.kind === 'four' && m.tc)) return; // four-player is casual only
       if (limited(`inv:${me.pid}`, 10, 600_000)) return sendTo(me.pid, { t: 'error', code: 'slow_down' });
       const open = [...rooms.values()].filter((x) => !x.over);
       if (open.filter((x) => x.ip === me.ip).length >= ROOMS_PER_IP) return sendTo(me.pid, { t: 'error', code: 'slow_down' });
       if (open.filter((x) => x.match).length >= LIVE_ROOMS) return sendTo(me.pid, { t: 'error', code: 'busy' });
-      const r = { code: rand(6), ip: me.ip, kind: m.kind === 'hb' ? 'hb' : 'bug', host: me.pid, tc: m.tc, level: BUG_LEVELS.includes(m.level) ? m.level : 'easy', seats: [null, null, null, null], match: null, log: [], clock: null, turnStart: [0, 0], timers: [0, 0], bots: [0, 0], left: new Map(), over: null };
+      const r = { code: rand(6), ip: me.ip, kind: BUG_KINDS.includes(m.kind) ? m.kind : 'bug', teams: m.kind === 'four' && m.teams === true, host: me.pid, tc: m.tc, level: BUG_LEVELS.includes(m.level) ? m.level : 'easy', seats: [null, null, null, null], match: null, log: [], clock: null, turnStart: [0, 0], timers: [0, 0], bots: [0, 0], left: new Map(), over: null };
       r.seats[m.color === 'black' ? 1 : 0] = me.pid;
       rooms.set(r.code, r);
       me.bug = r;
@@ -367,7 +370,8 @@ function bugHandle(me, m) {
       if (r.match) return sendTo(me.pid, { t: 'error', code: 'bug_started' });
       if (busy || (room && room.match && !room.over)) return sendTo(me.pid, { t: 'error', code: 'in_game' });
       const hostSeat = r.seats.indexOf(r.host);
-      const free = [3 - hostSeat, 0, 1, 2, 3].find((i) => !r.seats[i]); // the host's partner seat first
+      const partner = r.kind === 'four' ? (hostSeat + 2) % 4 : 3 - hostSeat;
+      const free = [partner, 0, 1, 2, 3].find((i) => !r.seats[i]); // the host's partner seat first
       if (free === undefined) return sendTo(me.pid, { t: 'error', code: 'bug_full' });
       if (room && !room.over) bugLeave(room, me.pid);
       r.seats[free] = me.pid;
@@ -388,14 +392,16 @@ function bugHandle(me, m) {
     case 'bug-leave': return room && !room.match && bugLeave(room, me.pid);
     case 'bug-move':
       if (!room?.match || room.over || typeof m.uci !== 'string' || !/^([a-h][1-8][a-h][1-8][qrbn]?|[PNBRQ]@[a-h][1-8])$/.test(m.uci)) return;
-      if (!(room.kind === 'hb' ? hbPlay : bugPlay)(room, room.seats.indexOf(me.pid), m.uci)) sendTo(me.pid, bugState(room, me.pid)); // illegal or not your turn: resync
+      if (!({ hb: hbPlay, four: fourPlay }[room.kind] || bugPlay)(room, room.seats.indexOf(me.pid), m.uci)) sendTo(me.pid, bugState(room, me.pid)); // illegal or not your turn: resync
       return;
     case 'bug-pick':
       if (room?.kind !== 'hb' || !room.match || room.over || !/^[pnbrqk]$/.test(m.role)) return;
       if (!hbPlay(room, room.seats.indexOf(me.pid), m.role)) sendTo(me.pid, bugState(room, me.pid));
       return;
     case 'bug-sync': return room && sendTo(me.pid, bugState(room, me.pid));
-    case 'bug-resign': return room?.match && !room.over && bugLose(room, room.seats.indexOf(me.pid), 'resign');
+    case 'bug-resign':
+      if (!room?.match || room.over) return;
+      return room.kind === 'four' ? fourOut(room, room.seats.indexOf(me.pid)) : bugLose(room, room.seats.indexOf(me.pid), 'resign');
     default:
   }
 }
@@ -403,6 +409,7 @@ function bugHandle(me, m) {
 function bugStart(room) {
   for (const pid of humans(room)) if (!players.get(pid)?.ws) bugLeave(room, pid); // gone at the start: a bot takes the seat
   if (room.kind === 'hb') return hbStart(room);
+  if (room.kind === 'four') return fourStart(room);
   room.match = new Bughouse();
   if (room.tc) { const ms = BUG_TCS[room.tc][0] * 60_000; room.clock = [ms, ms, ms, ms]; }
   room.turnStart = [now(), now()];
@@ -484,7 +491,8 @@ function bugGone(me) {
   room.left.set(me.pid, setTimeout(() => {
     room.left.delete(me.pid);
     if (players.get(me.pid)?.ws || room.over) return;
-    if (room.match) bugLose(room, room.seats.indexOf(me.pid), 'left');
+    if (room.match && room.kind === 'four') fourDrop(room, me.pid);
+    else if (room.match) bugLose(room, room.seats.indexOf(me.pid), 'left');
     else bugLeave(room, me.pid);
   }, LEFT_MS));
   bugSeen(room);
@@ -599,5 +607,67 @@ function hbBots(room) {
     const { chess, role } = room.match;
     const uci = kingSquareCastle(chess, bestMove({ variant: 'chess960', fen: chess.fen(), level: room.level, ms: BOT_MS, role: role && ROLE_NAME[role] }));
     hbPlay(room, i, role ? uci : chess.get(uci.slice(0, 2)).type);
+  }, 700 + Math.random() * 1500);
+}
+
+// ---------- four-player chess online: src/four.js referees, seat i plays army i ----------
+// room.log holds moves as 'a2a3' and resignations as 'r' + seat, so a client rebuilds the game by replaying it.
+// No clocks. A player who leaves mid-game hands the seat to a bot instead of losing it for everyone.
+const fourUci = (s) => 'abcdefgh'[s % 8] + (Math.floor(s / 8) + 1);
+const fourSq = (x) => (x.charCodeAt(1) - 49) * 8 + x.charCodeAt(0) - 97;
+
+function fourStart(room) {
+  room.match = newFour({ teams: room.teams });
+  bugShow(room);
+  fourBots(room);
+}
+
+// after a move or a resignation: tell everyone, then end the game or wake the bot to move
+function fourNext(room, x) {
+  room.log.push(x);
+  bugAll(room, { t: 'bug-move', n: room.log.length, uci: x });
+  const over = room.match.over;
+  if (over) return bugEnd(room, { winner: over.winner ?? undefined, reason: over.why });
+  fourBots(room);
+}
+
+/** Seat i plays uci. Returns false when it doesn't count. */
+function fourPlay(room, i, uci) {
+  const g = room.match;
+  if (room.over || i !== g.turn || uci.length !== 4) return false;
+  const from = fourSq(uci.slice(0, 2)), to = fourSq(uci.slice(2));
+  const mv = fourMoves(g).find((x) => x.from === from && x.to === to);
+  if (!mv) return false;
+  fourMove(g, mv);
+  fourNext(room, uci);
+  return true;
+}
+
+function fourOut(room, i) {
+  if (i < 0 || !room.match.alive[i]) return;
+  fourResign(room.match, i);
+  fourNext(room, `r${i}`);
+}
+
+// gone past the grace time: a bot takes the seat; with no one left the room just ends
+function fourDrop(room, pid) {
+  room.seats[room.seats.indexOf(pid)] = null;
+  const p = players.get(pid);
+  if (p?.bug === room) { p.bug = null; if (!p.ws && !p.game) players.delete(pid); }
+  if (!humans(room).length) return bugEnd(room, { reason: 'left' });
+  if (room.host === pid) room.host = humans(room)[0];
+  bugSeen(room);
+  fourBots(room);
+}
+
+function fourBots(room) {
+  const i = room.match.turn;
+  if (room.seats[i] || room.bots[0] || room.over) return;
+  room.bots[0] = setTimeout(() => {
+    room.bots[0] = 0;
+    if (room.over) return;
+    if (room.match.turn !== i || room.seats[i]) return fourBots(room);
+    const mv = fourBot(fourClone(room.match), room.level);
+    fourPlay(room, i, fourUci(mv.from) + fourUci(mv.to));
   }, 700 + Math.random() * 1500);
 }

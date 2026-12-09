@@ -164,18 +164,20 @@ function hub(app) {
           ${seg('tc', tc, [['', L('Santai', 'Casual')], ['5+0', '5+0'], ['3+2', '3+2']])}</div>
         <button class="btn primary big" data-go>${icon(who === 'online' ? 'right' : 'play')} ${who === 'online' ? L('Bikin link undangan', 'Make an invite link') : L('Mulai main', 'Start game')}</button>`;
     } else if (pick === 'four') {
+      const fourLink = who === 'online';
       const seatRow = (i) => `<div class="four-seat" style="--c:${ARMY[i].c}"><span class="dot"></span><b>${L(ARMY[i].name)}</b>
         <div class="seg" data-k="seat${i}">${[['me', L('Kamu', 'You')], ['friend', L('Teman', 'Friend')], ['bot', 'Bot']].map(([v, label]) => `<button data-v="${v}" class="${fourSeats[i] === v ? 'on' : ''}">${label}</button>`).join('')}</div></div>`;
-      body = `<div class="detail-head"><span class="vbadge">${icon('crown')}</span><div><h2>${L('Catur Berempat', 'Four-Player Chess')}</h2><span class="tag">${L('2 sampai 4 orang, satu HP', '2 to 4 players, one device')}</span></div></div>
+      body = `<div class="detail-head"><span class="vbadge">${icon('crown')}</span><div><h2>${L('Catur Berempat', 'Four-Player Chess')}</h2><span class="tag">${L('2 sampai 4 orang', '2 to 4 players')}</span></div></div>
         <div class="bio"><ul class="vrules">
           <li>${L('Empat pasukan kecil (raja, benteng, kuda, gajah, 4 pion) di empat pojok, kayak <b>Chaturaji</b>, catur kuno dari India. Giliran muter searah jarum jam.', 'Four small armies (king, rook, knight, bishop, four pawns) in the four corners, like <b>Chaturaji</b>, an old Indian game. Turns go clockwise.')}</li>
           <li>${L('Nggak ada skak: <b>raja bisa dimakan</b>. Rajamu dimakan = kamu keluar, pasukanmu hilang.', 'No check: <b>kings can be taken</b>. Lose your king and you are out, your army leaves the board.')}</li>
           <li>${L(`Makan bidak dapat poin (pion 1, kuda/gajah 3, benteng/raja 5, ratu 9). Pion maju satu petak, jadi ratu di ujung. Menang: raja terakhir, atau poin terbanyak setelah ${FOUR_ROUNDS} ronde.`, `Captures score points (pawn 1, knight/bishop 3, rook/king 5, queen 9). Pawns step one square and queen on the far edge. Win: last king standing, or most points after ${FOUR_ROUNDS} rounds.`)}</li></ul>
           <p class="note"><b>${L('Kenapa bagus buat belajar', 'Why it helps you learn')}:</b> ${L('Ancaman datang dari tiga arah. Kamu kebiasa ngecek "bidak mana yang nggak dijaga?" sebelum tiap langkah.', 'Threats come from three sides. You get used to asking "what is undefended?" before every move.')}</p></div>
-        <div class="opts">${[0, 1, 2, 3].map(seatRow).join('')}
+        <div class="opts">${seg('who', fourLink ? 'online' : 'sofa', [['sofa', `${icon('user')}${L('Satu HP', 'One device')}`], ['online', `${icon('bolt')}${L('Lewat link', 'By link')}`]])}
+          ${fourLink ? `<p class="muted small">${L('Kamu dapat link. Kirim ke 1 sampai 3 teman, tiap orang main dari HP-nya sendiri. Kursi yang kosong diisi bot.', 'You get a link. Send it to one to three friends, each plays on their own device. Empty seats get a bot.')}</p>` : [0, 1, 2, 3].map(seatRow).join('')}
           ${seg('mode', fourTeams ? 'teams' : 'ffa', [['ffa', L('Semua lawan semua', 'Free-for-all')], ['teams', L('Tim 2v2 (Merah+Kuning)', 'Teams 2v2 (Red+Yellow)')]])}
-          ${fourSeats.includes('bot') ? levelSeg() : ''}</div>
-        <button class="btn primary big" data-go>${icon('play')} ${L('Mulai main', 'Start game')}</button>`;
+          ${fourLink || fourSeats.includes('bot') ? levelSeg() : ''}</div>
+        <button class="btn primary big" data-go>${fourLink ? `${icon('right')} ${L('Bikin link undangan', 'Make an invite link')}` : `${icon('play')} ${L('Mulai main', 'Start game')}`}</button>`;
     } else if (pick === 'tour') {
       body = `<div class="detail-head"><span class="vbadge">${icon('climb')}</span><div><h2>${L('Tur Varian', 'Variant Tour')}</h2><span class="tag">roguelike</span></div></div>
         <div class="bio"><ul class="vrules"><li>${L('5 varian diundi acak. Tiap varian satu duel lawan bot yang makin susah.', 'Five variants drawn at random. One duel each against a bot that keeps getting tougher.')}</li>
@@ -239,6 +241,12 @@ function hub(app) {
       p.cur = null;
       save();
       location.hash = '#/party/hb';
+      return;
+    }
+    if (pick === 'four' && who === 'online') {
+      p.bug = { kind: 'four', teams: fourTeams, level };
+      save();
+      location.hash = '#/bug/online';
       return;
     }
     if (pick === 'four') {

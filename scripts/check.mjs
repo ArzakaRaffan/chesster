@@ -336,4 +336,11 @@ import { newGame, moves, play, resign, botMove, clone, sqName, kingSq, attacked,
     assert.ok(h.over.why !== 'points' || h.quiet >= QUIET_LIMIT || h.ply === ROUNDS * 4, 'points only after a quiet spell or the last round');
   }
 }
-console.log('ok: four-player chess (layout, clockwise turns, king capture, promotion, teams, bot)');
+{
+  // online a player can resign out of turn: their army goes, the turn stays where it was
+  const g = newGame();
+  play(g, moves(g)[0]);
+  resign(g, 3);
+  assert.deepEqual([g.turn, g.ply, g.alive[3], g.board.some((p) => p?.o === 3)], [1, 1, false, false]);
+}
+console.log('ok: four-player chess (layout, clockwise turns, king capture, promotion, teams, bot, resign)');

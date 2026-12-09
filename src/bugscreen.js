@@ -1,6 +1,6 @@
 // Bughouse screens: your board big, your partner's board beside it. #/bug is you + a bot partner against two
 // bots; #/bug/online is a room for up to four people where the server referees and plays the empty seats.
-// The same room also runs online Hand & Brain (room.kind 'hb'), on one board.
+// The same room also runs online Hand & Brain (room.kind 'hb'), on one board, and four-player chess ('four', fourgame.js).
 import { Board, gameHtml } from './board.js';
 import { VarBoard } from './varboard.js';
 import { Bughouse, teamOf, seatOf, seatAt, BUG_RULES } from './bughouse.js';
@@ -16,6 +16,7 @@ import { stamp, confetti, sfx } from './fx.js';
 import { confirmBox } from './ui.js';
 import { makeClock, tcOf, tcLabel } from './clock.js';
 import { pname } from './coach.js';
+import { fourOnline, ARMY } from './fourgame.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const other = (c) => (c === 'white' ? 'black' : 'white');
@@ -218,13 +219,13 @@ function bugOnline(app, code) {
 
   function onMsg(m) {
     // every (re)connect asks again: the server answers with the room as it is now
-    if (m.t === 'hello') return conn.send(room || code ? { t: 'bug-join', code: room?.code || code } : { t: 'bug-new', kind: cfg.kind, tc: cfg.tc || '', color: cfg.color, level: cfg.level });
+    if (m.t === 'hello') return conn.send(room || code ? { t: 'bug-join', code: room?.code || code } : { t: 'bug-new', kind: cfg.kind, tc: cfg.tc || '', color: cfg.color, level: cfg.level, teams: cfg.teams });
     if (m.t === 'bug') {
       room = m;
       error = '';
       if (location.hash !== `#/bug/online/${m.code}`) history.replaceState(null, '', `#/bug/online/${m.code}`);
       view?.destroy();
-      view = !m.started ? null : m.kind === 'hb' ? hbGame(app, m, conn) : bugGame(app, m, conn);
+      view = !m.started ? null : ({ hb: hbGame, four: fourOnline }[m.kind] || bugGame)(app, m, conn);
       if (!view) drawLobby();
       return;
     }
@@ -238,27 +239,34 @@ function bugOnline(app, code) {
 
   function drawLobby() {
     const s = room;
-    const hb = (s?.kind ?? cfg.kind) === 'hb';
-    const name = hb ? 'Hand & Brain' : 'Bughouse';
+    const kind = s?.kind ?? cfg.kind;
+    const hb = kind === 'hb', four = kind === 'four';
+    const name = hb ? 'Hand & Brain' : four ? L('Catur Berempat', 'Four-Player Chess') : 'Bughouse';
     const link = s && `${location.origin}${location.pathname}#/bug/online/${s.code}`;
     const seatBtn = (i) => {
       const x = s.seats[i], [b, c] = seatOf(i), mine = i === s.seat;
-      const where = hb ? (i >= 2 ? 'Hand' : 'Brain') : `${L('Papan', 'Board')} ${b + 1} · ${c === 'white' ? L('Putih', 'White') : L('Hitam', 'Black')}`;
+      const where = four ? `${L(ARMY[i].name)}${s.teams ? ` · ${L('Tim', 'Team')} ${(i % 2) + 1}` : ''}` : hb ? (i >= 2 ? 'Hand' : 'Brain') : `${L('Papan', 'Board')} ${b + 1} · ${c === 'white' ? L('Putih', 'White') : L('Hitam', 'Black')}`;
       const av = mine ? youAvatar() : `<span class="av-dot">${x ? esc(x.name.slice(0, 1).toUpperCase()) : '?'}</span>`;
-      return `<button class="seat ${mine ? 'me' : ''} ${x ? '' : 'free'}" data-seat="${i}" ${x ? 'disabled' : ''}>${av}
+      return `<button class="seat ${mine ? 'me' : ''} ${x ? '' : 'free'}" data-seat="${i}" ${x ? 'disabled' : ''}${four ? ` style="--army:${ARMY[i].c}"` : ''}>${av}
         <span><b>${mine ? L('Kamu', 'You') : x ? esc(x.name) : L('Kosong, tap buat duduk', 'Empty, tap to sit')}${x && !x.online ? ' <small class="off">offline</small>' : ''}</b><small>${where}</small></span></button>`;
     };
     const level = LEVEL[s?.level] ? L(LEVEL[s.level].name) : '';
+    const lobbyEnd = () => `<div class="link-row"><input readonly value="${link}"><button class="btn primary" data-a="copy">${L('Salin', 'Copy')}</button>${navigator.share ? `<button class="btn" data-a="share">${L('Kirim', 'Share')}</button>` : ''}</div>
+        ${s.host ? `<button class="btn primary big" data-a="start">${icon('play')} ${L('Mulai sekarang', 'Start now')}</button><p class="muted small">${L(`Kursi yang kosong diisi bot (${level}).`, `Empty seats get a bot (${level}).`)}</p>`
+          : `<p class="waiting"><span class="dots">${L('Nunggu host mulai', 'Waiting for the host to start')}</span></p>`}`;
     const body = !s ? (error ? '' : `<p class="muted"><span class="dots">${L('Nyiapin room', 'Setting up the room')}</span></p>`)
+      : four ? `<div class="bug-teams four-lobby">${s.teams
+          ? `<div class="team"><h3>${L('Tim 1', 'Team 1')}</h3>${seatBtn(0)}${seatBtn(2)}</div><div class="team"><h3>${L('Tim 2', 'Team 2')}</h3>${seatBtn(1)}${seatBtn(3)}</div>`
+          : `<div class="team"><h3>${L('Semua lawan semua', 'Free-for-all')}</h3>${seatBtn(0)}${seatBtn(1)}${seatBtn(2)}${seatBtn(3)}</div>`}</div>
+        <p>${L('Kirim link ini ke 1 sampai 3 teman. Tiap orang pegang satu pasukan, giliran muter searah jarum jam.', 'Send this link to one to three friends. Everyone plays one army, turns go clockwise.')}</p>
+        ${lobbyEnd()}`
       : `<div class="bug-teams">
           <div class="team team-0"><h3>${hb ? L('Tim Putih', 'White team') : L('Tim Biru', 'Blue team')}</h3>${seatBtn(0)}${seatBtn(3)}</div>
           <div class="team team-1"><h3>${hb ? L('Tim Hitam', 'Black team') : L('Tim Merah', 'Red team')}</h3>${seatBtn(1)}${seatBtn(2)}</div>
         </div>
         <p>${hb ? L('Kirim link ini ke 1 sampai 3 teman. Brain milih jenis bidak, Hand yang jalanin.', 'Send this link to one to three friends. The Brain names a piece type, the Hand moves it.')
           : L('Kirim link ini ke 1 sampai 3 teman. Satu tim main di dua papan dengan warna yang beda.', 'Send this link to one to three friends. A team plays both boards, in opposite colours.')}</p>
-        <div class="link-row"><input readonly value="${link}"><button class="btn primary" data-a="copy">${L('Salin', 'Copy')}</button>${navigator.share ? `<button class="btn" data-a="share">${L('Kirim', 'Share')}</button>` : ''}</div>
-        ${s.host ? `<button class="btn primary big" data-a="start">${icon('play')} ${L('Mulai sekarang', 'Start now')}</button><p class="muted small">${L(`Kursi yang kosong diisi bot (${level}).`, `Empty seats get a bot (${level}).`)}</p>`
-          : `<p class="waiting"><span class="dots">${L('Nunggu host mulai', 'Waiting for the host to start')}</span></p>`}`;
+        ${lobbyEnd()}`;
     app.innerHTML = `<section class="page bug-lobby">
       <div class="page-head"><a href="#/party" class="back" aria-label="${L('Kembali', 'Back')}">${icon('left')}</a><div class="grow"><p class="kicker">${esc(name)} · ${tcLabel(tcOf(s?.tc ?? cfg.tc ?? ''))}</p><h1>${esc(L(`Room ${name}`, `${name} room`))}</h1></div></div>
       <div class="invite-box">${body}
@@ -271,7 +279,7 @@ function bugOnline(app, code) {
       const a = b.dataset.a;
       if (a === 'start') conn.send({ t: 'bug-start' });
       if (a === 'copy') { const i = app.querySelector('.link-row input'); i.select(); if (navigator.clipboard) navigator.clipboard.writeText(i.value); else document.execCommand('copy'); b.textContent = L('Tersalin', 'Copied'); }
-      if (a === 'share') navigator.share({ title: 'Chesster', text: L(`Main ${name} bareng yuk, 2 lawan 2!`, `Let's play ${name}, 2 vs 2!`), url: link }).catch(() => {});
+      if (a === 'share') navigator.share({ title: 'Chesster', text: four ? L('Main Catur Berempat bareng yuk!', "Let's play four-player chess!") : L(`Main ${name} bareng yuk, 2 lawan 2!`, `Let's play ${name}, 2 vs 2!`), url: link }).catch(() => {});
     };
   }
 

@@ -609,3 +609,5 @@ h1.paper-head { font-size: clamp(2rem, 5.2vw, 3.6rem); line-height: 1.02; margin
 .four-seat .seg { flex: 1; }
 .four-seat .seg button { flex: 1; justify-content: center; }
 @media (orientation: landscape) and (max-height: 520px) { .four-seats li small { display: none; } .four-seats li { padding: 4px 6px; font-size: .78rem; } }
+.four-lobby:has(> .team:only-child) { grid-template-columns: 1fr; }
+.four-lobby .seat { border-left: 4px solid var(--army); }

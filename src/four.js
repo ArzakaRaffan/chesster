@@ -107,13 +107,13 @@ export function play(g, { from, to }) {
   return g;
 }
 
-/** The seat to move gives up: out of the game, which goes on without it. */
-export function resign(g) {
-  const seat = g.turn;
+/** A seat gives up (online that can be out of turn): out of the game, which goes on without it. */
+export function resign(g, seat = g.turn) {
+  const mine = seat === g.turn;
   g.last = { from: -1, to: -1, seat, take: null, out: null };
-  g.ply++;
+  if (mine) g.ply++;
   knockOut(g, seat);
-  settle(g);
+  settle(g, !mine);
   return g;
 }
 
@@ -123,8 +123,8 @@ function knockOut(g, seat) {
   for (let s = 0; s < 64; s++) if (g.board[s]?.o === seat) g.board[s] = null;
 }
 
-// the game ends with one side left or on points; otherwise the turn moves on
-function settle(g) {
+// the game ends with one side left or on points; otherwise the turn moves on (or stays, after someone else resigned)
+function settle(g, stay = false) {
   const left = sides(g);
   if (left.length === 1) g.over = { winner: left[0], why: 'king' };
   else if (g.quiet >= QUIET_LIMIT || g.ply >= ROUNDS * SEATS) {
@@ -132,12 +132,12 @@ function settle(g) {
     const top = left.filter((x) => sideScore(g, x) === best);
     g.over = { winner: top.length === 1 ? top[0] : null, why: 'points' };
   }
-  if (!g.over) nextTurn(g);
+  if (!g.over) nextTurn(g, stay);
 }
 
 // the next living seat clockwise; a seat with no legal move is skipped
-function nextTurn(g) {
-  for (let i = 1; i <= SEATS; i++) {
+function nextTurn(g, stay) {
+  for (let i = stay ? 0 : 1; i <= SEATS; i++) {
     const s = (g.turn + i) % SEATS;
     if (g.alive[s] && moves(g, s).length) { g.turn = s; return; }
   }

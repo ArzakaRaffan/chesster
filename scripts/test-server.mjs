@@ -308,6 +308,36 @@ hb1.send({ t: 'bug-resign' });
 const hend = await hb2.next('bug-end');
 assert.deepEqual([hend.result.winner, hend.result.reason], [1, 'resign'], 'White resigned: team 1 wins');
 
+// four-player room: the server referees, bots move the empty seats, a resignation can come out of turn
+const fp1 = client({ guest: 'guest-token-four-one-123456', name: 'Fani' }), fp2 = client({ guest: 'guest-token-four-two-123456', name: 'Fadil' });
+await Promise.all([fp1.open, fp2.open]);
+await Promise.all([fp1.next('hello'), fp2.next('hello')]);
+fp1.send({ t: 'bug-new', kind: 'four', tc: '5+0' });
+fp1.send({ t: 'bug-new', kind: 'four', tc: '', teams: true, level: 'easy' });
+const froom = await fp1.next('bug');
+assert.deepEqual([froom.kind, froom.teams, froom.seat], ['four', true, 0], 'four-player is casual only, the host plays Red');
+fp2.send({ t: 'bug-join', code: froom.code });
+assert.equal((await fp2.next('bug')).seat, 2, 'the partner seat is across the board');
+fp1.send({ t: 'bug-start' });
+await until(fp1, 'bug', (m) => m.started);
+const fst = await until(fp2, 'bug', (m) => m.started);
+assert.deepEqual([fst.seats[1], fst.seats[3], fst.log], [{ bot: true }, { bot: true }, []]);
+fp2.send({ t: 'bug-move', uci: 'h7h6' });
+assert.equal((await fp2.next('bug')).log.length, 0, 'not your turn');
+fp1.send({ t: 'bug-move', uci: 'a2a4' });
+assert.equal((await fp1.next('bug')).log.length, 0, 'pawns step one square');
+fp1.send({ t: 'bug-move', uci: 'a2a3' });
+assert.deepEqual(((m) => [m.uci, m.n])(await fp2.next('bug-move')), ['a2a3', 1]);
+const fbot = await until(fp2, 'bug-move', (m) => m.n === 2);
+assert.match(fbot.uci, /^[a-h][1-8][a-h][1-8]$/, 'the bot plays Blue');
+fp2.send({ t: 'bug-move', uci: 'h7h6' });
+assert.equal((await until(fp1, 'bug-move', (m) => m.n === 3)).uci, 'h7h6');
+fp1.send({ t: 'bug-resign' });
+assert.equal((await until(fp2, 'bug-move', (m) => m.uci === 'r0')).uci, 'r0', 'Red resigns, out of turn too');
+fp2.send({ t: 'bug-resign' });
+const fourEnd = await fp1.next('bug-end');
+assert.deepEqual([fourEnd.result.winner, fourEnd.result.reason], [1, 'king'], 'both of team 1 left: team 2 wins');
+
 // a new guest id is free, so open rooms are capped per IP (bots think on the server thread)
 const crowd = Array.from({ length: 5 }, (_, i) => client({ guest: `guest-token-crowd-${i}-123456`, name: `C${i}` }));
 await Promise.all(crowd.map((c) => c.open));
@@ -324,5 +354,5 @@ assert.equal((await api('/api/me/delete', { method: 'POST', body: {}, cookie: ca
 assert.equal((await api('/api/u/Alice_1')).status, 404, 'account deleted');
 
 console.log = log;
-console.log('ok: server security, email login, progress sync, matchmaking, legal-move checks, mate, invite, Elo, rematch, variants, fog of war, bughouse, hand & brain, room caps, delete');
+console.log('ok: server security, email login, progress sync, matchmaking, legal-move checks, mate, invite, Elo, rematch, variants, fog of war, bughouse, hand & brain, four-player, room caps, delete');
 process.exit(0);
