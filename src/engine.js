@@ -3,10 +3,14 @@ import { Chess } from 'chess.js';
 
 const worker = new Worker(`${import.meta.env.BASE_URL}stockfish/stockfish-19-lite-single.js`);
 let listener = null;
+let broken = null; // set when the worker dies (no WASM, file missing): every job then rejects instead of hanging
 worker.onmessage = (e) => listener?.(String(e.data));
+worker.onerror = () => { broken = new Error('engine failed'); listener?.(null); };
 const send = (cmd) => worker.postMessage(cmd);
-const until = (prefix, onLine) => new Promise((resolve) => {
+const until = (prefix, onLine) => new Promise((resolve, reject) => {
+  if (broken) { reject(broken); return; }
   listener = (line) => {
+    if (line === null) { listener = null; reject(broken); return; }
     onLine?.(line);
     if (line.startsWith(prefix)) { listener = null; resolve(line); }
   };
@@ -34,7 +38,8 @@ async function search(fen, depth, multipv, movetime, only) {
   send(`setoption name MultiPV value ${multipv}`);
   send(`position fen ${fen}`);
   const done = until('bestmove', (line) => {
-    if (!line.startsWith('info') || !line.includes(' pv ')) return;
+    // bound lines come from a failed aspiration window: the score is only a limit, not an eval
+    if (!line.startsWith('info') || !line.includes(' pv ') || / (lower|upper)bound/.test(line)) return;
     const sc = line.match(/ score (cp|mate) (-?\d+)/);
     if (!sc) return;
     const i = +(line.match(/ multipv (\d+)/)?.[1] || 1) - 1;

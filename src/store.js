@@ -27,7 +27,7 @@ const defaults = () => ({
   rivals: {},      // botId -> { w, d, l, streak, last: 'win'|'loss'|'draw' } (bots remember you)
   clips: [],       // newest first: front pages printed after your games (max 30), see paper.js
   clipNo: 0,       // edition counter for those front pages
-  lastGame: null,  // last finished bot game for #/review/last; engine analysis is cached as `an` here or on its clip
+  lastGame: null,  // last finished bot game for #/review/last (its engine analysis is cached by review.js)
   party: { cur: null, hb: null, tour: null, wins: {}, tourBest: 0 }, // see party.js: open variant game, Hand & Brain game, Variant Tour run
   // settings
   theme: 'auto',   // 'auto' | 'light' | 'dark'
@@ -41,11 +41,14 @@ const PREFS = ['lang', 'muted', 'theme', 'boardTheme', 'coords', 'dests', 'motio
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { /* corrupted -> start fresh */ }
 export const store = { ...defaults(), ...saved };
+// review analysis used to ride along inside the synced store (`an`); it now has its own device-only key
+const dropAnalysis = (s) => { delete s.lastGame?.an; (s.clips || []).forEach((c) => delete c.an); };
+dropAnalysis(store);
 const listeners = [];
 /** Called after every save (account sync uploads from here). */
 export const onSave = (fn) => listeners.push(fn);
 export const save = () => { localStorage.setItem(KEY, JSON.stringify(store)); listeners.forEach((fn) => fn()); };
 /** Swap the whole store (progress pulled from the account). */
-export const replaceStore = (data) => { for (const k of Object.keys(store)) delete store[k]; Object.assign(store, defaults(), data); localStorage.setItem(KEY, JSON.stringify(store)); };
+export const replaceStore = (data) => { for (const k of Object.keys(store)) delete store[k]; Object.assign(store, defaults(), data); dropAnalysis(store); localStorage.setItem(KEY, JSON.stringify(store)); };
 /** Erase progress, keep settings. */
 export const resetAll = () => { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(PREFS.map((k) => [k, store[k]])))); location.reload(); };

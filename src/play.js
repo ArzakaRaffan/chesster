@@ -2,6 +2,7 @@
 import { Board, gameHtml } from './board.js';
 import { botMove, coachAnalyse } from './engine.js';
 import { classify, explain, hanging, openingTip, winChance, MARK, BADGE, VALUE } from './coach.js';
+import { missedMate } from './grading.js';
 import { say } from './mascot.js';
 import { store, save } from './store.js';
 import { L } from './i18n.js';
@@ -216,9 +217,10 @@ export function mountGame(root, opts) {
     const oppErred = lastScore !== null && winChance(best.score) - winChance(lastScore) >= 0.25;
     let cls = uci === best.move || mate ? 'best' : classify(drop);
     if (oppErred && drop >= 0.2 && winChance(myScore) > -0.3) cls = 'miss';
+    if (missedMate(best.score, myScore) && ['good', 'inaccuracy'].includes(cls)) cls = 'miss';
     if (ply < 30 && ['best', 'good', 'inaccuracy'].includes(cls) && isBook(mv.after)) cls = 'book';
     const entry = { ply, san: mv.san, cls, fenBefore: mv.before, best: best.move, bestScore: best.score, score: myScore };
-    if (!['best', 'good', 'book'].includes(cls)) Object.assign(entry, explain(mv.before, uci, before, after, cls === 'miss'));
+    if (!['best', 'good', 'book'].includes(cls)) Object.assign(entry, explain(mv.before, uci, before, after, oppErred && cls === 'miss'));
     review[ply] = entry;
     if (help.feedback) {
       setEval(myScore);

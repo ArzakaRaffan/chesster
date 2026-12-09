@@ -1,11 +1,12 @@
-// Game Review (#/review/last or #/review/<clipId>): one Stockfish pass over a finished bot game, then chess.com-style
+// Game Review (#/review/last or #/review/<clipId>): Stockfish reads a finished bot game (quick pass, then a deeper look at the key moments), then chess.com-style
 // move labels (brilliant … blunder), accuracy, an eval graph, phase grades, and "try again" on the key moments.
 import { Chess } from 'chess.js';
 import { Board, gameHtml } from './board.js';
 import { analyse } from './engine.js';
-import { winChance, classify, explain, motif, hanging, VALUE, sanOf } from './coach.js';
-import { isBook, openingName } from './data/book.js';
-import { store, save } from './store.js';
+import { winChance, explain, motif, sanOf } from './coach.js';
+import { judge, volatility, gameAcc, perf, mateOf, uciOf, terminal, validEntry } from './grading.js';
+import { openingName } from './data/book.js';
+import { store } from './store.js';
 import { findBot } from './play.js';
 import { say } from './mascot.js';
 import { L } from './i18n.js';
@@ -32,23 +33,7 @@ const sym = (k) => KINDS[k][0] || icon('book');
 const kname = (k) => L(KINDS[k][1], KINDS[k][2]);
 const chip = (k) => `<span class="rv-sym ${k}">${sym(k)}</span>`;
 const label = (j) => `${Math.floor(j / 2) + 1}${j % 2 ? '…' : '.'}`;
-const uciOf = (m) => m.from + m.to + (m.promotion || '');
-const mateOf = (s) => (Math.abs(s) > 90000 ? Math.sign(s) * (100000 - Math.abs(s)) : undefined);
 const PHASES = [['Pembukaan', 'Opening'], ['Tengah', 'Middlegame'], ['Akhir', 'Endgame']];
-
-// lichess accuracy: per-move from the drop in win% (0-100), game = average of mean and harmonic mean
-const wp = (s) => 50 + 50 * winChance(s);
-const moveAcc = (sB, sA) => Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * Math.max(0, wp(sB) - wp(sA))) - 3.1669));
-const gameAcc = (a) => (a.length ? (a.reduce((x, y) => x + y, 0) / a.length + a.length / a.reduce((x, y) => x + 1 / Math.max(1, y), 0)) / 2 : null);
-// ponytail: rough accuracy -> rating curve (vs bots, one game). Labelled an estimate in the UI.
-const PERF = [[0, 100], [40, 250], [50, 400], [60, 650], [70, 950], [78, 1250], [85, 1600], [90, 1900], [94, 2250], [97, 2600], [100, 2900]];
-const perf = (acc) => {
-  for (let i = 1; i < PERF.length; i++) {
-    const [a0, r0] = PERF[i - 1], [a1, r1] = PERF[i];
-    if (acc <= a1) return Math.round((r0 + ((acc - a0) / (a1 - a0)) * (r1 - r0)) / 50) * 50;
-  }
-  return 2900;
-};
 const grade = (acc) => (acc == null ? null : acc >= 90 ? 'best' : acc >= 80 ? 'excellent' : acc >= 65 ? 'good' : acc >= 50 ? 'inaccuracy' : 'mistake');
 const pct = (a) => (a == null ? '–' : a.toFixed(1));
 const evText = (sw) => {
@@ -58,39 +43,24 @@ const evText = (sw) => {
   return `${sw > 0 ? '+' : ''}${(sw / 100).toFixed(1)}`;
 };
 
-/** A piece (not pawn/king) left en prise on purpose, and the opponent really can take it. */
-function isSac(mv) {
-  if ('pk'.includes(mv.piece)) return false;
-  if (mv.captured && VALUE[mv.captured] >= VALUE[mv.piece]) return false;
-  const c = new Chess(mv.after);
-  if (c.isGameOver() || !hanging(c, mv.color).includes(mv.to)) return false;
-  return c.moves({ verbose: true }).some((m) => m.to === mv.to);
-}
+// Two passes: every position quickly, then the moments that decide the labels (slips, brilliancies) again, deeper.
+const QUICK = { depth: 12, multipv: 2, movetime: 1000 };
+const DEEP = { depth: 16, multipv: 2, movetime: 2500 };
+const entryOf = (ls) => ({ s: ls.map((l) => l.score), m: ls.map((l) => l.move), pv: ls[0]?.pv.slice(0, 10) || [] });
 
-/** Label every ply. an[i] = [score for side to move, best uci, 2nd-best score] at position i. */
-function judge(H, an) {
-  const R = [];
-  let bookTo = -1;
-  for (let i = 0; i < H.length; i++) {
-    const mv = H[i], uci = uciOf(mv);
-    const [sB, best, s2] = an[i];
-    const sA = -an[i + 1][0];
-    const wb = winChance(sB), wa = winChance(sA);
-    const drop = Math.max(0, wb - wa);
-    const prev = R[i - 1];
-    const recapture = i > 0 && H[i - 1].captured && H[i - 1].to === mv.to;
-    let k;
-    if (i < 30 && bookTo === i - 1 && drop < 0.1 && isBook(mv.after)) { k = 'book'; bookTo = i; }
-    else if (drop < 0.03 && wb < 0.85 && wa > -0.2 && isSac(mv)) k = 'brilliant';
-    else if (uci === best && s2 != null && wb - winChance(s2) >= 0.3 && Math.abs(wb) < 0.9 && !recapture && !new Chess(mv.before).inCheck()) k = 'great';
-    else if (uci === best || drop < 0.01) k = 'best';
-    else if (prev && prev.drop >= 0.2 && drop >= 0.15 && wa > -0.3) k = 'miss';
-    else if (drop < 0.03) k = 'excellent';
-    else if (drop < 0.1) k = 'good';
-    else k = classify(drop);
-    R.push({ k, drop, uci, best, acc: moveAcc(sB, sA) });
-  }
-  return { R, bookTo };
+// The analysis is cached on this device only (it can be recomputed, so it stays out of the synced store),
+// keyed by the PGN so #/review/last and its clip share one entry. Oldest entries go first.
+const CACHE = 'chesster.review';
+const CACHE_MAX = 40;
+const readCache = () => { try { return JSON.parse(localStorage.getItem(CACHE)) || {}; } catch { return {}; } };
+const cacheKey = (pgn) => { let h = 5381; for (let i = 0; i < pgn.length; i++) h = (h * 33 + pgn.charCodeAt(i)) | 0; return `v2:${(h >>> 0).toString(36)}:${pgn.length}`; };
+function keep(key, an) {
+  const all = readCache();
+  delete all[key];
+  all[key] = an;
+  const keys = Object.keys(all);
+  keys.slice(0, Math.max(0, keys.length - CACHE_MAX)).forEach((k) => delete all[k]);
+  localStorage.setItem(CACHE, JSON.stringify(all));
 }
 
 /** Where to read the game from. 'last' prefers its printed clip so the analysis is cached once. */
@@ -147,7 +117,10 @@ export function reviewScreen(app, id) {
   const coachEl = $('.coach');
   const board = new Board($('.board'), { orientation: color });
   board.setUser(null);
-  let an = Array.isArray(g.an) && g.an.length === N + 1 ? g.an : [];
+  const key = cacheKey(g.pgn);
+  const cached = readCache()[key];
+  const an = [];
+  if (Array.isArray(cached)) for (const e of cached.slice(0, N + 1)) { if (!validEntry(e)) break; an.push(e); }
   let R = null, bookTo = -1, ply = N, view = 'sum', mode = null, gone = false;
   const cycle = {};
   board.setMoves(sans);
@@ -157,18 +130,20 @@ export function reviewScreen(app, id) {
   function stats() {
     const openEnd = Math.min(30, Math.max(16, bookTo + 5));
     const phaseOf = (j) => (H[j].before.split(' ')[0].replace(/[pkPK\d/]/g, '').length <= 6 ? 2 : j < openEnd ? 0 : 1);
+    const w = volatility(an.map((_, i) => whiteScore(i)));
+    const items = (js) => js.map((j) => ({ acc: R[j].acc, w: w[j] }));
     const side = (c) => {
       const js = [];
       for (let j = start; j < N; j++) if (H[j].color === c) js.push(j);
       const count = Object.fromEntries(ORDER.map((k) => [k, js.filter((j) => R[j].k === k).length]));
-      const phase = [0, 1, 2].map((p) => gameAcc(js.filter((j) => phaseOf(j) === p).map((j) => R[j].acc)));
-      return { js, count, acc: gameAcc(js.map((j) => R[j].acc)), phase };
+      const phase = [0, 1, 2].map((p) => gameAcc(items(js.filter((j) => phaseOf(j) === p))));
+      return { js, count, acc: gameAcc(items(js)), phase };
     };
     S = { [me]: side(me), [opp]: side(opp) };
   }
 
   // ---------- drawing ----------
-  const whiteScore = (i) => (i % 2 ? -an[i][0] : an[i][0]);
+  const whiteScore = (i) => (i % 2 ? -an[i].s[0] : an[i].s[0]);
   function drawBars() {
     const accChip = (c) => (S?.[c].acc != null ? `<span class="chip">${pct(S[c].acc)}%</span>` : '');
     const bar = (side) => (side === color
@@ -216,7 +191,7 @@ export function reviewScreen(app, id) {
   }
 
   // ---------- coach ----------
-  const lineAt = (i) => (an[i]?.[1] ? [{ move: an[i][1], score: an[i][0], mate: mateOf(an[i][0]) }] : []);
+  const lineAt = (i) => (an[i]?.m[0] ? [{ move: an[i].m[0], score: an[i].s[0], mate: mateOf(an[i].s[0]), pv: an[i].pv }] : []);
   const talk = (html, mood) => { say(coachEl, html, mood); wireCoach(); };
 
   function summary() {
@@ -254,13 +229,13 @@ export function reviewScreen(app, id) {
       const op = openingName(board.chess); // the board sits right after this move
       txt = `${who}${L(`Langkah teori${op ? ` (<b>${op}</b>)` : ''}. Hafalan pembukaan kepakai!`, `Book move${op ? ` (<b>${op}</b>)` : ''}. Opening prep pays off!`)}`;
     } else if (BAD.includes(r.k) && mine) {
-      const e = explain(mv.before, r.uci, lineAt(j), lineAt(j + 1), r.k === 'miss');
+      const e = explain(mv.before, r.uci, lineAt(j), lineAt(j + 1), r.why === 'punish');
       txt = e.text;
       shapes = [...e.shapes, ...blue];
       btn = `<div class="row"><button class="btn primary" data-retry="${j}">${icon('reset')} ${L('Coba lagi', 'Try again')}</button></div>`;
       mood = r.k === 'blunder' ? 'sad' : 'worried';
     } else if (BAD.includes(r.k)) {
-      const pun = an[j + 1]?.[1];
+      const pun = an[j + 1]?.m[0];
       const punSan = pun ? sanOf(mv.after, pun) : null;
       const got = H[j + 1] && (uciOf(H[j + 1]) === pun || ['brilliant', 'great', 'best', 'excellent'].includes(R[j + 1]?.k));
       txt = L(`${botName} salah langkah (${kname(r.k).toLowerCase()}).`, `${botName} slipped (${kname(r.k).toLowerCase()}).`);
@@ -329,7 +304,7 @@ export function reviewScreen(app, id) {
   // Replay a position and let the player find the better move (their own slip, or the punishment of the bot's).
   function retry(j, own) {
     const at = own ? j : j + 1;
-    const best = an[at][1], bestS = an[at][0];
+    const best = an[at].m[0], bestS = an[at].s[0];
     const backBtn = `<div class="row"><button class="btn" data-back>${icon('left')} ${L('Balik ke review', 'Back to review')}</button></div>`;
     let fails = 0;
     mode = { at };
@@ -343,7 +318,7 @@ export function reviewScreen(app, id) {
       board.setUser(null);
       let ok = uciOf(mv) === best || board.chess.isCheckmate();
       if (!ok && !board.chess.isGameOver()) {
-        const [l] = await analyse(mv.after, { depth: 11, movetime: 800 });
+        const [l] = await analyse(mv.after, QUICK);
         ok = !!l && winChance(bestS) - winChance(-l.score) < 0.06;
       }
       if (gone || mode?.at !== at) return;
@@ -392,36 +367,75 @@ export function reviewScreen(app, id) {
     show();
   }
 
-  drawBars();
-  if (an.length === N + 1) ready();
-  else {
-    say(coachEl, `<h3>${L('Pino lagi baca game-mu…', 'Pino is reading your game…')}</h3><p class="muted small">${L('Stockfish ngecek tiap langkah. Sekitar setengah menit.', 'Stockfish checks every move. About half a minute.')}</p>
+  // positions to re-check deeply: around real slips (either side) and your brilliancies
+  function critical() {
+    const { R: quick } = judge(H, an);
+    const out = new Set();
+    for (let j = start; j < N; j++) {
+      const k = quick[j].k;
+      if (['mistake', 'blunder', 'miss'].includes(k) || (H[j].color === me && ['brilliant', 'great'].includes(k))) out.add(j).add(j + 1);
+    }
+    return [...out].filter((i) => !an[i].deep && an[i].m.length).sort((x, y) => x - y);
+  }
+
+  const progress = (head, done, total) => {
+    const bar = $('.rv-prog i');
+    if (bar) bar.style.width = `${(done / Math.max(1, total)) * 100}%`;
+    const n = $('.rv-n');
+    if (n) n.textContent = `${head} ${done}/${total}`;
+  };
+  const lines = async (fen, opts) => {
+    const ls = await analyse(fen, opts);
+    if (!ls.length) throw new Error('no lines');
+    return ls;
+  };
+
+  async function run() {
+    say(coachEl, `<h3>${L('Pino lagi baca game-mu…', 'Pino is reading your game…')}</h3><p class="muted small">${L('Stockfish ngecek tiap langkah, lalu momen pentingnya dicek ulang lebih dalam.', 'Stockfish checks every move, then looks deeper at the key moments.')}</p>
       <div class="rv-prog"><i></i></div><small class="rv-n muted"></small>`, 'think');
     drawGraph();
     show();
-    (async () => {
+    try {
       for (let i = an.length; i <= N; i++) {
-        if (gone) return;
         const c = new Chess(fens[i]);
-        if (c.isGameOver()) an.push([c.isCheckmate() ? -100000 : 0, null, null]);
-        else {
-          const ls = await analyse(fens[i], { depth: 11, multipv: 2, movetime: 800 });
-          if (gone) return;
-          an.push([ls[0]?.score ?? 0, ls[0]?.move ?? null, ls[1]?.score ?? null]);
-        }
-        const bar = $('.rv-prog i');
-        if (bar) bar.style.width = `${(an.length / (N + 1)) * 100}%`;
-        const n = $('.rv-n');
-        if (n) n.textContent = `${an.length}/${N + 1}`;
+        const entry = c.isGameOver() ? terminal(c) : entryOf(await lines(fens[i], QUICK));
+        if (gone) return;
+        an.push(entry);
+        progress(L('Baca', 'Reading'), an.length, N + 1);
         drawGraph();
         drawEval();
       }
-      g.an = an; // cached on the clip (or lastGame), so the next visit is instant
-      save();
-      sfx('pop');
-      ready();
-    })();
+      // a deeper look can move a label, which can make its neighbours critical too: a few rounds at most
+      for (let round = 0; round < 3; round++) {
+        const todo = critical();
+        if (!todo.length) break;
+        for (const [n, i] of todo.entries()) {
+          progress(L('Cek ulang', 'Double-checking'), n, todo.length);
+          const entry = { ...entryOf(await lines(fens[i], DEEP)), deep: 1 };
+          if (gone) return;
+          an[i] = entry;
+        }
+      }
+    } catch {
+      if (gone) return;
+      talk(`<h3>${L('Engine-nya macet', 'The engine stopped')}</h3><p>${L('Analisis belum selesai. Coba muat ulang halaman, lalu buka lagi.', "The analysis didn't finish. Reload the page and open it again.")}</p>
+        <div class="row"><button class="btn primary" data-reload>${icon('reset')} ${L('Muat ulang', 'Reload')}</button></div>`, 'sad');
+      coachEl.querySelector('[data-reload]').onclick = () => location.reload();
+      return;
+    }
+    keep(key, an);
+    sfx('pop');
+    ready();
   }
 
-  return () => { gone = true; document.removeEventListener('keydown', onKey); board.destroy(); };
+  drawBars();
+  if (an.length === N + 1 && !critical().length) ready();
+  else run();
+
+  return () => {
+    gone = true;
+    if (an.length) keep(key, an); // half-read games pick up where they stopped
+    document.removeEventListener('keydown', onKey);
+    board.destroy();
+  };
 }

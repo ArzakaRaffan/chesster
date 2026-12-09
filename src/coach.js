@@ -38,6 +38,33 @@ function bigTargets(chess, sq, color) {
   return out;
 }
 
+/** Material balance (no kings) from `color`'s side. */
+const balance = (chess, color) => {
+  let d = 0;
+  for (const row of chess.board()) for (const p of row) if (p && p.type !== 'k') d += (p.color === color ? 1 : -1) * VALUE[p.type];
+  return d;
+};
+
+/**
+ * Play `uci` then the engine's reply line until the trades settle (two quiet plies in a row, at most 8)
+ * and return those SANs plus the mover's net material change since fenBefore.
+ */
+export function lineAfter(fenBefore, uci, pv) {
+  const g = new Chess(fenBefore);
+  const me = g.turn();
+  const start = balance(g, me);
+  g.move(uciToMove(uci));
+  const sans = [];
+  let quiet = 0;
+  for (const u of pv.slice(0, 8)) {
+    const mv = g.move(uciToMove(u));
+    sans.push(mv.san);
+    quiet = mv.captured || mv.promotion || g.inCheck() ? 0 : quiet + 1;
+    if (quiet === 2) break;
+  }
+  return { sans, net: balance(g, me) - start };
+}
+
 /**
  * Explain why `uci` (played from fenBefore) was bad.
  * before: engine lines at fenBefore (player to move); after: lines after the move (opponent to move).
@@ -53,12 +80,14 @@ export function explain(fenBefore, uci, before, after, opponentBlundered = false
   const reply = after?.[0];
   if (reply) {
     const r = new Chess(game.fen()).move(uciToMove(reply.move));
+    const line = reply.pv?.length ? lineAfter(fenBefore, uci, reply.pv) : null;
+    const lost = line && line.net < 0 ? -line.net : 0;
     shapes.push({ orig: r.from, dest: r.to, brush: 'red' });
-    kind = reply.mate > 0 ? 'mate' : r.captured ? 'capture' : 'reply';
+    kind = reply.mate > 0 ? 'mate' : r.captured && (lost || !line) ? 'capture' : 'reply';
     if (reply.mate > 0) {
       parts.push(L(`Rajamu jadi bahaya: lawan punya skakmat dalam ${reply.mate} langkah, mulai dari <b>${r.san}</b>.`,
         `Your king is in danger: they have mate in ${reply.mate}, starting with <b>${r.san}</b>.`));
-    } else if (r.captured) {
+    } else if (kind === 'capture') {
       const what = r.to === played.to
         ? L(`${pname(played.piece)} yang barusan kamu jalankan`, `the ${pname(played.piece)} you just moved`)
         : L(`${pname(r.captured)}mu di ${r.to}`, `your ${pname(r.captured)} on ${r.to}`);
@@ -72,6 +101,11 @@ export function explain(fenBefore, uci, before, after, opponentBlundered = false
       } else {
         parts.push(L(`Balasan terkuat lawan: <b>${r.san}</b>.`, `Their best reply: <b>${r.san}</b>.`));
       }
+    }
+    // a trade that only looks fine: follow the line until the captures stop and count what's left
+    if (lost && !reply.mate && line.sans.length > 1) {
+      const seq = line.sans.slice(0, 5).join(' ');
+      parts.push(L(`Lanjutannya <b>${seq}</b>, dan kamu rugi bahan senilai <b>${lost}</b> pion.`, `It goes <b>${seq}</b>, and you end up <b>${lost}</b> pawn${lost > 1 ? 's' : ''} of material down.`));
     }
   }
 

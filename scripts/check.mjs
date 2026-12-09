@@ -186,3 +186,51 @@ for (let i = 0; i < 200; i++) {
 }
 assert.equal(playAll('koth', [bestMove({ variant: 'koth', fen: '8/8/8/8/8/4K3/8/k7 w - - 0 1', level: 'medium', rand })], '8/8/8/8/8/4K3/8/k7 w - - 0 1').result?.reason, 'hill', 'bot takes a winning move');
 console.log(`ok: ${VARIANTS.length} party variants, rules + bot checked`);
+
+// game review grading: labels, missed mates, accuracy weighting, and the material line in explanations
+import { judge, missedMate, moveAcc, gameAcc, volatility, terminal } from '../src/grading.js';
+import { lineAfter } from '../src/coach.js';
+const historyOf = (ucis) => { const c = new Chess(); for (const u of ucis) c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }); return { c, H: c.history({ verbose: true }) }; };
+const ev = (s, m) => ({ s, m, pv: [] });
+const opening = [ev([30, 25], ['e2e4', 'd2d4']), ev([-30], ['e7e5']), ev([30], ['g1f3']), ev([-30], ['g8f6']), ev([20], ['g1f3']), ev([-20, -25], ['g7g6', 'd8e7'])];
+{
+  const { c, H } = historyOf(['e2e4', 'e7e5', 'f1c4', 'b8c6', 'd1h5', 'g8f6', 'h5f7']);
+  const { R } = judge(H, [...opening, ev([99999, 300], ['h5f7', 'c4f7']), terminal(c)]);
+  assert.equal(R[5].k, 'blunder', 'Nf6 allows mate');
+  assert.equal(R[6].k, 'best', 'the mate itself');
+  assert.equal(R[6].acc, 100);
+}
+{
+  const { H } = historyOf(['e2e4', 'e7e5', 'f1c4', 'b8c6', 'd1h5', 'g8f6', 'd2d3']);
+  const { R } = judge(H, [...opening, ev([99999, 300], ['h5f7', 'c4f7']), ev([-1500], ['e8e7'])]);
+  assert.deepEqual([R[6].k, R[6].why], ['miss', 'mate'], 'still winning, but mate in 1 was there');
+}
+{
+  const c = new Chess('4k3/8/8/8/8/8/2n5/R3K3 b - - 0 1');
+  c.move('Nxa1');
+  assert.equal(judge(c.history({ verbose: true }), [ev([500, -50], ['c2a1', 'c2e3']), ev([-500], ['e1d2'])]).R[0].k, 'best', 'grabbing a hanging rook is not "great"');
+}
+assert.equal(missedMate(99999, 100000), false, 'delivering mate is not missing it');
+assert.equal(missedMate(99997, 99995), false, 'a slower mate still mates');
+assert.equal(missedMate(99999, 900), true);
+assert.equal(moveAcc(150, 150), 100);
+assert.ok(moveAcc(150, 150) > moveAcc(150, -150) && moveAcc(150, -150) > moveAcc(150, -900), 'accuracy falls with the drop');
+const w = volatility([20, 20, 30, -400, -380, 600, 590]);
+assert.equal(w.length, 6);
+assert.ok(w.every((x) => x >= 0.5 && x <= 12));
+assert.ok(gameAcc([{ acc: 100, w: 12 }, { acc: 50, w: 0.5 }]) > gameAcc([{ acc: 100, w: 0.5 }, { acc: 50, w: 12 }]), 'swingy moments weigh more');
+assert.ok(gameAcc([{ acc: 100, w: 1 }, { acc: 100, w: 1 }, { acc: 5, w: 1 }]) < 60, 'one blunder still hurts the game score');
+assert.equal(gameAcc([]), null);
+// Nxe5?? dxe5: the knight goes for a pawn, two points down once the trades stop
+const lost = lineAfter('4k3/8/3p4/4p3/8/5N2/8/4K3 w - - 0 1', 'f3e5', ['d6e5', 'e1e2', 'e8e7', 'e2e3']);
+assert.deepEqual(lost, { sans: ['dxe5', 'Ke2', 'Ke7'], net: -2 });
+setLang('en');
+const why = explain('4k3/8/3p4/4p3/8/5N2/8/4K3 w - - 0 1', 'f3e5', [{ move: 'e1e2', score: 0 }], [{ move: 'd6e5', score: 200, pv: ['d6e5', 'e1e2', 'e8e7'] }]);
+assert.equal(why.kind, 'capture');
+assert.match(why.text, /dxe5 Ke2 Ke7<\/b>, and you end up <b>2<\/b> pawns/);
+// Bxf6 gxf6 is a fair trade: the reply is not sold as "your bishop can be taken"
+const trade = explain('4k3/6p1/5n2/8/8/8/1B6/4K3 w - - 0 1', 'b2f6', [{ move: 'e1e2', score: 0 }], [{ move: 'g7f6', score: 30, pv: ['g7f6', 'e1e2', 'e8e7'] }]);
+assert.equal(trade.kind, 'reply');
+assert.doesNotMatch(trade.text, /can be taken|material down/);
+setLang('id');
+console.log('ok: review grading (labels, missed mate, weighted accuracy, material lines)');
