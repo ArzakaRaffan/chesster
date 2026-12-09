@@ -10,6 +10,7 @@ import { stamp, confetti, sfx, countUp } from './fx.js';
 import { motif, explain, uciToMove } from './coach.js';
 import { analyse } from './engine.js';
 import { miniBoard } from './mini.js';
+import { rate, rdNow, keepRecent, RD_START, RD_MIN } from './glicko.js';
 
 export const THEMES = {
   mix: { icon: 'dice', c: 'var(--yellow)', name: { id: 'Campur', en: 'Mixed' }, desc: { id: 'Semua tema diacak. Paling mirip game beneran.', en: 'Every theme, shuffled. Closest to a real game.' } },
@@ -53,14 +54,26 @@ export function pickPuzzle(theme, rating, exclude = []) {
   return list[Math.floor(Math.random() * Math.min(6, list.length))];
 }
 
+// Puzzle rating is Glicko like the games. Lichess rates each puzzle from thousands of tries, so its number is fairly sure.
+const PUZZLE_RD = 75;
+// stores from before Glicko have no rd: give the one those past tries would have built up
+function startRd() {
+  let rd = RD_START;
+  for (let i = Object.keys(store.solved).length; i > 0 && rd > RD_MIN; i--) rd = rate({ r: 1500, rd }, 1500, PUZZLE_RD, 0.5).rd;
+  return rd;
+}
+
+/** A hint or the solution counts as a miss, so help never raises the rating. */
 export function recordPuzzle(p, success) {
-  const expected = 1 / (1 + 10 ** ((p.rating - store.puzzleRating) / 400));
-  const delta = Math.round(24 * ((success ? 1 : 0) - expected));
-  store.puzzleRating = Math.max(100, store.puzzleRating + delta);
+  const t = Date.now();
+  const before = { r: store.puzzleRating, rd: store.puzzleRd ? rdNow(store.puzzleRd, store.puzzleAt, t) : startRd() };
+  const next = rate(before, p.rating, PUZZLE_RD, success ? 1 : 0);
+  store.puzzleHistory = keepRecent([...(store.puzzleHistory.length ? store.puzzleHistory : [[t, before.r]]), [t, next.r]]);
+  Object.assign(store, { puzzleRating: next.r, puzzleRd: next.rd, puzzleAt: t });
   store.solved[p.id] = success;
   bumpDaily('puzzles');
   save();
-  return delta;
+  return next.r - before.r;
 }
 
 export function bumpDaily(key) {

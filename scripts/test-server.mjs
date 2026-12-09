@@ -121,10 +121,19 @@ assert.equal((await (await api('/api/me', { cookie: ca })).json()).user.rd, 290)
 assert.deepEqual((({ rating, rd }) => [rating, rd])((await (await api('/api/u/Oldtimer')).json()).user), [1234, 350], 'old users keep rating, get rd 350');
 // bot standings come from synced progress; junk values stay off the list
 await api('/api/progress', { method: 'PUT', body: { data: { botRating: { r: '9999', rd: 50, n: 3 } } }, cookie: ca });
-await api('/api/progress', { method: 'PUT', body: { data: { botRating: { r: 1100, rd: 200, n: 3, at: 1 } } }, cookie: cb });
+await api('/api/progress', { method: 'PUT', body: { data: { botRating: { r: 1100, rd: 200, n: 3, at: Date.now() } } }, cookie: cb });
 assert.deepEqual((await (await api('/api/leaderboard')).json()).bots.map((p) => [p.name, p.rating, p.rd, p.games]), [[board[1].name, 1100, 200, 3]]);
+// idle time grows rd: a settled 962 untouched for a year is provisional again and drops below a fresh settled 638
+const side = new DatabaseSync(process.env.DB_PATH);
+side.prepare('UPDATE users SET rd = 50, rated_at = ? WHERE name = ?').run(Date.now() - 365 * 864e5, 'Alice_1');
+side.prepare('UPDATE users SET rd = 60, rated_at = ? WHERE name = ?').run(Date.now(), board[1].name);
+assert.deepEqual((await (await api('/api/leaderboard')).json()).players.map((p) => [p.name, p.rd]), [[board[1].name, 60], ['Alice_1', 350]]);
+assert.equal((await (await api('/api/me', { cookie: ca })).json()).user.rd, 350);
+side.close();
+assert.deepEqual((await (await api(`/api/u/${board[1].name}`)).json()).bot, { id: board[1].id, name: board[1].name, rating: 1100, rd: 200, games: 3 });
 const prof = await (await api('/api/u/Alice_1')).json();
 assert.equal(prof.games[0].result, '1-0');
+assert.deepEqual([prof.history.map((h) => h[1]), prof.games[0].white_rating, prof.games[0].black_rating, prof.bot], [[962], 962, 638, null]);
 
 // rematch swaps colours
 a.send({ t: 'rematch' }); await b.next('rematch');

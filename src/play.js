@@ -16,7 +16,7 @@ import { stamp, badge, confetti, versus, sfx } from './fx.js';
 import { bumpDaily } from './puzzles.js';
 import { makeClock, tcOf, tcPicker, DEFAULT_TC } from './clock.js';
 import { printClip, rivalGreeting, rivalOf, recordText } from './paper.js';
-import { rate, aged, shown, RD_START } from './glicko.js';
+import { rate, rdNow, shown, keepRecent, RD_START } from './glicko.js';
 
 export const BOTS = [
   { id: 'kiki', elo: 250, name: 'Kiki', bio: { id: 'Umur 7 tahun, baru hafal cara jalan kuda. Pas buat pemanasan.', en: "Seven years old and just learned how the knight moves. Perfect warm-up." } },
@@ -54,12 +54,13 @@ export const findBot = (id, elo) => ALL.find((b) => b.id === id) || BOTS.find((b
 const BOT_RD = 50; // a bot's elo is an estimate, so it carries a little doubt too
 const skillScore = () => Math.round((store.puzzleRating + Math.max(store.bestBot, 400)) / 2);
 const isRated = (cur) => !!cur && !cur.assisted && !cur.fromArchive;
-/** { r, rd, n, at }; before the first rated game it starts from the home skill score. */
-export const botRating = () => store.botRating || { r: skillScore(), rd: RD_START, n: 0, at: Date.now() };
+/** { r, rd, n, at } with rd grown by the idle days; before the first rated game it starts from the home skill score. */
+export const botRating = () => (store.botRating ? { ...store.botRating, rd: rdNow(store.botRating.rd, store.botRating.at) } : { r: skillScore(), rd: RD_START, n: 0, at: null });
 function rateBot(elo, score) {
-  const before = botRating();
-  const next = rate({ r: before.r, rd: aged(before.rd, (Date.now() - before.at) / 864e5) }, elo, BOT_RD, score);
-  store.botRating = { ...next, n: before.n + 1, at: Date.now() };
+  const before = botRating(), t = Date.now();
+  const next = rate(before, elo, BOT_RD, score);
+  store.botRating = { ...next, n: before.n + 1, at: t };
+  store.botHistory = keepRecent([...(store.botHistory.length ? store.botHistory : [[t, before.r]]), [t, next.r]]);
   return next.r - before.r;
 }
 /** Starting another game abandons a rated one you already moved in: that is a loss, like leaving on chess.com. */
@@ -462,7 +463,10 @@ export function mountGame(root, opts) {
     ? versus({ name: L('Kamu', 'You'), sub: sideName(color), av: youAvatar(), color: '#5cc8ff' }, { name: bot.name, sub: `${bot.elo}`, av: avatar(bot.av), color: bot.legend ? '#ffb347' : '#ff6b6b' })
     : Promise.resolve();
   intro.then(() => { if (!gone) nextTurn(); });
-  return () => { gone = true; clearTimeout(quipT); clock?.stop(); board.destroy(); };
+  // leaving or refreshing mid-game keeps the time already spent, so walking away is no free thinking time
+  const keepTime = () => { if (clock && !over && board.chess.history().length) saveGame(); };
+  addEventListener('pagehide', keepTime);
+  return () => { keepTime(); removeEventListener('pagehide', keepTime); gone = true; clearTimeout(quipT); clock?.stop(); board.destroy(); };
 }
 
 /** #/play (pick opponent) and #/play/game */
@@ -582,7 +586,7 @@ function playGame(app) {
       let note = '';
       if (isRated(cur)) {
         const d = rateBot(bot.elo, result === 'win' ? 1 : result === 'draw' ? 0.5 : 0);
-        const { r, rd } = store.botRating;
+        const { r, rd } = botRating();
         note = `<p class="rating-change">${L('Rating bot', 'Bot rating')}: <b>${shown(r, rd)}</b> <span class="${d >= 0 ? 'green' : 'red'}">(${d >= 0 ? '+' : ''}${d})</span></p>`;
       } else if (!cur.fromArchive) note = `<p class="rating-change muted">${L('Mode dibantu, rating nggak berubah.', 'Assisted game, rating unchanged.')}</p>`;
       if (!cur.fromArchive) clipId = printClip({ bot, color: cur.color, result, why, resigned, pgn, review, level: cur.level, startPly: cur.startPly || 0 });

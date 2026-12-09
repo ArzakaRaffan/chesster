@@ -4,7 +4,7 @@ import { WebSocketServer } from 'ws';
 import { Chess } from 'chess.js';
 import { VariantGame, VARIANT, fogView } from '../src/variants.js';
 import { Bughouse, seatOf, seatAt } from '../src/bughouse.js';
-import { rate, aged } from '../src/glicko.js';
+import { rate, rdNow } from '../src/glicko.js';
 import { bestMove } from '../src/varbot.js';
 import { db } from './db.js';
 import { userOf } from './auth.js';
@@ -75,7 +75,7 @@ function connect(ws, req) {
 
 function hello(ws, user, m) {
   let pid, name, rating = null, rd = null, guest = !user;
-  if (user) { pid = `u${user.id}`; name = user.name; rating = user.rating; rd = user.rd; }
+  if (user) { pid = `u${user.id}`; name = user.name; rating = user.rating; rd = rdNow(user.rd, user.rated_at); }
   else {
     const token = String(m.guest || '');
     if (token.length < 20 || token.length > 64) { ws.close(1008, 'guest'); return null; }
@@ -278,7 +278,7 @@ function end(g, result, reason) {
       if (rows.every(Boolean)) {
         const t = now();
         // both sides rated from the pre-game numbers, rd grown by the idle time first
-        const pre = rows.map((u) => ({ r: u.rating, rd: aged(u.rd, u.rated_at ? (t - u.rated_at) / 864e5 : 0) }));
+        const pre = rows.map((u) => ({ r: u.rating, rd: rdNow(u.rd, u.rated_at, t) }));
         const post = [rate(pre[0], pre[1].r, pre[1].rd, score), rate(pre[1], pre[0].r, pre[0].rd, 1 - score)];
         ratings = post.map((x) => x.r);
         rds = post.map((x) => x.rd);
@@ -288,8 +288,8 @@ function end(g, result, reason) {
         [g.w, g.b].forEach((pid, i) => { const p = players.get(pid); if (p) { p.rating = post[i].r; p.rd = post[i].rd; } });
       }
     }
-    db.prepare('INSERT INTO games (id, white, black, white_name, black_name, tc, pgn, result, reason, rated, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .run(g.id, g.users[0], g.users[1], g.names[0], g.names[1], g.tc, g.vg ? g.vg.pgn(...g.names, result) : g.chess.pgn(), result, reason, g.rated ? 1 : 0, now());
+    db.prepare('INSERT INTO games (id, white, black, white_name, black_name, tc, pgn, result, reason, rated, created, white_rating, black_rating) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(g.id, g.users[0], g.users[1], g.names[0], g.names[1], g.tc, g.vg ? g.vg.pgn(...g.names, result) : g.chess.pgn(), result, reason, g.rated ? 1 : 0, now(), ratings?.[0] ?? null, ratings?.[1] ?? null);
   }
   // the fog lifts at the end: everyone gets the full game
   both(g, { t: 'end', result, reason, ratings, rds, before: g.ratings, clock: clocks(g), ...(g.vg?.v.fog ? { reveal: { fen: g.vg.startFen, moves: g.vg.ucis } } : {}) });

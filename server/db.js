@@ -37,7 +37,8 @@ db.exec(`
   );
   CREATE TABLE IF NOT EXISTS games (
     id TEXT PRIMARY KEY, white INTEGER, black INTEGER, white_name TEXT, black_name TEXT,
-    tc TEXT, pgn TEXT, result TEXT, reason TEXT, rated INTEGER, created INTEGER
+    tc TEXT, pgn TEXT, result TEXT, reason TEXT, rated INTEGER, created INTEGER,
+    white_rating INTEGER, black_rating INTEGER
   );
   CREATE INDEX IF NOT EXISTS games_white ON games(white, created);
   CREATE INDEX IF NOT EXISTS games_black ON games(black, created);
@@ -46,6 +47,8 @@ db.exec(`
 // databases from before Glicko: everyone starts with a fresh deviation
 const userCols = db.prepare('PRAGMA table_info(users)').all().map((c) => c.name);
 if (!userCols.includes('rd')) db.exec('ALTER TABLE users ADD COLUMN rd INTEGER NOT NULL DEFAULT 350; ALTER TABLE users ADD COLUMN rated_at INTEGER;');
+// ratings after each rated game, for the history chart (older games have none)
+if (!db.prepare('PRAGMA table_info(games)').all().some((c) => c.name === 'white_rating')) db.exec('ALTER TABLE games ADD COLUMN white_rating INTEGER; ALTER TABLE games ADD COLUMN black_rating INTEGER;');
 
 // expired sessions / login links
 setInterval(() => {

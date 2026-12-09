@@ -1,6 +1,7 @@
 // Accounts: Google sign-in and passwordless email links. Sessions are random tokens in an HttpOnly
 // cookie; only their SHA-256 is stored, so a leaked database can't be used to log in.
 import { db, freeName, PUBLIC_USER } from './db.js';
+import { rdNow, DRIFT, PROVISIONAL, HISTORY } from '../src/glicko.js';
 import { env, ORIGIN, PROD, rand, sha, now, cookies, setCookie, send, redirect, readBody, limited, ipOf, HttpError, NAME_RE } from './util.js';
 
 const DAY = 864e5;
@@ -12,7 +13,14 @@ export function userOf(req) {
   if (!sid || sid.length > 100) return null;
   return db.prepare(`SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.hash = ? AND s.expires > ?`).get(sha(sid), now()) || null;
 }
-const me = (u) => (u ? { id: u.id, name: u.name, email: u.email, rating: u.rating, rd: u.rd, games: u.games, wins: u.wins, losses: u.losses, draws: u.draws, google: !!u.google_sub } : null);
+// bot ratings live in the synced progress, reported by the client: not tamper-proof, so only sane values count
+const BOT_RATINGS = `SELECT * FROM (SELECT users.id, name, json_extract(data, '$.botRating.r') AS rating, json_extract(data, '$.botRating.rd') AS rd,
+    json_extract(data, '$.botRating.n') AS games, json_extract(data, '$.botRating.at') AS at
+  FROM progress JOIN users ON users.id = progress.user_id)
+  WHERE typeof(rating) = 'integer' AND rating BETWEEN 100 AND 3500 AND typeof(rd) = 'integer' AND rd BETWEEN 30 AND 350 AND typeof(games) = 'integer' AND games > 0
+    AND (at IS NULL OR typeof(at) = 'integer')`;
+const standing = (u, t) => ({ id: u.id, name: u.name, rating: u.rating, rd: rdNow(u.rd, u.at, t), games: u.games });
+const me = (u) => (u ? { id: u.id, name: u.name, email: u.email, rating: u.rating, rd: rdNow(u.rd, u.rated_at), games: u.games, wins: u.wins, losses: u.losses, draws: u.draws, google: !!u.google_sub } : null);
 
 function startSession(res, userId) {
   const token = rand();
@@ -160,24 +168,26 @@ export async function authRoutes(req, res, url) {
 
   // ---- public ----
   if (p === '/api/leaderboard' && m === 'GET') {
-    // provisional ratings (rd over 110) rank below settled ones
-    const players = db.prepare(`SELECT ${PUBLIC_USER} FROM users WHERE games > 0 ORDER BY rd > 110, rating DESC LIMIT 50`).all();
-    // bot ratings live in the synced progress, reported by the client: not tamper-proof, so only sane values make the list
-    const bots = db.prepare(`SELECT * FROM (SELECT users.id, name, json_extract(data, '$.botRating.r') AS rating, json_extract(data, '$.botRating.rd') AS rd, json_extract(data, '$.botRating.n') AS games
-      FROM progress JOIN users ON users.id = progress.user_id)
-      WHERE typeof(rating) = 'integer' AND rating BETWEEN 100 AND 3500 AND typeof(rd) = 'integer' AND rd BETWEEN 30 AND 350 AND typeof(games) = 'integer' AND games > 0
-      ORDER BY rd > 110, rating DESC LIMIT 50`).all();
-    return send(res, 200, { players, bots }), true;
+    // provisional ratings (rd today over 110, idle days included) rank below settled ones; rd^2 > 110^2 avoids sqrt in SQL
+    const t = now(), provisional = `rd * rd + ${DRIFT} * (? - COALESCE(at, ?)) / 864e5 > ${PROVISIONAL * PROVISIONAL}`;
+    const players = db.prepare(`SELECT *, rated_at AS at FROM users WHERE games > 0 ORDER BY ${provisional}, rating DESC LIMIT 50`).all(t, t);
+    const bots = db.prepare(`${BOT_RATINGS} ORDER BY ${provisional}, rating DESC LIMIT 50`).all(t, t);
+    return send(res, 200, { players: players.map((u) => standing(u, t)), bots: bots.map((u) => standing(u, t)) }), true;
   }
   const prof = p.match(/^\/api\/u\/([^/]{1,120})$/);
   if (prof && m === 'GET') {
     let name = '';
     try { name = decodeURIComponent(prof[1]); } catch { /* bad escape */ }
     if (!NAME_RE.test(name)) throw new HttpError(404, 'no_user');
-    const u = db.prepare(`SELECT ${PUBLIC_USER} FROM users WHERE name = ?`).get(name);
+    const u = db.prepare(`SELECT ${PUBLIC_USER}, rated_at FROM users WHERE name = ?`).get(name);
     if (!u) throw new HttpError(404, 'no_user');
-    const games = db.prepare('SELECT id, white_name, black_name, tc, result, reason, rated, created FROM games WHERE white = ? OR black = ? ORDER BY created DESC LIMIT 20').all(u.id, u.id);
-    return send(res, 200, { user: u, games }), true;
+    const { rated_at: at, ...pub } = u;
+    const games = db.prepare('SELECT id, white_name, black_name, tc, result, reason, rated, created, white_rating, black_rating FROM games WHERE white = ? OR black = ? ORDER BY created DESC LIMIT 20').all(u.id, u.id);
+    // [time, rating after] for every rated game, oldest first, capped like the client's own history
+    const history = db.prepare(`SELECT created, CASE WHEN white = ? THEN white_rating ELSE black_rating END AS r FROM games
+      WHERE rated = 1 AND white_rating IS NOT NULL AND (white = ? OR black = ?) ORDER BY created DESC LIMIT ${HISTORY}`).all(u.id, u.id, u.id).reverse().map((h) => [h.created, h.r]);
+    const bot = db.prepare(`${BOT_RATINGS} AND id = ?`).get(u.id);
+    return send(res, 200, { user: { ...pub, rd: rdNow(u.rd, at) }, games, history, bot: bot ? standing(bot, now()) : null }), true;
   }
   return false;
 }

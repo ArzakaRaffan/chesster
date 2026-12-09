@@ -4,6 +4,9 @@ const defaults = () => ({
   lang: typeof navigator !== 'undefined' && !/^(id|ms)\b/i.test(navigator.language || '') ? 'en' : 'id', // Indonesian/Malay browsers get ID, everyone else EN
   muted: false,
   puzzleRating: 600,
+  puzzleRd: null,  // Glicko deviation, null until the first rated puzzle (see puzzles.js)
+  puzzleAt: null,
+  puzzleHistory: [], // [[time, rating], ...] for the chart
   solved: {},      // puzzleId -> true (solved first try) / false (failed)
   openings: {},    // openingId -> true
   mates: {},       // drillId -> stars
@@ -11,6 +14,7 @@ const defaults = () => ({
   crowns: {},      // botId -> 1 (won with help) / 2 (won clean)
   bestBot: 0,      // highest bot elo beaten
   botRating: null, // Glicko vs bots { r, rd, n, at }, no-help games only (see play.js)
+  botHistory: [],  // [[time, rating], ...] for the chart
   lastBot: 'udin',
   games: 0,
   wins: 0,
