@@ -156,6 +156,12 @@ assert.deepEqual((await (await api(`/api/u/${board[1].name}`)).json()).bot, { id
 const prof = await (await api('/api/u/Alice_1')).json();
 assert.equal(prof.games[0].result, '1-0');
 assert.deepEqual([prof.history.map((h) => h[1]), prof.games[0].white_rating, prof.games[0].black_rating, prof.bot], [[962], 962, 638, null]);
+assert.equal(prof.games[0].variant, 0);
+const one = (await (await api(`/api/games/${prof.games[0].id}`)).json()).game;
+const fromApi = new Chess();
+fromApi.loadPgn(one.pgn);
+assert.deepEqual([one.white_name, fromApi.history()], ['Alice_1', ['e4', 'e5']], 'a listed game opens with its moves');
+assert.equal((await api('/api/games/nope')).status, 404);
 
 // rematch swaps colours
 a.send({ t: 'rematch' }); await b.next('rematch');

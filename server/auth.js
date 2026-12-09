@@ -183,12 +183,19 @@ export async function authRoutes(req, res, url) {
     const u = db.prepare(`SELECT ${PUBLIC_USER}, rated_at FROM users WHERE name = ?`).get(name);
     if (!u) throw new HttpError(404, 'no_user');
     const { rated_at: at, ...pub } = u;
-    const games = db.prepare('SELECT id, white_name, black_name, tc, result, reason, rated, created, white_rating, black_rating FROM games WHERE white = ? OR black = ? ORDER BY created DESC LIMIT 20').all(u.id, u.id);
+    const games = db.prepare(`SELECT id, white_name, black_name, tc, result, reason, rated, created, white_rating, black_rating, pgn LIKE '[Variant %' AS variant FROM games WHERE white = ? OR black = ? ORDER BY created DESC LIMIT 20`).all(u.id, u.id);
     // [time, rating after] for every rated game, oldest first, capped like the client's own history
     const history = db.prepare(`SELECT created, CASE WHEN white = ? THEN white_rating ELSE black_rating END AS r FROM games
       WHERE rated = 1 AND white_rating IS NOT NULL AND (white = ? OR black = ?) ORDER BY created DESC LIMIT ${HISTORY}`).all(u.id, u.id, u.id).reverse().map((h) => [h.created, h.r]);
     const bot = db.prepare(`${BOT_RATINGS} AND id = ?`).get(u.id);
     return send(res, 200, { user: { ...pub, rd: rdNow(u.rd, at) }, games, history, bot: bot ? standing(bot, now()) : null }), true;
+  }
+  // one finished game's moves, for the review screen; games are public like the profiles that list them
+  const one = p.match(/^\/api\/games\/([\w-]{1,40})$/);
+  if (one && m === 'GET') {
+    const g = db.prepare('SELECT id, white_name, black_name, white_rating, black_rating, result, pgn FROM games WHERE id = ?').get(one[1]);
+    if (!g) throw new HttpError(404, 'no_game');
+    return send(res, 200, { game: g }), true;
   }
   return false;
 }

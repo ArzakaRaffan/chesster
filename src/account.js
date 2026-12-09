@@ -137,7 +137,9 @@ export function profileScreen(app, name = '') {
       const white = g.white_name === p.name;
       const score = g.result === '1/2-1/2' ? 'd' : (g.result === '1-0') === white ? 'w' : 'l';
       const after = white ? g.white_rating : g.black_rating;
-      return `<li><span class="res ${score}">${{ w: L('M', 'W'), d: L('R', 'D'), l: L('K', 'L') }[score]}</span><span class="nm">${L('lawan', 'vs')} ${esc(white ? g.black_name : g.white_name)}</span>
+      const vs = esc(white ? g.black_name : g.white_name);
+      const nm = g.variant ? `${L('lawan', 'vs')} ${vs}` : `<a href="#/review/game/${g.id}/${white ? 'white' : 'black'}" title="${L('Analisis', 'Review')}">${L('lawan', 'vs')} ${vs}</a>`;
+      return `<li><span class="res ${score}">${{ w: L('M', 'W'), d: L('R', 'D'), l: L('K', 'L') }[score]}</span><span class="nm">${nm}</span>
         <small>${g.tc}${g.rated ? '' : ' · unrated'} · ${date(g.created)}</small><b>${after ?? ''}</b></li>`;
     };
     body.innerHTML = `<div class="prof-top">

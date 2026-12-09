@@ -16,6 +16,7 @@ import { miniBoard } from './mini.js';
 import { VarBoard } from './varboard.js';
 import { VariantGame, VARIANT } from './variants.js';
 import { vhud, wirePockets, VREASON, movesHtml, variantStamp } from './party.js';
+import { openReview } from './review.js';
 
 const ONLINE_TCS = TIME_CONTROLS.filter((t) => t.id);
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -258,12 +259,15 @@ function mountGame(app, s, conn, toLobby) {
       rating = `<p class="rating-change">${L('Rating', 'Rating')}: <b>${shown(ratings[myIdx], rds[myIdx])}</b> <span class="${d >= 0 ? 'green' : 'red'}">(${d >= 0 ? '+' : ''}${d})</span></p>`;
       if (session.user) Object.assign(session.user, { rating: ratings[myIdx], rd: rds[myIdx] });
     }
+    const canReview = !vari && outcome !== 'aborted' && sans().length >= 2; // the review runs on chess.js, so standard chess only
     const title = { win: L('Kamu menang!', 'You won!'), loss: L(`${opp} menang`, `${opp} won`), draw: L('Remis', 'Draw'), aborted: L('Dibatalkan', 'Aborted') }[outcome];
     talk(`<h3>${title}</h3><p class="muted">${why}</p>${rating}
-      <div class="row">${outcome !== 'aborted' ? `<button class="btn primary" data-rematch>${L('Main lagi', 'Rematch')}</button>` : ''}<button class="btn" data-lobby>${L('Lawan baru', 'New opponent')}</button></div>`,
+      <div class="row">${outcome !== 'aborted' ? `<button class="btn primary" data-rematch>${L('Main lagi', 'Rematch')}</button>` : ''}<button class="btn" data-lobby>${L('Lawan baru', 'New opponent')}</button>${canReview ? `<button class="btn" data-review>${icon('chart')} ${L('Analisis', 'Review')}</button>` : ''}</div>`,
     outcome === 'win' ? 'wow' : outcome === 'loss' ? 'sad' : 'think');
     coachEl.querySelector('[data-rematch]')?.addEventListener('click', (e) => { rematchAsked = true; conn.send({ t: 'rematch' }); e.currentTarget.disabled = true; e.currentTarget.textContent = L(`Nunggu ${opp}…`, `Waiting for ${opp}…`); });
     coachEl.querySelector('[data-lobby]').onclick = toLobby;
+    const rv = coachEl.querySelector('[data-review]');
+    if (rv) rv.onclick = () => openReview({ pgn: board.chess.pgn(), color, opp: s.names[oppIdx], elo: s.ratings[oppIdx] || '', back: '#/online' });
     if (outcome === 'win') { stamp(wrap, reason === 'mate' ? L('SKAKMAT #', 'CHECKMATE #') : L('MENANG!', 'YOU WIN!'), 'mate', { big: true, hold: 1500 }); confetti(); sfx('win'); }
     else if (outcome === 'loss') { stamp(wrap, L('KALAH', 'LOST'), 'bad', { big: true, hold: 1200 }); sfx('lose'); }
     else if (outcome === 'draw') stamp(wrap, L('REMIS', 'DRAW'), 'info', { big: true, hold: 1200 });

@@ -550,3 +550,10 @@ h1.paper-head { font-size: clamp(2rem, 5.2vw, 3.6rem); line-height: 1.02; margin
 @media (orientation: landscape) and (max-height: 520px) and (max-width: 720px) {
   .lobby { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* #/review/new: paste a PGN */
+.pgn-form { display: flex; flex-direction: column; gap: 14px; max-width: 640px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.pgn-form .lede { margin: 0; }
+.pgn-form textarea { width: 100%; resize: vertical; padding: 10px; font: .85rem/1.45 var(--mono); text-transform: none; letter-spacing: 0; color: var(--text); background: var(--card); border: 1px solid var(--ink); border-radius: 0; }
+.pgn-form .seg { align-self: flex-start; text-transform: none; letter-spacing: 0; }
+.pgn-form > .btn { align-self: flex-start; }

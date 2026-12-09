@@ -6,7 +6,9 @@ import { analyse } from './engine.js';
 import { winChance, explain, motif, sanOf } from './coach.js';
 import { judge, volatility, gameAcc, perf, mateOf, uciOf, terminal, validEntry } from './grading.js';
 import { openingName } from './data/book.js';
-import { store } from './store.js';
+import { store, save } from './store.js';
+import { esc } from './online.js';
+import { api } from './account.js';
 import { findBot } from './play.js';
 import { say } from './mascot.js';
 import { L } from './i18n.js';
@@ -71,18 +73,82 @@ function holderOf(id) {
     const clip = g?.clip && clips.find((c) => c.id === g.clip);
     return g ? { h: clip || g, start: g.startPly || 0, back: '#/play' } : null;
   }
+  if (id === 'pgn') return store.imported ? { h: store.imported, start: 0, back: store.imported.back } : null;
   const c = clips.find((x) => x.id === id);
   return c ? { h: c, start: c.startPly || 0, back: `#/paper/${c.id}` } : null;
 }
 
-export function reviewScreen(app, id) {
+/** Review any game (an online game, a pasted PGN): it takes the one #/review/pgn slot. Throws if chess.js can't read the PGN. */
+export function openReview({ pgn, color, opp, elo, back }) {
+  const c = new Chess();
+  c.loadPgn(pgn);
+  if (c.history().length < 2) throw new Error('too short');
+  c.removeComments();
+  const head = c.getHeaders();
+  const side = color === 'white' ? 'Black' : 'White';
+  const tag = (v) => (v && v !== '?' ? v : '');
+  store.imported = { pgn: c.pgn(), color, botName: opp ?? tag(head[side]), elo: elo ?? tag(head[`${side}Elo`]), back };
+  save();
+  location.hash = '#/review/pgn';
+}
+
+/** #/review/game/<id>/<side>: a finished online game from a profile, seen from `side`. */
+function fetchGame(app, id, side) {
+  const color = side === 'black' ? 'black' : 'white';
+  app.innerHTML = `<section class="page"><p class="muted small dots">${L('Memuat', 'Loading')}</p></section>`;
+  api(`/api/games/${encodeURIComponent(id)}`).then(({ game: g }) => {
+    if (!app.isConnected || location.hash !== `#/review/game/${id}/${side}`) return;
+    const opp = color === 'white' ? 'black' : 'white';
+    openReview({ pgn: g.pgn, color, opp: g[`${opp}_name`], elo: g[`${opp}_rating`] ?? '', back: `#/u/${encodeURIComponent(g[`${color}_name`])}` });
+  }).catch(() => {
+    app.innerHTML = `<section class="page"><div class="empty"><p>${L('Game itu nggak bisa dibuka.', "That game couldn't be opened.")}</p><a class="btn" href="#/leaderboard">${L('Klasemen', 'Standings')}</a></div></section>`;
+  });
+  return null;
+}
+
+/** #/review/new: paste a PGN from anywhere and pick your side. */
+function pasteScreen(app) {
+  let color = 'white';
+  app.innerHTML = `<section class="page"><div class="page-head"><a href="#/play" class="back" aria-label="${L('Kembali', 'Back')}">${icon('left')}</a>
+      <div class="grow"><p class="kicker">${L('Analisis', 'Analysis')}</p><h1>${L('Analisis PGN', 'Review a PGN')}</h1></div></div>
+    <form class="pgn-form">
+      <p class="lede">${L('Tempel PGN dari game mana aja (Lichess, Chess.com, turnamen), terus Stockfish nilai tiap langkah.', 'Paste a PGN from any game (Lichess, Chess.com, a tournament) and Stockfish grades every move.')}</p>
+      <label class="field">PGN<textarea name="pgn" rows="9" spellcheck="false" autocomplete="off"></textarea></label>
+      <div class="field">${L('Kamu main sebagai', 'You played')}<div class="seg"><button type="button" class="on" data-c="white">${L('Putih', 'White')}</button><button type="button" data-c="black">${L('Hitam', 'Black')}</button></div></div>
+      <p class="bad-note" hidden></p>
+      <button class="btn primary big">${icon('chart')} ${L('Analisis', 'Review')}</button>
+    </form></section>`;
+  const form = app.querySelector('.pgn-form');
+  form.querySelector('.seg').onclick = (e) => {
+    const b = e.target.closest('[data-c]');
+    if (!b) return;
+    color = b.dataset.c;
+    form.querySelectorAll('.seg button').forEach((x) => x.classList.toggle('on', x === b));
+  };
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    const bad = form.querySelector('.bad-note');
+    try {
+      openReview({ pgn: form.pgn.value.slice(0, 50_000), color, back: '#/review/new' });
+    } catch {
+      bad.hidden = false;
+      bad.textContent = L('PGN-nya nggak kebaca, atau langkahnya kurang dari dua. Cek lagi ya.', "That PGN can't be read, or it has fewer than two moves. Check it again.");
+    }
+  };
+  form.pgn.focus();
+  return null;
+}
+
+export function reviewScreen(app, id, gameId, side) {
+  if (id === 'new') return pasteScreen(app);
+  if (id === 'game') return fetchGame(app, gameId, side);
   const found = holderOf(id);
   const H = [];
   if (found) { const c = new Chess(); try { c.loadPgn(found.h.pgn); H.push(...c.history({ verbose: true })); } catch { /* bad pgn */ } }
   if (!found || !H.length) {
     app.innerHTML = `<section class="page"><div class="page-head"><div class="grow"><h1>${L('Analisis Game', 'Game Review')}</h1></div></div>
       <div class="empty"><p>${L('Belum ada game buat dianalisis. Selesaikan satu game lawan bot dulu.', 'No game to review yet. Finish a game against a bot first.')}</p>
-      <a class="btn primary" href="#/play">${icon('swords')} ${L('Main lawan bot', 'Play a bot')}</a></div></section>`;
+      <div class="row"><a class="btn primary" href="#/play">${icon('swords')} ${L('Main lawan bot', 'Play a bot')}</a><a class="btn" href="#/review/new">${icon('chart')} ${L('Tempel PGN', 'Paste a PGN')}</a></div></div></section>`;
     return null;
   }
   const { h: g, back } = found;
@@ -92,8 +158,10 @@ export function reviewScreen(app, id) {
   const fens = [H[0].before, ...H.map((m) => m.after)];
   const color = g.color === 'black' ? 'black' : 'white';
   const me = color[0], opp = me === 'w' ? 'b' : 'w';
-  const botAv = avatar(findBot(g.bot, g.elo)?.av || g.bot);
-  const botName = g.botName || 'Bot';
+  // bot games show the bot's face; any other game shows the opponent's initial
+  const oppName = g.botName || (g.bot ? 'Bot' : L('Lawan', 'Opponent'));
+  const botName = esc(oppName);
+  const botAv = g.bot ? avatar(findBot(g.bot, g.elo)?.av || g.bot) : `<span class="av-dot">${esc(oppName[0].toUpperCase())}</span>`;
 
   app.innerHTML = gameHtml({
     cls: 'rv',
@@ -148,7 +216,7 @@ export function reviewScreen(app, id) {
     const accChip = (c) => (S?.[c].acc != null ? `<span class="chip">${pct(S[c].acc)}%</span>` : '');
     const bar = (side) => (side === color
       ? `${youAvatar()}<span class="name">${L('Kamu', 'You')}</span><span class="right">${accChip(me)}</span>`
-      : `${botAv}<span class="name">${botName}</span><span class="elo">${g.elo || ''}</span><span class="right">${accChip(opp)}</span>`);
+      : `${botAv}<span class="name">${botName}</span><span class="elo">${esc(g.elo || '')}</span><span class="right">${accChip(opp)}</span>`);
     const o = board.orientation;
     $('.pbar.p-bot').innerHTML = bar(o);
     $('.pbar.p-top').innerHTML = bar(o === 'white' ? 'black' : 'white');
@@ -213,7 +281,8 @@ export function reviewScreen(app, id) {
       <div class="row"><button class="btn primary" data-go="${start + 1}">${icon('play')} ${L('Mulai review', 'Start review')}</button>${worst != null ? `<button class="btn" data-go="${worst + 1}">${icon('target')} ${L('Momen penentu', 'Key moment')}</button>` : ''}</div>
       ${m.acc != null ? `<p>${L(`Main kayak pemain sekitar <b>${perf(m.acc)}</b>`, `You played like a <b>${perf(m.acc)}</b>`)} <span class="muted">(${L('perkiraan', 'estimate')})</span>. ${parts.join(' ')}</p>` : `<p>${parts.join(' ')}</p>`}
       <table class="rv-tab"><thead><tr><th>${youAvatar()}<b>${pct(m.acc)}</b></th><th>${L('Akurasi', 'Accuracy')}</th><th><b>${pct(o.acc)}</b>${botAv}</th></tr></thead>
-      <tbody>${rows}</tbody><tfoot>${ph}</tfoot></table>`, mood);
+      <tbody>${rows}</tbody><tfoot>${ph}</tfoot></table>
+      <button class="link small" data-copy>${icon('paper')} ${L('Salin PGN', 'Copy PGN')}</button>`, mood);
     board.setLayer('rv', []);
   }
 
@@ -266,6 +335,7 @@ export function reviewScreen(app, id) {
     coachEl.querySelectorAll('[data-retry]').forEach((b) => (b.onclick = () => retry(+b.dataset.retry, true)));
     coachEl.querySelectorAll('[data-punish]').forEach((b) => (b.onclick = () => retry(+b.dataset.punish, false)));
     coachEl.querySelectorAll('[data-back]').forEach((b) => (b.onclick = () => goto(ply)));
+    coachEl.querySelectorAll('[data-copy]').forEach((b) => (b.onclick = () => navigator.clipboard.writeText(g.pgn).then(() => { b.textContent = L('Tersalin', 'Copied'); })));
     coachEl.querySelectorAll('tr[data-k]').forEach((tr) => (tr.onclick = () => {
       const k = tr.dataset.k;
       const js = [];
