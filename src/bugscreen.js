@@ -1,8 +1,10 @@
 // Bughouse screens: your board big, your partner's board beside it. #/bug is you + a bot partner against two
 // bots; #/bug/online is a room for up to four people where the server referees and plays the empty seats.
+// The same room also runs online Hand & Brain (room.kind 'hb'), on one board.
+import { Board, gameHtml } from './board.js';
 import { VarBoard } from './varboard.js';
 import { Bughouse, teamOf, seatOf, seatAt, BUG_RULES } from './bughouse.js';
-import { vhud, wirePockets, movesHtml, varBotMove, LEVEL, foe } from './party.js';
+import { vhud, wirePockets, movesHtml, varBotMove, LEVEL, foe, ROLE, PIECE } from './party.js';
 import { connect, esc } from './online.js';
 import { BOTS } from './play.js';
 import { say } from './mascot.js';
@@ -20,6 +22,8 @@ const other = (c) => (c === 'white' ? 'black' : 'white');
 const ROLE_CHAR = { pawn: 'p', knight: 'n', bishop: 'b', rook: 'r', queen: 'q' };
 const MATE = () => BOTS.find((b) => b.id === 'sari');
 const OPP2 = () => BOTS.find((b) => b.id === 'mira');
+// a bot keeps one face per seat, so all four screens show the same names
+const botFaces = (level) => [foe(LEVEL[level] ? level : 'easy'), MATE(), OPP2(), BOTS.find((b) => b.id === 'rudi')];
 
 const BUG_REASON = () => ({
   mate: L('Skakmat', 'Checkmate'), time: L('Waktu habis', 'Time out'), resign: L('Menyerah', 'Resignation'),
@@ -213,40 +217,44 @@ function bugOnline(app, code) {
 
   function onMsg(m) {
     // every (re)connect asks again: the server answers with the room as it is now
-    if (m.t === 'hello') return conn.send(room || code ? { t: 'bug-join', code: room?.code || code } : { t: 'bug-new', tc: cfg.tc || '', color: cfg.color, level: cfg.level });
+    if (m.t === 'hello') return conn.send(room || code ? { t: 'bug-join', code: room?.code || code } : { t: 'bug-new', kind: cfg.kind, tc: cfg.tc || '', color: cfg.color, level: cfg.level });
     if (m.t === 'bug') {
       room = m;
       if (location.hash !== `#/bug/online/${m.code}`) history.replaceState(null, '', `#/bug/online/${m.code}`);
       view?.destroy();
-      view = m.started ? bugGame(app, m, conn) : null;
+      view = !m.started ? null : m.kind === 'hb' ? hbGame(app, m, conn) : bugGame(app, m, conn);
       if (!view) drawLobby();
       return;
     }
-    if (view && ['bug-move', 'bug-end', 'bug-seats'].includes(m.t)) return view.on(m);
+    if (view && ['bug-move', 'bug-pick', 'bug-end', 'bug-seats'].includes(m.t)) return view.on(m);
     if (m.t === 'error') { error = ERRORS()[m.code] || m.code; view?.destroy(); view = null; room = null; drawLobby(); }
   }
 
   function drawLobby() {
     const s = room;
+    const hb = (s?.kind ?? cfg.kind) === 'hb';
+    const name = hb ? 'Hand & Brain' : 'Bughouse';
     const link = s && `${location.origin}${location.pathname}#/bug/online/${s.code}`;
     const seatBtn = (i) => {
       const x = s.seats[i], [b, c] = seatOf(i), mine = i === s.seat;
+      const where = hb ? (i >= 2 ? 'Hand' : 'Brain') : `${L('Papan', 'Board')} ${b + 1} · ${c === 'white' ? L('Putih', 'White') : L('Hitam', 'Black')}`;
       const av = mine ? youAvatar() : `<span class="av-dot">${x ? esc(x.name.slice(0, 1).toUpperCase()) : '?'}</span>`;
       return `<button class="seat ${mine ? 'me' : ''} ${x ? '' : 'free'}" data-seat="${i}" ${x ? 'disabled' : ''}>${av}
-        <span><b>${mine ? L('Kamu', 'You') : x ? esc(x.name) : L('Kosong, tap buat duduk', 'Empty, tap to sit')}${x && !x.online ? ' <small class="off">offline</small>' : ''}</b><small>${L('Papan', 'Board')} ${b + 1} · ${c === 'white' ? L('Putih', 'White') : L('Hitam', 'Black')}</small></span></button>`;
+        <span><b>${mine ? L('Kamu', 'You') : x ? esc(x.name) : L('Kosong, tap buat duduk', 'Empty, tap to sit')}${x && !x.online ? ' <small class="off">offline</small>' : ''}</b><small>${where}</small></span></button>`;
     };
     const level = LEVEL[s?.level] ? L(LEVEL[s.level].name) : '';
     const body = !s ? (error ? '' : `<p class="muted"><span class="dots">${L('Nyiapin room', 'Setting up the room')}</span></p>`)
       : `<div class="bug-teams">
-          <div class="team team-0"><h3>${L('Tim Biru', 'Blue team')}</h3>${seatBtn(0)}${seatBtn(3)}</div>
-          <div class="team team-1"><h3>${L('Tim Merah', 'Red team')}</h3>${seatBtn(1)}${seatBtn(2)}</div>
+          <div class="team team-0"><h3>${hb ? L('Tim Putih', 'White team') : L('Tim Biru', 'Blue team')}</h3>${seatBtn(0)}${seatBtn(3)}</div>
+          <div class="team team-1"><h3>${hb ? L('Tim Hitam', 'Black team') : L('Tim Merah', 'Red team')}</h3>${seatBtn(1)}${seatBtn(2)}</div>
         </div>
-        <p>${L('Kirim link ini ke 1 sampai 3 teman. Satu tim main di dua papan dengan warna yang beda.', 'Send this link to one to three friends. A team plays both boards, in opposite colours.')}</p>
+        <p>${hb ? L('Kirim link ini ke 1 sampai 3 teman. Brain milih jenis bidak, Hand yang jalanin.', 'Send this link to one to three friends. The Brain names a piece type, the Hand moves it.')
+          : L('Kirim link ini ke 1 sampai 3 teman. Satu tim main di dua papan dengan warna yang beda.', 'Send this link to one to three friends. A team plays both boards, in opposite colours.')}</p>
         <div class="link-row"><input readonly value="${link}"><button class="btn primary" data-a="copy">${L('Salin', 'Copy')}</button>${navigator.share ? `<button class="btn" data-a="share">${L('Kirim', 'Share')}</button>` : ''}</div>
         ${s.host ? `<button class="btn primary big" data-a="start">${icon('play')} ${L('Mulai sekarang', 'Start now')}</button><p class="muted small">${L(`Kursi yang kosong diisi bot (${level}).`, `Empty seats get a bot (${level}).`)}</p>`
           : `<p class="waiting"><span class="dots">${L('Nunggu host mulai', 'Waiting for the host to start')}</span></p>`}`;
     app.innerHTML = `<section class="page bug-lobby">
-      <div class="page-head"><a href="#/party" class="back">${icon('left')}</a><div class="grow"><p class="kicker">Bughouse · ${tcLabel(tcOf(s?.tc ?? cfg.tc ?? ''))}</p><h1>${L('Room Bughouse', 'Bughouse room')}</h1></div></div>
+      <div class="page-head"><a href="#/party" class="back">${icon('left')}</a><div class="grow"><p class="kicker">${esc(name)} · ${tcLabel(tcOf(s?.tc ?? cfg.tc ?? ''))}</p><h1>${esc(L(`Room ${name}`, `${name} room`))}</h1></div></div>
       <div class="invite-box">${body}
       ${error || down ? `<p class="bad-note">${error || L('Koneksi ke server putus, nyambung lagi…', 'Lost the server, reconnecting…')}</p>` : ''}</div>
     </section>`;
@@ -257,7 +265,7 @@ function bugOnline(app, code) {
       const a = b.dataset.a;
       if (a === 'start') conn.send({ t: 'bug-start' });
       if (a === 'copy') { const i = app.querySelector('.link-row input'); i.select(); if (navigator.clipboard) navigator.clipboard.writeText(i.value); else document.execCommand('copy'); b.textContent = L('Tersalin', 'Copied'); }
-      if (a === 'share') navigator.share({ title: 'Chesster', text: L('Main Bughouse bareng yuk, 2 lawan 2!', "Let's play Bughouse, 2 vs 2!"), url: link }).catch(() => {});
+      if (a === 'share') navigator.share({ title: 'Chesster', text: L(`Main ${name} bareng yuk, 2 lawan 2!`, `Let's play ${name}, 2 vs 2!`), url: link }).catch(() => {});
     };
   }
 
@@ -276,8 +284,7 @@ function bugGame(app, s, conn) {
   const match = new Bughouse();
   for (const [b, uci] of s.log) match.play(b, uci);
   const tc = tcOf(s.tc);
-  // a bot keeps one face per seat, so all four screens show the same names
-  const botAt = [foe(LEVEL[s.level] ? s.level : 'easy'), MATE(), OPP2(), BOTS.find((b) => b.id === 'rudi')];
+  const botAt = botFaces(s.level);
   let seats = s.seats, over = s.over, pending = null;
   const nameAt = (i) => (seats[i].bot ? botAt[i].name : esc(seats[i].name));
   const who = (b, c) => {
@@ -373,5 +380,178 @@ function bugGame(app, s, conn) {
     },
     offline(isDown) { if (!over) talk(isDown ? L('Koneksi putus, nyambung lagi… Jam tetap jalan.', 'Connection lost, reconnecting… Your clock keeps running.') : L('Nyambung lagi.', 'Reconnected.'), isDown ? 'worried' : 'happy'); },
     destroy() { clocks.forEach((k) => k?.stop()); vb.forEach((b) => b.destroy()); },
+  };
+}
+
+const HB_REASON = () => ({
+  mate: L('Skakmat', 'Checkmate'), time: L('Waktu habis', 'Time out'), resign: L('Menyerah', 'Resignation'), left: L('Ada pemain yang keluar', 'A player left'),
+  stalemate: L('Pat', 'Stalemate'), repetition: L('Posisi berulang 3 kali', 'Threefold repetition'), material: L('Bidak nggak cukup buat skakmat', 'Not enough material'), fifty: L('Aturan 50 langkah', 'Fifty-move rule'),
+});
+
+/**
+ * The running online Hand & Brain game. Seats: 0 White Brain, 1 Black Brain, 2 Black Hand, 3 White Hand.
+ * s.log mixes picks (a piece letter) and moves (a uci) in the server's order; n counts what we have applied.
+ */
+function hbGame(app, s, conn) {
+  const team = s.seat === 0 || s.seat === 3 ? 0 : 1;
+  const mine = team ? 'black' : 'white';
+  const hbSeat = (t, hand) => (t ? (hand ? 2 : 1) : (hand ? 3 : 0));
+  const partner = 3 - s.seat;
+  const tc = tcOf(s.tc);
+  const botAt = botFaces(s.level);
+  let seats = s.seats, over = s.over, role = null, pending = null, n = s.log.length;
+  const nameAt = (i) => (i === s.seat ? L('Kamu', 'You') : seats[i].bot ? `${botAt[i].name} (bot)` : `${esc(seats[i].name)}${seats[i].online === false ? ' <small class="off">offline</small>' : ''}`);
+  const bar = (k) => `<div class="pbar ${k}"><span class="av-dot"></span><span class="name"></span><span class="right"></span>${tc?.base ? '<span class="clock"></span>' : ''}</div>`;
+  app.innerHTML = gameHtml({
+    top: bar('opp'),
+    bottom: bar('me'),
+    panel: `<div class="panel-head"><a href="#/party" class="back">${icon('left')}</a><h2>Hand &amp; Brain</h2><span class="chip">2v2 · ${tc?.base ? tc.id : L('Santai', 'Casual')}</span></div>
+      <div class="coach"></div>
+      <div class="tools"><button data-a="resign">${icon('flag')}<span>${L('Nyerah', 'Resign')}</span></button></div>
+      <ol class="moves"></ol>`,
+  });
+  const $ = (q) => app.querySelector(q);
+  const coachEl = $('.coach');
+  const talk = (html, mood = 'happy', kind = '') => say(coachEl, html, mood, kind);
+  const board = new Board($('.board'), { orientation: mine });
+  for (const x of s.log) {
+    if (x.length === 1) role = x;
+    else { board.move(x, { quiet: true }); role = null; }
+  }
+  const bars = { [mine]: $('.me'), [other(mine)]: $('.opp') };
+  const clock = tc?.base ? makeClock(tc, [bars.white.querySelector('.clock'), bars.black.querySelector('.clock')], () => {}) : null; // the server calls the flag
+  const turn = () => (board.chess.turn() === 'w' ? 'white' : 'black');
+  const syncClock = (times) => {
+    if (!clock || !times) return;
+    clock.stop();
+    clock.set(0, times[0]);
+    clock.set(1, times[1]);
+    if (!over) clock.start(turn() === 'white' ? 0 : 1);
+  };
+
+  function render() {
+    for (const c of ['white', 'black']) {
+      const t = c === 'white' ? 0 : 1, el = bars[c];
+      el.querySelector('.av-dot').className = `av-dot side-${c}`;
+      el.querySelector('.name').innerHTML = `Brain: ${nameAt(hbSeat(t, false))} · Hand: ${nameAt(hbSeat(t, true))}`;
+      el.querySelector('.right').innerHTML = !over && turn() === c ? `<span class="chip">${role ? `Hand · ${L(ROLE[role])}` : 'Brain'}</span>` : '';
+      el.classList.toggle('turn', !over && turn() === c);
+    }
+    $('.moves').innerHTML = movesHtml(board.chess.history());
+    $('.moves').scrollTop = $('.moves').scrollHeight;
+    $('[data-a=resign]').disabled = !!over;
+  }
+  board.onSync = render;
+
+  // what this seat sees between turns: piece buttons for our Brain, a limited board for our Hand, otherwise a waiting line
+  let intro = '';
+  function step() {
+    board.only = null;
+    board.setUser(null);
+    if (over) return;
+    const c = turn(), t = c === 'white' ? 0 : 1;
+    const actor = hbSeat(t, !!role);
+    const head = intro;
+    intro = '';
+    if (actor === s.seat && !role) {
+      const roles = ['p', 'n', 'b', 'r', 'q', 'k'].filter((r) => board.chess.moves({ verbose: true }).some((m) => m.piece === r));
+      talk(`${head}<b>${L('Giliranmu', 'Your turn')}</b>, ${L('pilih bidak yang harus jalan:', 'pick the piece type to move:')}
+        <div class="roles cg-wrap">${roles.map((r) => `<button data-role="${r}"><piece class="${PIECE[r]} ${c}"></piece><span>${L(ROLE[r])}</span></button>`).join('')}</div>`, 'think');
+      coachEl.querySelectorAll('[data-role]').forEach((b) => (b.onclick = () => {
+        if (pending || over) return;
+        sfx('pop');
+        role = b.dataset.role;
+        pending = role;
+        n++;
+        conn.send({ t: 'bug-pick', role });
+        step();
+      }));
+      return;
+    }
+    if (actor === s.seat) {
+      board.only = role;
+      board.setUser(mine);
+      return talk(`${head}<b>${L(ROLE[role])}</b>! ${L(`${nameAt(partner)} minta ${L(ROLE[role]).toLowerCase()}. Cari langkah terbaik pakai bidak itu.`, `${nameAt(partner)} wants the ${L(ROLE[role]).toLowerCase()}. Find its best move.`)}`, 'happy');
+    }
+    if (t !== team) return talk(`${head}${L('Giliran lawan', "Opponents' turn")}${role ? `: <b>${L(ROLE[role])}</b>` : ''}…`, 'think');
+    talk(`${head}${role ? L(`<b>${L(ROLE[role])}</b>. Nunggu ${nameAt(partner)} jalanin…`, `<b>${L(ROLE[role])}</b>. Waiting for ${nameAt(partner)} to move it…`)
+      : L(`${nameAt(partner)} lagi milih bidak…`, `${nameAt(partner)} is picking a piece…`)}`, 'think');
+  }
+
+  board.onMove = (mv) => {
+    pending = mv.from + mv.to + (mv.promotion || '');
+    role = null;
+    n++;
+    conn.send({ t: 'bug-move', uci: pending });
+    if (clock) clock.start(turn() === 'white' ? 0 : 1);
+    step();
+  };
+
+  function finish(r) {
+    over = r;
+    board.setUser(null);
+    clock?.stop();
+    const outcome = r.winner === undefined ? 'draw' : r.winner === team ? 'win' : 'loss';
+    const title = { win: L('Timmu menang!', 'Your team wins!'), loss: L('Timmu kalah', 'Your team lost'), draw: L('Remis', 'Draw') }[outcome];
+    if (outcome === 'win') { stamp(board.wrap, L('MENANG!', 'YOU WIN!'), 'mate', { big: true, hold: 1500 }); confetti(); sfx('win'); store.party.wins.hb = (store.party.wins.hb || 0) + 1; save(); }
+    else if (outcome === 'loss') { stamp(board.wrap, L('KALAH', 'LOST'), 'bad', { big: true, hold: 1200 }); sfx('lose'); }
+    else stamp(board.wrap, L('REMIS', 'DRAW'), 'info', { big: true, hold: 1200 });
+    talk(`<h3>${title}</h3><p class="muted">${HB_REASON()[r.reason] || r.reason}</p>
+      <div class="row"><button class="btn primary" data-again>${L('Room baru', 'New room')}</button><a class="btn" href="#/party">${L('Ganti mode', 'Other modes')}</a></div>`, outcome === 'win' ? 'wow' : outcome === 'loss' ? 'sad' : 'think', outcome);
+    coachEl.querySelector('[data-again]').onclick = () => {
+      store.party.bug = { kind: 'hb', color: mine, level: s.level, tc: s.tc };
+      save();
+      location.hash = '#/bug/online';
+    };
+  }
+
+  $('.tools').onclick = async (e) => {
+    if (e.target.closest('button')?.dataset.a !== 'resign' || over) return;
+    if (await resignOk() && !over) conn.send({ t: 'bug-resign' });
+  };
+
+  syncClock(s.clock);
+  if (over) finish(over);
+  else {
+    intro = `<p>${s.seat >= 2
+      ? L(`Kamu <b>Hand</b> tim ${mine === 'white' ? 'putih' : 'hitam'}. ${nameAt(partner)} milih jenis bidak, kamu yang jalanin.`, `You're the <b>Hand</b> for ${mine}. ${nameAt(partner)} names a piece type, you move it.`)
+      : L(`Kamu <b>Brain</b> tim ${mine === 'white' ? 'putih' : 'hitam'}. Kamu milih jenis bidak, ${nameAt(partner)} yang jalanin.`, `You're the <b>Brain</b> for ${mine}. You name a piece type, ${nameAt(partner)} moves it.`)}</p>`;
+    step();
+    sfx('whoosh');
+  }
+
+  return {
+    on(m) {
+      if (m.t === 'bug-seats') {
+        const lost = m.seats.findIndex((x, i) => x && !x.bot && !x.online && seats[i]?.online);
+        seats = m.seats;
+        render();
+        if (lost >= 0 && !over) talk(L(`<b>${esc(seats[lost].name)}</b> putus koneksi. Kalau 1 menit nggak balik, timnya kalah.`, `<b>${esc(seats[lost].name)}</b> dropped out. If they're not back within a minute, their team loses.`), 'worried');
+        return;
+      }
+      if (m.t === 'bug-end') { syncClock(m.clock); return finish(m.result); }
+      // our own pick or move comes back as the echo; anything else is applied here in the server's order
+      if (m.n !== n + (pending ? 0 : 1)) return conn.send({ t: 'bug-sync' });
+      const echo = pending !== null;
+      pending = null;
+      if (m.t === 'bug-pick' && !echo) {
+        role = m.role;
+        n++;
+        stamp(board.wrap, `${L(ROLE[role]).toUpperCase()}!`, 'info', { hold: 700 });
+        sfx('pop');
+      }
+      if (m.t === 'bug-move') {
+        if (!echo) {
+          if (!board.move(m.uci)) return conn.send({ t: 'bug-sync' });
+          role = null;
+          n++;
+        }
+        syncClock(m.clock);
+        if (board.chess.inCheck() && !board.chess.isCheckmate()) stamp(board.wrap, L('SKAK!', 'CHECK!'), turn() === mine ? 'bad' : 'info', { hold: 450 });
+      }
+      step();
+    },
+    offline(isDown) { if (!over) talk(isDown ? L('Koneksi putus, nyambung lagi… Jam tetap jalan.', 'Connection lost, reconnecting… Your clock keeps running.') : L('Nyambung lagi.', 'Reconnected.'), isDown ? 'worried' : 'happy'); },
+    destroy() { clock?.stop(); board.destroy(); },
   };
 }

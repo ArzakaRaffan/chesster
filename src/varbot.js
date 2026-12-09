@@ -69,15 +69,16 @@ function search(id, pos, depth, alpha, beta, ply, stop) {
 }
 
 /**
- * Pick a move. { variant, fen, level: 'easy'|'medium'|'hard', ms } -> UCI string.
+ * Pick a move. { variant, fen, level: 'easy'|'medium'|'hard', ms, role? } -> UCI string.
+ * role ('knight', ...) keeps to moves of that piece type, for a Hand & Brain Hand.
  * Root moves get a little random noise per level so easy bots make human-looking slips.
  */
-export function bestMove({ variant, fen, level = 'medium', ms = 2500, rand = Math.random }) {
+export function bestMove({ variant, fen, level = 'medium', ms = 2500, rand = Math.random, role }) {
   const real = positionOf(variant, fen);
   // Fog of War: think only with what this side can see, but play a move that is legal on the real board
   const fog = VARIANT[variant].fog;
   const pos = fog ? positionOf(variant, fogView(real, real.turn).fen) : real;
-  const legal = new Set(legalMoves(real).map(makeUci));
+  const legal = new Set(legalMoves(real).filter((m) => !role || real.board.get(m.from)?.role === role).map(makeUci));
   const { depth, noise } = LEVELS[level];
   const moves = ordered(pos, legalMoves(pos).filter((m) => legal.has(makeUci(m))));
   if (moves.length === 1) return makeUci(moves[0]);

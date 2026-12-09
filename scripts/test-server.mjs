@@ -4,6 +4,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import WebSocket from 'ws';
+import { Chess } from 'chess.js';
 import { DatabaseSync } from 'node:sqlite';
 
 const PORT = 18000 + Math.floor(Math.random() * 1000);
@@ -245,6 +246,41 @@ q2.send({ t: 'bug-resign' });
 const bend = await q1.next('bug-end');
 assert.deepEqual([bend.result.winner, bend.result.reason, bend.result.board], [1, 'resign', 1], 'resigning loses for the whole team');
 
+// Hand & Brain room: Brain names the piece, Hand moves it, bots fill the other team
+const hb1 = client({ guest: 'guest-token-hb-one-123456', name: 'Hana' }), hb2 = client({ guest: 'guest-token-hb-two-123456', name: 'Hadi' });
+await Promise.all([hb1.open, hb2.open]);
+await Promise.all([hb1.next('hello'), hb2.next('hello')]);
+hb1.send({ t: 'bug-new', kind: 'hb', tc: '5+0', color: 'white', level: 'easy' });
+const hroom = await hb1.next('bug');
+assert.deepEqual([hroom.kind, hroom.seat], ['hb', 0], 'host is the White Brain');
+hb2.send({ t: 'bug-join', code: hroom.code });
+assert.equal((await hb2.next('bug')).seat, 3, 'partner seat is the White Hand');
+hb1.send({ t: 'bug-start' });
+const hst = await until(hb2, 'bug', (m) => m.started);
+await until(hb1, 'bug', (m) => m.started);
+assert.deepEqual([hst.clock, hst.seats[1], hst.seats[2]], [[300000, 300000], { bot: true }, { bot: true }]);
+hb2.send({ t: 'bug-pick', role: 'p' });
+assert.equal((await hb2.next('bug')).log.length, 0, 'only the Brain picks');
+hb1.send({ t: 'bug-pick', role: 'q' });
+assert.equal((await hb1.next('bug')).log.length, 0, 'a piece with no legal move cannot be named');
+hb1.send({ t: 'bug-pick', role: 'n' });
+assert.equal((await hb2.next('bug-pick')).role, 'n');
+hb2.send({ t: 'bug-move', uci: 'e2e4' });
+assert.equal((await hb2.next('bug')).log.join(), 'n', 'the Hand must move the named piece');
+hb1.send({ t: 'bug-move', uci: 'g1f3' });
+assert.equal((await hb1.next('bug')).log.join(), 'n', 'only the Hand moves');
+hb2.send({ t: 'bug-move', uci: 'g1f3' });
+assert.deepEqual(((m) => [m.uci, m.san, m.n])(await hb1.next('bug-move')), ['g1f3', 'Nf3', 2]);
+const botPick = await until(hb1, 'bug-pick', (m) => m.n === 3);
+const botReply = await until(hb1, 'bug-move', (m) => m.n === 4);
+assert.ok('pnbrqk'.includes(botPick.role) && botReply.n === 4, 'the bot Brain names a piece, the bot Hand moves it');
+const replay = new Chess();
+replay.move('Nf3');
+assert.equal(replay.move(botReply.san).piece, botPick.role, 'with the named piece');
+hb1.send({ t: 'bug-resign' });
+const hend = await hb2.next('bug-end');
+assert.deepEqual([hend.result.winner, hend.result.reason], [1, 'resign'], 'White resigned: team 1 wins');
+
 // logout + delete
 assert.equal((await api('/api/auth/logout', { method: 'POST', body: {}, cookie: cb })).status, 200);
 assert.equal((await (await api('/api/me', { cookie: cb })).json()).user, null, 'logged out');
@@ -252,5 +288,5 @@ assert.equal((await api('/api/me/delete', { method: 'POST', body: {}, cookie: ca
 assert.equal((await api('/api/u/Alice_1')).status, 404, 'account deleted');
 
 console.log = log;
-console.log('ok: server security, email login, progress sync, matchmaking, legal-move checks, mate, invite, Elo, rematch, variants, fog of war, bughouse, delete');
+console.log('ok: server security, email login, progress sync, matchmaking, legal-move checks, mate, invite, Elo, rematch, variants, fog of war, bughouse, hand & brain, delete');
 process.exit(0);

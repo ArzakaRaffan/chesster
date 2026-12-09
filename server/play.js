@@ -299,7 +299,8 @@ function end(g, result, reason) {
   }, 10 * 60_000).unref();
 }
 
-// ---------- bughouse: one room, four seats, two boards; seats nobody took are played by server bots ----------
+// ---------- 2v2 rooms: four seats, seats nobody took are played by server bots ----------
+// kind 'bug': bughouse on two boards. kind 'hb': Hand & Brain on one board (see the hb section below).
 const BUG_TCS = { '': null, '5+0': [5, 0], '3+2': [3, 2] };
 const BUG_LEVELS = ['easy', 'medium', 'hard'];
 const LEFT_MS = 60_000;       // a player gone this long loses the game for their team, or their lobby seat
@@ -309,6 +310,7 @@ const humans = (room) => room.seats.filter(Boolean);
 const bugAll = (room, msg) => humans(room).forEach((pid) => sendTo(pid, msg));
 
 function bugClocks(room) {
+  if (room.kind === 'hb') return hbClocks(room);
   if (!room.clock) return null;
   const c = [...room.clock];
   if (room.match && !room.over) for (const b of [0, 1]) { const s = seatAt(b, room.match.boards[b].turn); c[s] = Math.max(0, c[s] - (now() - room.turnStart[b])); }
@@ -318,7 +320,7 @@ function bugClocks(room) {
 const bugSeats = (room) => room.seats.map((p) => (p ? { name: players.get(p)?.name || 'Guest', online: !!players.get(p)?.ws } : room.match ? { bot: true } : null));
 function bugState(room, pid) {
   return {
-    t: 'bug', code: room.code, seat: room.seats.indexOf(pid), host: room.host === pid, tc: room.tc, level: room.level, started: !!room.match,
+    t: 'bug', kind: room.kind, code: room.code, seat: room.seats.indexOf(pid), host: room.host === pid, tc: room.tc, level: room.level, started: !!room.match,
     seats: bugSeats(room), log: room.log, clock: bugClocks(room), over: room.over,
   };
 }
@@ -333,7 +335,7 @@ function bugHandle(me, m) {
       if (busy) return sendTo(me.pid, { t: 'error', code: 'in_game' });
       if (!Object.hasOwn(BUG_TCS, m.tc)) return;
       if (limited(`inv:${me.pid}`, 10, 600_000)) return sendTo(me.pid, { t: 'error', code: 'slow_down' });
-      const r = { code: rand(6), host: me.pid, tc: m.tc, level: BUG_LEVELS.includes(m.level) ? m.level : 'easy', seats: [null, null, null, null], match: null, log: [], clock: null, turnStart: [0, 0], timers: [0, 0], bots: [0, 0], left: new Map(), over: null };
+      const r = { code: rand(6), kind: m.kind === 'hb' ? 'hb' : 'bug', host: me.pid, tc: m.tc, level: BUG_LEVELS.includes(m.level) ? m.level : 'easy', seats: [null, null, null, null], match: null, log: [], clock: null, turnStart: [0, 0], timers: [0, 0], bots: [0, 0], left: new Map(), over: null };
       r.seats[m.color === 'black' ? 1 : 0] = me.pid;
       rooms.set(r.code, r);
       me.bug = r;
@@ -364,7 +366,11 @@ function bugHandle(me, m) {
     case 'bug-leave': return room && !room.match && bugLeave(room, me.pid);
     case 'bug-move':
       if (!room?.match || room.over || typeof m.uci !== 'string' || !/^([a-h][1-8][a-h][1-8][qrbn]?|[PNBRQ]@[a-h][1-8])$/.test(m.uci)) return;
-      if (!bugPlay(room, room.seats.indexOf(me.pid), m.uci)) sendTo(me.pid, bugState(room, me.pid)); // illegal or not your turn: resync
+      if (!(room.kind === 'hb' ? hbPlay : bugPlay)(room, room.seats.indexOf(me.pid), m.uci)) sendTo(me.pid, bugState(room, me.pid)); // illegal or not your turn: resync
+      return;
+    case 'bug-pick':
+      if (room?.kind !== 'hb' || !room.match || room.over || !/^[pnbrqk]$/.test(m.role)) return;
+      if (!hbPlay(room, room.seats.indexOf(me.pid), m.role)) sendTo(me.pid, bugState(room, me.pid));
       return;
     case 'bug-sync': return room && sendTo(me.pid, bugState(room, me.pid));
     case 'bug-resign': return room?.match && !room.over && bugLose(room, room.seats.indexOf(me.pid), 'resign');
@@ -374,6 +380,7 @@ function bugHandle(me, m) {
 
 function bugStart(room) {
   for (const pid of humans(room)) if (!players.get(pid)?.ws) bugLeave(room, pid); // gone at the start: a bot takes the seat
+  if (room.kind === 'hb') return hbStart(room);
   room.match = new Bughouse();
   if (room.tc) { const ms = BUG_TCS[room.tc][0] * 60_000; room.clock = [ms, ms, ms, ms]; }
   room.turnStart = [now(), now()];
@@ -406,7 +413,7 @@ function bugPlay(room, i, uci) {
   room.turnStart[b] = t;
   room.log.push([b, g.ucis.at(-1)]);
   bugAll(room, { t: 'bug-move', n: room.log.length, board: b, uci: g.ucis.at(-1), san, clock: bugClocks(room) });
-  if (room.match.result) { bugEnd(room); return true; }
+  if (room.match.result) { bugEnd(room, room.match.result); return true; }
   bugArm(room, b);
   bugBots(room);
   return true;
@@ -429,13 +436,15 @@ function bugBots(room) {
 
 function bugLose(room, i, reason) {
   if (room.over) return;
+  if (room.kind === 'hb') return bugEnd(room, { winner: 1 - hbTeam(i), reason, color: hbTeam(i) ? 'black' : 'white' });
   const [b, color] = seatOf(i);
   room.match.lose(b, color, reason);
-  bugEnd(room);
+  bugEnd(room, room.match.result);
 }
 
-function bugEnd(room) {
-  room.over = room.match.result;
+/** result: { winner: team 0 | 1 | undefined (draw), reason, ... } */
+function bugEnd(room, result) {
+  room.over = result;
   room.timers.forEach(clearTimeout); room.bots.forEach(clearTimeout);
   room.left.forEach(clearTimeout);
   bugAll(room, { t: 'bug-end', result: room.over, clock: bugClocks(room) });
@@ -479,3 +488,94 @@ function bugBack(p) {
 
 // who is online: the game screen only redraws names, the lobby gets the whole room
 const bugSeen = (room) => (room.match ? bugAll(room, { t: 'bug-seats', seats: bugSeats(room) }) : bugShow(room));
+
+// ---------- Hand & Brain online: one board, chess.js referee ----------
+// Seats: 0 White Brain, 1 Black Brain, 2 Black Hand, 3 White Hand, so the partner is 3 - seat like bughouse
+// and team 0 (seats 0 and 3) plays White. The Brain names a piece type, the Hand must move one of that type.
+// room.log holds both, in order: a piece letter ('n') for a pick, a uci for a move.
+const hbTeam = (i) => (i === 0 || i === 3 ? 0 : 1);
+const hbSeatOf = (team, hand) => (team ? (hand ? 2 : 1) : (hand ? 3 : 0));
+const ROLE_NAME = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
+const hbTurn = (room) => (room.match.chess.turn() === 'w' ? 0 : 1);
+// whoever acts next: the Brain before a pick, the Hand after
+const hbActor = (room) => hbSeatOf(hbTurn(room), !!room.match.role);
+
+function hbStart(room) {
+  room.match = { chess: new Chess(), role: null };
+  if (room.tc) { const ms = BUG_TCS[room.tc][0] * 60_000; room.clock = [ms, ms]; }
+  room.turnStart = [now(), now()];
+  bugShow(room);
+  hbArm(room);
+  hbBots(room);
+}
+
+// one clock per team, running through both the pick and the move
+function hbClocks(room) {
+  if (!room.clock) return null;
+  const c = [...room.clock];
+  if (room.match && !room.over) { const s = hbTurn(room); c[s] = Math.max(0, c[s] - (now() - room.turnStart[0])); }
+  return c;
+}
+
+function hbArm(room) {
+  clearTimeout(room.timers[0]);
+  if (!room.tc || room.over) return;
+  const s = hbTurn(room);
+  room.timers[0] = setTimeout(() => bugLose(room, hbSeatOf(s, false), 'time'), room.clock[s] - (now() - room.turnStart[0]));
+}
+
+/** Seat i picks a piece letter (Brain) or plays a uci with it (Hand). Returns false when it doesn't count. */
+function hbPlay(room, i, x) {
+  const { chess } = room.match;
+  if (room.over || i !== hbActor(room)) return false;
+  const legal = chess.moves({ verbose: true });
+  if (!room.match.role) {
+    if (!legal.some((m) => m.piece === x)) return false;
+    room.match.role = x;
+    room.log.push(x);
+    bugAll(room, { t: 'bug-pick', n: room.log.length, role: x });
+    hbBots(room);
+    return true;
+  }
+  const mv = legal.find((m) => m.piece === room.match.role && m.from + m.to + (m.promotion || '') === x);
+  if (!mv) return false;
+  const t = now(), s = hbTurn(room);
+  if (room.tc) {
+    room.clock[s] -= t - room.turnStart[0];
+    if (room.clock[s] <= 0) { bugLose(room, i, 'time'); return true; }
+    room.clock[s] += BUG_TCS[room.tc][1] * 1000;
+  }
+  chess.move(mv);
+  room.match.role = null;
+  room.turnStart[0] = t;
+  room.log.push(x);
+  bugAll(room, { t: 'bug-move', n: room.log.length, uci: x, san: mv.san, clock: hbClocks(room) });
+  if (chess.isGameOver()) {
+    const reason = chess.isCheckmate() ? 'mate' : chess.isStalemate() ? 'stalemate' : chess.isThreefoldRepetition() ? 'repetition' : chess.isInsufficientMaterial() ? 'material' : 'fifty';
+    bugEnd(room, { winner: reason === 'mate' ? s : undefined, reason });
+    return true;
+  }
+  hbArm(room);
+  hbBots(room);
+  return true;
+}
+
+// chessops (the bot) writes castling as king takes rook (e1h1); chess.js wants the king's square (e1g1)
+function kingSquareCastle(chess, uci) {
+  const p = chess.get(uci.slice(0, 2)), t = chess.get(uci.slice(2, 4));
+  return p?.type === 'k' && t?.color === p.color ? `${uci.slice(0, 2)}${uci[2] > uci[0] ? 'g' : 'c'}${uci[1]}` : uci;
+}
+
+// a bot Brain names the piece of its own best move; a bot Hand finds the best move with the named piece
+function hbBots(room) {
+  const i = hbActor(room);
+  if (room.seats[i] || room.bots[0]) return;
+  room.bots[0] = setTimeout(() => {
+    room.bots[0] = 0;
+    if (room.over) return;
+    if (hbActor(room) !== i) return hbBots(room);
+    const { chess, role } = room.match;
+    const uci = kingSquareCastle(chess, bestMove({ variant: 'chess960', fen: chess.fen(), level: room.level, ms: BOT_MS, role: role && ROLE_NAME[role] }));
+    hbPlay(room, i, role ? uci : chess.get(uci.slice(0, 2)).type);
+  }, 700 + Math.random() * 1500);
+}

@@ -107,6 +107,7 @@ const HB = {
   brain: { me: { brain: 'me', hand: 'bot' }, name: { id: 'Kamu Brain, Pino Hand', en: 'You Brain, Pino Hand' }, desc: { id: 'Kamu cuma milih bidak, Pino yang jalanin. Latihan mikir rencana: bidak mana yang harus kerja sekarang?', en: 'You only pick the piece, Pino moves it. Trains planning: which piece should work now?' } },
   duo: { me: { brain: 'me', hand: 'friend' }, name: { id: 'Kamu + teman lawan bot', en: 'You + a friend vs a bot' }, desc: { id: 'Satu device, satu tim. Kamu Brain, temanmu Hand. Diskusi boleh, tapi Hand cuma boleh gerakin bidak yang kamu sebut!', en: 'One device, one team. You are Brain, your friend is Hand. Talk all you like, but Hand may only move the piece you named!' } },
   four: { name: { id: '2 lawan 2, satu device', en: '2 vs 2 on one device' }, desc: { id: 'Empat orang, dua tim. Brain milih bidak di layar, Hand yang jalanin. Gantian pegang HP-nya.', en: 'Four players, two teams. Brain taps a piece type, Hand moves it. Pass the phone around.' } },
+  online: { name: { id: '2 lawan 2, online', en: '2 vs 2 online' }, desc: { id: 'Tiap orang di HP-nya sendiri. Kamu dapat link, kirim ke 1 sampai 3 teman. Kursi yang kosong diisi bot.', en: 'Everyone on their own device. You get a link to send to one to three friends. Empty seats get a bot.' } },
 };
 const TOUR_LEVELS = ['easy', 'easy', 'medium', 'medium', 'hard'];
 
@@ -146,8 +147,9 @@ function hub(app) {
           <li>${L('Brain nggak boleh bilang petaknya. Hand harus nebak rencananya.', 'Brain may not say the square. Hand has to guess the plan.')}</li></ul>
           <p class="note"><b>${L(h.name)}.</b> ${L(h.desc)}</p></div>
         <div class="opts">${seg('preset', preset, Object.entries(HB).map(([k, x]) => [k, L(x.name)]))}
-          ${preset === 'four' ? '' : `${levelSeg()}${colorSeg()}`}</div>
-        <button class="btn primary big" data-go>${icon('play')} ${L('Mulai', 'Start')}</button>`;
+          ${preset === 'four' ? '' : `${levelSeg()}${colorSeg()}`}
+          ${preset === 'online' ? seg('tc', tc, [['', L('Santai', 'Casual')], ['5+0', '5+0'], ['3+2', '3+2']]) : ''}</div>
+        <button class="btn primary big" data-go>${preset === 'online' ? `${icon('right')} ${L('Bikin link undangan', 'Make an invite link')}` : `${icon('play')} ${L('Mulai', 'Start')}`}</button>`;
     } else if (pick === 'bug') {
       body = `<div class="detail-head"><span class="vbadge">${icon('swords')}</span><div><h2>Bughouse</h2><span class="tag">2v2 · ${L('dua papan', 'two boards')}</span></div></div>
         <div class="bio"><ul class="vrules">${BUG_RULES().map((x) => `<li>${x}</li>`).join('')}</ul></div>
@@ -205,6 +207,12 @@ function hub(app) {
 
   function start() {
     const mine = color === 'random' ? (Math.random() < 0.5 ? 'white' : 'black') : color;
+    if (pick === 'hb' && preset === 'online') {
+      p.bug = { kind: 'hb', color: mine, level, tc };
+      save();
+      location.hash = '#/bug/online';
+      return;
+    }
     if (pick === 'hb') {
       p.hb = { preset, color: preset === 'four' ? 'white' : mine, level, pgn: '' };
       p.cur = null;
@@ -423,8 +431,8 @@ function localGame(app) {
 }
 
 // ---------- Hand & Brain ----------
-const ROLE = { p: { id: 'Pion', en: 'Pawn' }, n: { id: 'Kuda', en: 'Knight' }, b: { id: 'Gajah', en: 'Bishop' }, r: { id: 'Benteng', en: 'Rook' }, q: { id: 'Ratu', en: 'Queen' }, k: { id: 'Raja', en: 'King' } };
-const PIECE = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
+export const ROLE = { p: { id: 'Pion', en: 'Pawn' }, n: { id: 'Kuda', en: 'Knight' }, b: { id: 'Gajah', en: 'Bishop' }, r: { id: 'Benteng', en: 'Rook' }, q: { id: 'Ratu', en: 'Queen' }, k: { id: 'Raja', en: 'King' } };
+export const PIECE = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
 const handDepth = (elo) => Math.max(1, Math.min(12, Math.round(1 + (elo - 400) / 120))); // same scale as botMove
 
 function hbGame(app) {
