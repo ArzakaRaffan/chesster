@@ -179,6 +179,8 @@ export function route() {
   });
 }
 window.addEventListener('hashchange', route);
+// offline play (sw.js is only emitted by the production build)
+if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
 renderRail();
 route();
 // account + progress pull happen in the background; redraw if the server had newer progress

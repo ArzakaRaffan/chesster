@@ -20,6 +20,11 @@ dark.addEventListener('change', () => store.theme === 'auto' && applyPrefs());
 export const BOARDS = [['koran', { id: 'Koran', en: 'Newsprint' }], ['hijau', { id: 'Hijau', en: 'Green' }], ['biru', { id: 'Biru', en: 'Blue' }], ['abu', { id: 'Abu-abu', en: 'Grey' }]];
 const SAMPLE = 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4';
 
+// Chrome and Android hand us an install prompt to fire from a button; iPhone only has Share > Add to Home Screen
+let installPrompt = null;
+addEventListener('beforeinstallprompt', (e) => { installPrompt = e; });
+const installed = () => matchMedia('(display-mode: standalone)').matches;
+
 export function settingsScreen(app, onChange) {
   const seg = (key, opts) => `<div class="seg" data-k="${key}">${opts.map(([v, label, ic]) => `<button data-v="${v}" class="${String(store[key]) === String(v) ? 'on' : ''}">${ic ? icon(ic) : ''}${label}</button>`).join('')}</div>`;
   const row = (title, desc, control) => `<div class="set-row"><div><b>${title}</b><p class="muted small">${desc}</p></div>${control}</div>`;
@@ -51,6 +56,9 @@ export function settingsScreen(app, onChange) {
           </section>
           <section class="set-block"><h2>${L('Data', 'Data')}</h2>
             <p class="small">${L('Progresmu tersimpan di browser ini. Kalau masuk akun, progresnya ikut tersimpan di server dan bisa dibuka di HP lain.', 'Your progress lives in this browser. Sign in and it is also kept on the server, so it follows you to other devices.')}</p>
+            ${row(L('Pasang di HP / laptop', 'Install the app'), installed() ? L('Udah kepasang. Main lawan bot tetap jalan tanpa internet.', 'Installed. Bot games work without internet.')
+              : L('Jadi ikon di layar utama, dan main lawan bot tetap jalan tanpa internet. iPhone: tombol Share, lalu "Add to Home Screen".', 'Get a home-screen icon, and bot games keep working offline. iPhone: Share, then "Add to Home Screen".'),
+              installPrompt && !installed() ? `<button class="btn primary" data-install>${icon('check')} ${L('Pasang', 'Install')}</button>` : '')}
             <div class="row"><a class="btn" href="#/account">${icon('user')} ${L('Akun', 'Account')}</a><button class="btn" data-tour>${icon('play')} ${L('Ulangi tur perkenalan', 'Replay the intro tour')}</button></div>
             <div class="danger-zone"><div><b>${L('Hapus semua progres', 'Erase all progress')}</b><p class="muted small">${L('Rating puzzle, mahkota, unit yang lulus, dan run Climb hilang. Pengaturan di halaman ini tetap.', 'Puzzle rating, crowns, passed units and Climb runs are gone. Settings on this page stay.')}</p></div>
               <button class="btn danger" data-reset>${icon('reset')} ${L('Hapus progres', 'Erase progress')}</button></div>
@@ -63,6 +71,7 @@ export function settingsScreen(app, onChange) {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.board) { store.boardTheme = b.dataset.board; save(); applyPrefs(); sfx('move'); app.querySelectorAll('.board-pick button').forEach((x) => x.classList.toggle('on', x === b)); return; }
+    if (b.hasAttribute('data-install')) { await installPrompt.prompt(); installPrompt = null; draw(); return; }
     if (b.hasAttribute('data-tour')) { store.onboarded = false; save(); location.hash = '#/'; return; }
     if (b.hasAttribute('data-reset')) {
       if (await confirmBox({ title: L('Hapus semua progres?', 'Erase all progress?'), text: L('Semua mahkota, rating puzzle, unit yang lulus, dan run Climb bakal hilang. Ini nggak bisa dibatalkan.', 'All crowns, puzzle rating, passed units and Climb runs will be gone. This cannot be undone.'),

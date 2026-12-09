@@ -1,6 +1,6 @@
 # Chesster ♟
 
-Game belajar catur buat naik dari ~400 ke 1000+ ELO, plus main online lawan manusia. Desktop & mobile, ID + EN.
+Game belajar catur buat naik dari ~400 ke 1000+ ELO, plus main online lawan manusia. Desktop & mobile, ID + EN. Bisa di-install (PWA); main lawan bot, puzzle, dan pelajaran tetap jalan offline.
 
 - **Belajar**: 11 pelajaran interaktif (termasuk baca notasi), latihan petak, opening trainer, middlegame, latihan mat, Kelas Master.
 - **Puzzle**: ±3.000 puzzle asli dari [database Lichess](https://database.lichess.org/#puzzles) (CC0), 18 tema, rating 400–2200, tiap salah dijelasin.
