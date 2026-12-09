@@ -922,7 +922,10 @@ b.due { font: 600 .66rem var(--mono); text-transform: uppercase; color: var(--pa
 .vbadge .ic { width: 26px; height: 26px; stroke-width: 1.8; }
 .vrules { margin: 0 0 6px; padding-left: 18px; }
 .vrules li { margin: 4px 0; }
-.detail .opts { display: flex; flex-direction: column; gap: 8px; flex: none; }
+/* when the options don't fit (legends, online presets) they scroll, so the start button below stays in view */
+.detail .opts { display: flex; flex-direction: column; gap: 8px; flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.detail .opts > * { flex: none; }
+.detail > [data-go] { flex: none; }
 
 /* in-game: crazyhouse pockets, three-check counter, hill and drop squares */
 .vhud { display: inline-flex; align-items: center; }
