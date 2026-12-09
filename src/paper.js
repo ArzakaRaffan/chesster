@@ -140,7 +140,7 @@ function front(app, c) {
   const q = QUOTES[c.result][c.quote] || QUOTES[c.result][0];
   const r = c.record;
   app.innerHTML = `<section class="page paper-page scroll">
-    <header class="masthead"><a href="#/paper" class="back">${icon('left')}</a>
+    <header class="masthead"><a href="#/paper" class="back" aria-label="${L('Kembali', 'Back')}">${icon('left')}</a>
       <div><b>${L('Koran Chesster', 'The Chesster Times')}</b><small>${dateText(c.date)} · ${L('Edisi pribadi', 'Personal edition')} No. ${c.no}</small></div></header>
     <p class="kicker">${resultWord(c.result)} · ${L('vs', 'vs')} ${c.botName} (${c.elo}) · ${c.color === 'white' ? L('kamu putih', 'you had White') : L('kamu hitam', 'you had Black')}</p>
     <h1 class="paper-head">${headline(c)}</h1>

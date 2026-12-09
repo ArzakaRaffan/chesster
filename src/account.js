@@ -148,7 +148,7 @@ export function profileScreen(app, name = '') {
           ${ratingCard(L('Rating lawan bot', 'Bot rating'), bot ? shown(bot.rating, bot.rd) : '-', bot ? `${bot.games} ${L('game tanpa bantuan', 'no-help games')}` : L('Belum main tanpa bantuan', 'No no-help games yet'), '')}
           <p class="muted small">${L('Main di Chesster sejak', 'On Chesster since')} ${new Intl.DateTimeFormat(store.lang === 'en' ? 'en-GB' : 'id-ID', { month: 'long', year: 'numeric' }).format(p.created)}</p>
         </div></div>
-      <div class="standings prof-games"><h3>${icon('history')} ${L('Game terakhir', 'Recent games')}</h3>${games.length ? `<ol>${games.map(row).join('')}</ol>` : `<p class="muted small">${L('Belum ada game online.', 'No online games yet.')}</p>`}</div>`;
+      <div class="standings prof-games" tabindex="0"><h3>${icon('history')} ${L('Game terakhir', 'Recent games')}</h3>${games.length ? `<ol>${games.map(row).join('')}</ol>` : `<p class="muted small">${L('Belum ada game online.', 'No online games yet.')}</p>`}</div>`;
     wireCharts(body);
   }).catch((e) => {
     if (body.isConnected) body.innerHTML = e.status === 404 ? `<p class="muted">${L('Pemain itu nggak ada.', 'No such player.')}</p>` : loadFail();

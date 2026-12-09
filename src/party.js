@@ -251,7 +251,7 @@ function mountVariant(app, cfg) {
   app.innerHTML = gameHtml({
     top: '<div class="pbar opp"></div>',
     bottom: '<div class="pbar me"></div>',
-    panel: `<div class="panel-head"><a href="${cfg.back}" class="back">${icon('left')}</a><h2>${L(v.name)}</h2>${cfg.chip || ''}</div>
+    panel: `<div class="panel-head"><a href="${cfg.back}" class="back" aria-label="${L('Kembali', 'Back')}">${icon('left')}</a><h2>${L(v.name)}</h2>${cfg.chip || ''}</div>
       <div class="coach"></div>
       <div class="tools">${tool('rules', 'book', L('Aturan', 'Rules'))}${tool('flip', 'flip', L('Putar', 'Flip'))}${cfg.undo === false || (v.fog && !solo) ? '' : tool('undo', 'undo', 'Undo')}${tool('resign', 'flag', L('Nyerah', 'Resign'))}</div>
       <ol class="moves"></ol>`,
@@ -456,7 +456,7 @@ function hbGame(app) {
   app.innerHTML = gameHtml({
     top: '<div class="pbar opp"></div>',
     bottom: '<div class="pbar me"></div>',
-    panel: `<div class="panel-head"><a href="#/party" class="back">${icon('left')}</a><h2>Hand &amp; Brain</h2><span class="chip">${L(HB[cur.preset].name)}</span></div>
+    panel: `<div class="panel-head"><a href="#/party" class="back" aria-label="${L('Kembali', 'Back')}">${icon('left')}</a><h2>Hand &amp; Brain</h2><span class="chip">${L(HB[cur.preset].name)}</span></div>
       <div class="coach"></div>
       <div class="tools"><button data-a="flip">${icon('flip')}<span>${L('Putar', 'Flip')}</span></button><button data-a="resign">${icon('flag')}<span>${L('Nyerah', 'Resign')}</span></button></div>
       <ol class="moves"></ol>`,
@@ -643,7 +643,7 @@ function tourScreen(app) {
       <button class="btn subtle" data-quit>${L('Akhiri tur', 'End tour')}</button>`;
   }
   app.innerHTML = `<section class="page party">
-    <div class="page-head"><a href="#/party" class="back">${icon('left')}</a><div class="grow"><p class="kicker">${L('Pesta Catur', 'Chess Party')}</p><h1>${L('Tur Varian', 'Variant Tour')}</h1></div></div>
+    <div class="page-head"><a href="#/party" class="back" aria-label="${L('Kembali', 'Back')}">${icon('left')}</a><div class="grow"><p class="kicker">${L('Pesta Catur', 'Chess Party')}</p><h1>${L('Tur Varian', 'Variant Tour')}</h1></div></div>
     <div class="trip">${t ? `<ol class="route stagger">${stops}</ol>` : `<div class="route-empty">${routeIcons()}</div>`}<div class="card trip-card">${card}</div></div></section>`;
   const fresh = () => { p.tour = newTour(); save(); tourScreen(app); };
   app.querySelector('[data-new]')?.addEventListener('click', fresh);

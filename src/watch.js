@@ -53,7 +53,7 @@ export function viewer(app, g) {
   app.innerHTML = gameHtml({
     top: '<div class="pbar p-top"></div>',
     bottom: '<div class="pbar p-bot"></div>',
-    panel: `<div class="panel-head"><a href="${g.back || '#/archive'}" class="back">${icon('left')}</a><h2>${nm(g.name)}</h2><span class="year">${g.year}</span></div>
+    panel: `<div class="panel-head"><a href="${g.back || '#/archive'}" class="back" aria-label="${L('Kembali', 'Back')}">${icon('left')}</a><h2>${nm(g.name)}</h2><span class="year">${g.year}</span></div>
       <p class="muted small land-only">${nm(g.event)} · ${g.result}</p>
       <div class="coach"></div>
       <div class="sandbox hidden">${icon('sparkle')}<span>${L('Mode coba-coba', 'Sandbox mode')}</span><button class="btn" data-reset>${icon('reset')} ${L('Balik ke game', 'Back to game')}</button></div>
@@ -171,7 +171,7 @@ export function viewer(app, g) {
     const sheet = document.createElement('div');
     sheet.className = 'sheet';
     sheet.innerHTML = `<div class="card">
-      <div class="panel-head"><h2>${L('Lanjutkan dari sini', 'Play on from here')}</h2><button class="back" data-close>${icon('x')}</button></div>
+      <div class="panel-head"><h2>${L('Lanjutkan dari sini', 'Play on from here')}</h2><button class="back" data-close aria-label="${L('Tutup', 'Close')}">${icon('x')}</button></div>
       <p class="muted small">${L('Posisi sekarang jadi awal game baru lawan bot pilihanmu (mode dibantu).', 'The current position starts a new game against a bot of your choice (assisted mode).')}</p>
       <div class="seg"><button data-v="white" class="${color === 'white' ? 'on' : ''}">${icon('king')}${L('Putih', 'White')}</button><button data-v="black" class="${color === 'black' ? 'on' : ''}">${icon('king', 'dark')}${L('Hitam', 'Black')}</button></div>
       <div class="pick">${ALL.map((b) => `<button data-id="${b.id}" class="${b === sel ? 'on' : ''}">${avatar(b.av)}<span>${b.name}</span><small class="muted">${b.elo}</small></button>`).join('')}</div>

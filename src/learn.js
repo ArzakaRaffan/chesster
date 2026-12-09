@@ -43,7 +43,7 @@ function autoNote(m) {
 }
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const stars = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
-const back = (href = '#/learn') => `<a href="${href}" class="back">${icon('left')}</a>`;
+const back = (href = '#/learn') => `<a href="${href}" class="back" aria-label="${L('Kembali', 'Back')}">${icon('left')}</a>`;
 const KIND = { main: { id: 'Jalur utama', en: 'Main line' }, side: { id: 'Variasi', en: 'Sideline' }, trap: { id: 'Jebakan', en: 'Trap' } };
 
 // Spaced review of memorised lines (Leitner boxes over REVIEW_DAYS).

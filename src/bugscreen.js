@@ -43,7 +43,7 @@ function bugLayout(app, panel, timed) {
   return { $, main: $('.main .board'), side: $('.side .board'), bars: { 'm-top': $('.m-top'), 'm-bot': $('.m-bot'), 'p-top': $('.p-top'), 'p-bot': $('.p-bot') } };
 }
 
-const panelHtml = (chip) => `<div class="panel-head"><a href="#/party" class="back">${icon('left')}</a><h2>Bughouse</h2><span class="chip">${chip}</span></div>
+const panelHtml = (chip) => `<div class="panel-head"><a href="#/party" class="back" aria-label="${L('Kembali', 'Back')}">${icon('left')}</a><h2>Bughouse</h2><span class="chip">${chip}</span></div>
   <div class="coach"></div>
   <div class="tools"><button data-a="rules">${icon('book')}<span>${L('Aturan', 'Rules')}</span></button><button data-a="resign">${icon('flag')}<span>${L('Nyerah', 'Resign')}</span></button></div>
   <ol class="moves"></ol>`;
@@ -260,7 +260,7 @@ function bugOnline(app, code) {
         ${s.host ? `<button class="btn primary big" data-a="start">${icon('play')} ${L('Mulai sekarang', 'Start now')}</button><p class="muted small">${L(`Kursi yang kosong diisi bot (${level}).`, `Empty seats get a bot (${level}).`)}</p>`
           : `<p class="waiting"><span class="dots">${L('Nunggu host mulai', 'Waiting for the host to start')}</span></p>`}`;
     app.innerHTML = `<section class="page bug-lobby">
-      <div class="page-head"><a href="#/party" class="back">${icon('left')}</a><div class="grow"><p class="kicker">${esc(name)} · ${tcLabel(tcOf(s?.tc ?? cfg.tc ?? ''))}</p><h1>${esc(L(`Room ${name}`, `${name} room`))}</h1></div></div>
+      <div class="page-head"><a href="#/party" class="back" aria-label="${L('Kembali', 'Back')}">${icon('left')}</a><div class="grow"><p class="kicker">${esc(name)} · ${tcLabel(tcOf(s?.tc ?? cfg.tc ?? ''))}</p><h1>${esc(L(`Room ${name}`, `${name} room`))}</h1></div></div>
       <div class="invite-box">${body}
       ${error || down ? `<p class="bad-note">${error || L('Koneksi ke server putus, nyambung lagi…', 'Lost the server, reconnecting…')}</p>` : ''}</div>
     </section>`;
@@ -411,7 +411,7 @@ function hbGame(app, s, conn) {
   app.innerHTML = gameHtml({
     top: bar('opp'),
     bottom: bar('me'),
-    panel: `<div class="panel-head"><a href="#/party" class="back">${icon('left')}</a><h2>Hand &amp; Brain</h2><span class="chip">2v2 · ${tc?.base ? tc.id : L('Santai', 'Casual')}</span></div>
+    panel: `<div class="panel-head"><a href="#/party" class="back" aria-label="${L('Kembali', 'Back')}">${icon('left')}</a><h2>Hand &amp; Brain</h2><span class="chip">2v2 · ${tc?.base ? tc.id : L('Santai', 'Casual')}</span></div>
       <div class="coach"></div>
       <div class="tools"><button data-a="resign">${icon('flag')}<span>${L('Nyerah', 'Resign')}</span></button></div>
       <ol class="moves"></ol>`,

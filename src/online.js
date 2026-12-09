@@ -121,7 +121,7 @@ export function onlineScreen(app, code, arg) {
           <span><span class="kicker">${L('Pemanasan', 'Warm-up')}</span><b>${L('Satu puzzle dulu sebelum ranked?', 'One puzzle before a rated game?')}</b>
           <span class="muted small">${L(`Cek dulu: skak, makan, ancaman. Giliran ${warm.side === 'white' ? 'putih' : 'hitam'}.`, `Check first: checks, captures, threats. ${warm.side === 'white' ? 'White' : 'Black'} to move.`)}</span></span>${icon('right')}</a>` : ''}`;
     app.innerHTML = `<section class="page online ${drawn ? 'again' : ''}">
-      <div class="page-head"><a href="#/play" class="back">${icon('left')}</a><div class="grow"><p class="kicker"><i class="pulse"></i>${online ? players(online) : L('Lawan manusia', 'Real opponents')}</p><h1>${L('Main online', 'Play online')}</h1></div></div>
+      <div class="page-head"><a href="#/play" class="back" aria-label="${L('Kembali', 'Back')}">${icon('left')}</a><div class="grow"><p class="kicker"><i class="pulse"></i>${online ? players(online) : L('Lawan manusia', 'Real opponents')}</p><h1>${L('Main online', 'Play online')}</h1></div></div>
       <div class="wire" aria-hidden="true"><div class="wire-track">${ticker}${ticker}</div></div>
       <div class="lobby">
         <div class="invite-box">

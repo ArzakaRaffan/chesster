@@ -100,7 +100,7 @@ export function reviewScreen(app, id) {
     ev: true,
     top: '<div class="pbar p-top"></div>',
     bottom: '<div class="pbar p-bot"></div>',
-    panel: `<div class="panel-head"><a href="${back}" class="back">${icon('left')}</a><h2>${L('Analisis Game', 'Game Review')}</h2><span class="rv-ev"></span></div>
+    panel: `<div class="panel-head"><a href="${back}" class="back" aria-label="${L('Kembali', 'Back')}">${icon('left')}</a><h2>${L('Analisis Game', 'Game Review')}</h2><span class="rv-ev"></span></div>
       <div class="rv-graph" role="slider" aria-label="${L('Grafik evaluasi', 'Evaluation graph')}"></div>
       <div class="coach"></div>
       <div class="ctrl">

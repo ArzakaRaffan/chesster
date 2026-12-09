@@ -452,7 +452,7 @@ cg-board square.oc.premove-dest { background: radial-gradient(transparent 0%, tr
 :root {
   --bg: #f3ecdc; --bg2: #ebe2cd; --card: #f9f5ea; --card2: #efe7d5; --line: #c8bca2; --ink: #1a1714;
   --text: #1a1714; --muted: #6a6052; --paper: #f9f5ea;
-  --green: #2f6b3a; --green-d: #24532c; --yellow: #9a6a14; --yellow-d: #7a5410;
+  --green: #2f6b3a; --green-d: #24532c; --yellow: #8a5f12; --yellow-d: #7a5410;
   --red: #b3261e; --red-d: #8c1d17; --blue: #2d4f73; --blue-d: #213a55; --purple: #4b3f66; --pink: #a3345d; --orange: #b0581c;
   --display: 'Source Serif 4 Variable', Georgia, 'Times New Roman', serif;
   --mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;

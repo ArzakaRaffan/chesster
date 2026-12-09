@@ -58,6 +58,7 @@ const toolBtns = () => `<a class="iconbtn acct ${session.user ? 'in' : ''}" href
   <button class="iconbtn" data-mute title="${L('Suara', 'Sound')}">${icon(store.muted ? 'mute' : 'sound')}</button>`;
 
 function renderRail() {
+  rail.setAttribute('aria-label', L('Menu', 'Menu'));
   rail.innerHTML = `<a href="#/" class="logo">${mascot('happy')}<b>Chesster</b></a>
     <nav>${NAV.map(([r, ic, label]) => `<a href="#/${r}" data-r="${r}"><i class="mk"></i>${icon(ic)}<span>${label()}</span></a>`).join('')}</nav>
     <div class="tools-r">${toolBtns()}</div>`;

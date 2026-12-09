@@ -159,7 +159,7 @@ export function climbScreen(app, sub) {
 function puzzleRoom(app, r) {
   const foe = FLOORS[r.rank - 2];
   app.innerHTML = gameHtml({
-    panel: `<div class="panel-head"><a href="#/climb" class="back">${icon('left')}</a><h2>${L('Ruang Puzzle', 'Puzzle Room')} · ${L('Baris', 'Rank')} ${r.rank}</h2></div>
+    panel: `<div class="panel-head"><a href="#/climb" class="back" aria-label="${L('Kembali', 'Back')}">${icon('left')}</a><h2>${L('Ruang Puzzle', 'Puzzle Room')} · ${L('Baris', 'Rank')} ${r.rank}</h2></div>
       ${hud(r)}
       <div class="coach"></div>
       <div class="tools"><button data-a="sol">${icon('eye')}<span>${L('Solusi', 'Solution')}</span></button><button data-a="next" class="primary" disabled>${icon('right')}<span>${L('Lanjut', 'Next')}</span></button></div>`,

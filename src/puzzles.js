@@ -179,7 +179,7 @@ const sideName = (c) => (c === 'white' ? L('putih', 'White') : L('hitam', 'Black
 function rush(app) {
   const SECS = 180, STRIKES = 3;
   app.innerHTML = gameHtml({
-    panel: `<div class="panel-head"><a href="#/puzzles" class="back">${icon('left')}</a><h2>Puzzle Rush</h2></div>
+    panel: `<div class="panel-head"><a href="#/puzzles" class="back" aria-label="${L('Kembali', 'Back')}">${icon('left')}</a><h2>Puzzle Rush</h2></div>
       <div class="rush-hud"><div><small>${L('Waktu', 'Time')}</small><b class="clock">3:00</b></div><div><small>${L('Skor', 'Score')}</small><b class="score">0</b></div>
         <div><small>${L('Nyawa', 'Strikes')}</small><b class="strikes">${'<i></i>'.repeat(STRIKES)}</b></div></div>
       <div class="coach"></div>
@@ -287,7 +287,7 @@ export function puzzleScreen(app, theme, firstId) {
 
   const t = THEMES[theme];
   app.innerHTML = gameHtml({
-    panel: `<div class="panel-head"><a href="#/puzzles" class="back">${icon('left')}</a><h2>${L(t.name)}</h2></div>
+    panel: `<div class="panel-head"><a href="#/puzzles" class="back" aria-label="${L('Kembali', 'Back')}">${icon('left')}</a><h2>${L(t.name)}</h2></div>
       <div class="stats"><span class="chip bulb">${icon('star')} <b class="pr">${store.puzzleRating}</b><span class="delta"></span></span><span class="chip fire">${icon('fire')} <b class="streak">0</b></span><span class="chip pinfo"></span></div>
       <div class="coach"></div>
       <div class="tools">

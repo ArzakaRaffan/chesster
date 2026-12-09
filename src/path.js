@@ -102,7 +102,7 @@ function overview(app) {
   const nextStep = cur && (!store.lessons[cur.lesson] ? 'learn' : !prog(cur).guided && cur.task.type === 'puzzles' ? 'guided' : 'exam');
   const lesson = cur && LESSONS.find((l) => l.id === cur.lesson);
   const now = cur ? `<section class="now">
-      <a class="now-board" href="${stepHref(cur, nextStep)}">${miniBoard(lesson?.diagram?.fen || '8/8/8/8/8/8/8/8 w - - 0 1', { mark: (lesson?.diagram?.shapes || []).filter((x) => !x.dest).map((x) => x.orig) })}</a>
+      <a class="now-board" href="${stepHref(cur, nextStep)}" aria-label="${STEP[nextStep]}: ${L(cur.title)}">${miniBoard(lesson?.diagram?.fen || '8/8/8/8/8/8/8/8 w - - 0 1', { mark: (lesson?.diagram?.shapes || []).filter((x) => !x.dest).map((x) => x.orig) })}</a>
       <div class="now-body"><p class="kicker">${L('Sekarang', 'Now')} · Unit ${UNITS.indexOf(cur) + 1} ${L('dari', 'of')} ${UNITS.length}</p>
         <h2>${L(cur.title)}</h2><p>${L(cur.goal)}</p>
         <ol class="now-steps">${['learn', 'guided', 'exam'].map((k, i) => `<li class="${k === nextStep ? 'on' : ['learn', 'guided', 'exam'].indexOf(nextStep) > i ? 'done' : ''}">${i + 1}. ${STEP[k]}</li>`).join('')}</ol>
@@ -158,7 +158,7 @@ function runSet(app, u, mode) {
   const items = buildSet(u, mode);
   if (!items.length) {
     const next = Object.values(store.review).map((r) => r.due).sort()[0];
-    app.innerHTML = `<section class="page"><div class="page-head"><a href="#/path" class="back">${icon('left')}</a><h1 class="grow">${'Review'}</h1></div>
+    app.innerHTML = `<section class="page"><div class="page-head"><a href="#/path" class="back" aria-label="${L('Kembali', 'Back')}">${icon('left')}</a><h1 class="grow">${'Review'}</h1></div>
       <div class="empty"><p>${L('Nggak ada yang perlu di-review hari ini.', 'Nothing is due today.')}</p><p class="muted">${next ? L(`Review berikutnya: ${next}`, `Next review: ${next}`) : L('Lulus satu tes dulu, nanti unitnya muncul di sini.', 'Pass an exam first and its unit will show up here.')}</p>
       <a class="btn primary" href="#/path">${L('Ke Jalur Belajar', 'To the Learning Path')}</a></div></section>`;
     return null;
@@ -166,7 +166,7 @@ function runSet(app, u, mode) {
   const guided = mode === 'guided', exam = mode === 'exam';
   const title = mode === 'review' ? L('Review campuran', 'Mixed review') : `${L(u.title)} · ${guided ? L('Latihan', 'Practice') : L('Tes', 'Test')}`;
   app.innerHTML = gameHtml({
-    panel: `<div class="panel-head"><a href="#/path" class="back">${icon('left')}</a><h2>${title}</h2></div>
+    panel: `<div class="panel-head"><a href="#/path" class="back" aria-label="${L('Kembali', 'Back')}">${icon('left')}</a><h2>${title}</h2></div>
       <ol class="dots">${items.map(() => '<li></li>').join('')}</ol>
       ${guided ? `<div class="checklist"><b>${L('Sebelum jalan, cek:', 'Before you move, check:')}</b><span>1. ${L('Bisa skak atau mat?', 'Any check or mate?')}</span><span>2. ${L('Bisa makan bidak?', 'Any capture?')}</span><span>3. ${L('Ada bidakku yang terancam?', 'Is anything of mine attacked?')}</span></div>` : ''}
       <div class="coach"></div>

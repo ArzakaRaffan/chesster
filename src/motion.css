@@ -264,7 +264,7 @@ cg-board, .mini { background: repeating-conic-gradient(var(--sq-d) 0 25%, var(--
   --blue: #7ea6d2; --blue-d: #6189b5; --purple: #a99bcc; --pink: #d97d9f; --orange: #e08c50;
 }
 :root[data-theme=dark] .btn.primary:hover:not(:disabled), :root[data-theme=dark] .btn.on:hover:not(:disabled) { background: #fff; }
-:root[data-theme=dark] .tc-board button.on small { color: var(--red-d); }
+:root[data-theme=dark] .tc-board button.on small { color: #a8382f; } /* red-d is 3.9:1 on the light 'on' card; this is 5:1 */
 :root[data-theme=dark] .evalbar { background: #0c0b0a; }
 :root[data-theme=dark] .dialog, :root[data-theme=dark] .sheet { background: rgba(0, 0, 0, .55); }
 .wire span { border-right-color: color-mix(in srgb, var(--paper) 30%, var(--ink)); }
