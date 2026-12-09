@@ -1,4 +1,4 @@
-# Every push to main: self-check + build here first, then the VPS pulls, rebuilds and restarts (deploy/update.sh).
+# Every push to main: self-check + server tests + build here first, then the VPS pulls, rebuilds and restarts (deploy/update.sh).
 # One-time VPS + secrets setup: README, "Deploy otomatis".
 name: deploy
 
@@ -26,6 +26,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      - run: npm run test:server
       - run: npm run build
 
       - name: Deploy to VPS

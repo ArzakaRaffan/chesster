@@ -73,6 +73,13 @@ function connect(ws, req) {
   });
 }
 
+const nameTaken = db.prepare('SELECT 1 FROM users WHERE name = ?');
+// a guest can't borrow a registered player's name (the column compares case-insensitively)
+function guestName(raw) {
+  const name = cleanName(raw).slice(0, 14);
+  return name && !nameTaken.get(name) ? name : 'Guest';
+}
+
 function hello(ws, user, m, ip) {
   let pid, name, rating = null, rd = null, guest = !user;
   if (user) { pid = `u${user.id}`; name = user.name; rating = user.rating; rd = rdNow(user.rd, user.rated_at); }
@@ -80,7 +87,7 @@ function hello(ws, user, m, ip) {
     const token = String(m.guest || '');
     if (token.length < 20 || token.length > 64) { ws.close(1008, 'guest'); return null; }
     pid = `g${sha(token).slice(0, 16)}`;
-    name = `${cleanName(m.name).slice(0, 14) || 'Guest'}`;
+    name = guestName(m.name);
   }
   let p = players.get(pid);
   if (p?.ws && p.ws !== ws) p.ws.close(4000, 'replaced'); // newest tab wins
@@ -103,7 +110,7 @@ function handle(me, m) {
       return sendTo(me.pid, { t: 'seeking', tc: m.tc });
     }
     case 'name':
-      if (me.guest) me.name = cleanName(m.name).slice(0, 14) || 'Guest';
+      if (me.guest) me.name = guestName(m.name);
       return;
     case 'cancel':
       queue = queue.filter((q) => q.pid !== me.pid);

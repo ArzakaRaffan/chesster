@@ -85,6 +85,11 @@ function client({ cookie, guest, name, origin = ORIGIN } = {}) {
 const evil = client({ origin: 'https://evil.example', guest: 'x'.repeat(24) });
 await assert.rejects(evil.open, 'socket from another origin is refused');
 
+const fake = client({ guest: 'guest-token-fake-123456', name: 'ALICE_1' });
+await fake.open;
+assert.equal((await fake.next('hello')).me.name, 'Guest', "a guest can't take a registered player's name");
+fake.ws.close();
+
 // guests: matchmaking + fool's mate, illegal + out-of-turn moves ignored
 const g1 = client({ guest: 'guest-token-one-123456', name: 'Gina' }), g2 = client({ guest: 'guest-token-two-123456', name: 'Gus' });
 await Promise.all([g1.open, g2.open]);
