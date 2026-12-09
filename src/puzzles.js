@@ -63,6 +63,27 @@ function startRd() {
   return rd;
 }
 
+// days are UTC dates, like the daily goals (bumpDaily)
+const dayOf = (t) => new Date(t).toISOString().slice(0, 10);
+/** The same puzzle for everyone on a given day. */
+export function dailyPuzzle(day = dayOf(Date.now())) {
+  let h = 0;
+  for (const ch of day) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return PUZZLES[h % PUZZLES.length];
+}
+/** Days in a row the daily puzzle was solved first try; still alive until a day is skipped. */
+export function dailyStreak() {
+  const d = store.dailyPz;
+  return d && (d.date === dayOf(Date.now()) || (d.date === dayOf(Date.now() - 864e5) && d.ok)) ? d.streak : 0;
+}
+// only the first try of the day counts, like the rating
+function recordDaily(p, success) {
+  const day = dayOf(Date.now());
+  if (p.id !== dailyPuzzle(day).id || store.dailyPz?.date === day) return;
+  const streak = success ? dailyStreak() + 1 : 0;
+  store.dailyPz = { date: day, ok: success, streak, best: Math.max(store.dailyPz?.best || 0, streak) };
+}
+
 /** A hint or the solution counts as a miss, so help never raises the rating. */
 export function recordPuzzle(p, success) {
   const t = Date.now();
@@ -71,6 +92,7 @@ export function recordPuzzle(p, success) {
   store.puzzleHistory = keepRecent([...(store.puzzleHistory.length ? store.puzzleHistory : [[t, before.r]]), [t, next.r]]);
   Object.assign(store, { puzzleRating: next.r, puzzleRd: next.rd, puzzleAt: t });
   store.solved[p.id] = success;
+  recordDaily(p, success);
   bumpDaily('puzzles');
   save();
   return next.r - before.r;
@@ -253,6 +275,8 @@ export function puzzleScreen(app, theme, firstId) {
   if (!theme || !THEMES[theme]) {
     // One diagram (the puzzle picked for you), the Rush, then plain rows grouped by kind. No wall of boards.
     const s = samplePuzzle('mix');
+    const daily = dailyPuzzle();
+    const dailyDone = store.dailyPz?.date === dayOf(Date.now());
     const solvedAll = Object.values(store.solved).filter(Boolean).length;
     const row = (k) => {
       const t = THEMES[k], pool = poolFor(k);
@@ -271,6 +295,9 @@ export function puzzleScreen(app, theme, firstId) {
             <span class="pz-cap"><small>${L('Puzzle buatmu', 'Picked for you')}</small><b>${s?.side === 'black' ? L('Hitam jalan. Cari langkah terbaik.', 'Black to move. Find the best move.') : L('Putih jalan. Cari langkah terbaik.', 'White to move. Find the best move.')}</b>
               <span class="btn primary">${icon('play')} ${L('Mulai', 'Start')}</span></span></a>
           <div class="pz-side">
+            <a class="pz-rush pz-daily" href="#/puzzles/mix/${daily.id}"><span class="tile-ic">${icon('sun')}</span><b>${L('Puzzle hari ini', 'Daily puzzle')}</b>
+              <span>${dailyDone ? (store.dailyPz.ok ? L('Beres! Puzzle baru besok.', 'Solved! A new one tomorrow.') : L('Belum kena hari ini. Besok ada lagi.', 'Missed today. A new one tomorrow.')) : L('Satu puzzle yang sama buat semua orang.', 'The same puzzle for everyone today.')}</span>
+              <small>${L('Streak', 'Streak')}: <b>${dailyStreak()}</b> ${L('hari', dailyStreak() === 1 ? 'day' : 'days')}</small></a>
             <a class="pz-rush" href="#/puzzles/rush"><span class="tile-ic">${icon('bolt')}</span><b>Puzzle Rush</b>
               <span>${L('3 menit, 3 nyawa, soal makin susah.', '3 minutes, 3 strikes, rising difficulty.')}</span>
               <small>${L('Rekor', 'Best')}: <b data-count="${store.rushBest}">${store.rushBest}</b></small></a>

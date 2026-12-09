@@ -28,6 +28,7 @@ const defaults = () => ({
   lineReview: {},  // openingLineId -> { box, due }
   middle: {},      // middlegame challenge id -> true
   rushBest: 0,
+  dailyPz: null,   // daily puzzle { date, ok, streak, best }, see dailyPuzzle in puzzles.js
   onboarded: false,
   rivals: {},      // botId -> { w, d, l, streak, last: 'win'|'loss'|'draw' } (bots remember you)
   clips: [],       // newest first: front pages printed after your games (max 30), see paper.js
