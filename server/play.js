@@ -2,6 +2,7 @@
 // the clocks, so a modified client can't play illegal moves or freeze its own time.
 import { WebSocketServer } from 'ws';
 import { Chess } from 'chess.js';
+import { VariantGame, VARIANT } from '../src/variants.js';
 import { db } from './db.js';
 import { userOf } from './auth.js';
 import { ORIGIN, rand, sha, limited, ipOf, cleanName, now } from './util.js';
@@ -20,8 +21,9 @@ const sendTo = (pid, msg) => { const ws = players.get(pid)?.ws; if (ws?.readySta
 const both = (g, msg) => { sendTo(g.w, msg); sendTo(g.b, msg); };
 const sideOf = (g, pid) => (g.w === pid ? 0 : g.b === pid ? 1 : -1);
 const other = (g, pid) => (g.w === pid ? g.b : g.w);
-const ply = (g) => g.chess.history().length;
-const turn = (g) => (g.chess.turn() === 'w' ? 0 : 1);
+// standard games run on chess.js (g.chess), party variants on chessops (g.vg); invites only, always unrated
+const ply = (g) => (g.vg ? g.vg.ucis.length : g.chess.history().length);
+const turn = (g) => ((g.vg ? g.vg.turn === 'white' : g.chess.turn() === 'w') ? 0 : 1);
 
 /** Clocks right now (the side to move is ticking once both sides have made their first move). */
 function clocks(g) {
@@ -105,8 +107,9 @@ function handle(me, m) {
       if (!TCS[m.tc] || (g && !g.over)) return;
       if (limited(`inv:${me.pid}`, 10, 600_000)) return sendTo(me.pid, { t: 'error', code: 'slow_down' });
       const code = rand(6);
-      invites.set(code, { host: me.pid, tc: m.tc, color: ['white', 'black'].includes(m.color) ? m.color : 'random', expires: now() + 30 * 60_000 });
-      return sendTo(me.pid, { t: 'invite', code, tc: m.tc });
+      const variant = VARIANT[m.variant] ? m.variant : 'standard';
+      invites.set(code, { host: me.pid, tc: m.tc, variant, color: ['white', 'black'].includes(m.color) ? m.color : 'random', expires: now() + 30 * 60_000 });
+      return sendTo(me.pid, { t: 'invite', code, tc: m.tc, variant });
     }
     case 'join': {
       const inv = invites.get(String(m.code || ''));
@@ -115,7 +118,7 @@ function handle(me, m) {
       if (g && !g.over) return sendTo(me.pid, { t: 'error', code: 'in_game' });
       invites.delete(String(m.code));
       const hostWhite = inv.color === 'white' || (inv.color === 'random' && Math.random() < 0.5);
-      return hostWhite ? start(inv.host, me.pid, inv.tc) : start(me.pid, inv.host, inv.tc);
+      return hostWhite ? start(inv.host, me.pid, inv.tc, inv.variant) : start(me.pid, inv.host, inv.tc, inv.variant);
     }
     case 'move': return g && move(g, me.pid, m.uci);
     case 'resign':
@@ -137,7 +140,7 @@ function handle(me, m) {
       g.rematch.add(me.pid);
       if (g.rematch.size < 2) return sendTo(other(g, me.pid), { t: 'rematch' });
       g.next = true;
-      return start(g.b, g.w, g.tc); // colours swap
+      return start(g.b, g.w, g.tc, g.variant); // colours swap (Chess960 rolls a new setup)
     }
     default:
   }
@@ -164,16 +167,16 @@ function match() {
 }
 
 // ---------- game ----------
-function start(wPid, bPid, tc) {
+function start(wPid, bPid, tc, variant = 'standard') {
   const [base, inc] = TCS[tc];
   const w = players.get(wPid), b = players.get(bPid);
   if (!w || !b) return;
   queue = queue.filter((q) => q.pid !== wPid && q.pid !== bPid);
   const g = {
-    id: rand(9), w: wPid, b: bPid, tc, inc,
+    id: rand(9), w: wPid, b: bPid, tc, inc, variant,
     names: [w.name, b.name], ratings: [w.rating, b.rating], users: [w.userId, b.userId],
-    rated: !!(w.userId && b.userId && w.userId !== b.userId),
-    chess: new Chess(), clock: [base * 60_000, base * 60_000], turnStart: now(),
+    rated: !!(w.userId && b.userId && w.userId !== b.userId) && variant === 'standard',
+    chess: new Chess(), vg: variant === 'standard' ? null : new VariantGame(variant), clock: [base * 60_000, base * 60_000], turnStart: now(),
     timer: null, over: null, drawOffer: null, offers: {}, rematch: new Set(), next: false,
   };
   g.chess.setHeader('White', w.name); g.chess.setHeader('Black', b.name);
@@ -187,7 +190,8 @@ function start(wPid, bPid, tc) {
 function state(g, pid) {
   return {
     t: 'game', id: g.id, color: sideOf(g, pid) === 0 ? 'white' : 'black', names: g.names, ratings: g.ratings, tc: g.tc, rated: g.rated,
-    moves: g.chess.history({ verbose: true }).map((m) => m.from + m.to + (m.promotion || '')),
+    variant: g.variant, fen: g.vg?.startFen,
+    moves: g.vg ? g.vg.ucis : g.chess.history({ verbose: true }).map((m) => m.from + m.to + (m.promotion || '')),
     clock: clocks(g), turnStart: ply(g) >= 2, over: g.over, drawOffer: g.drawOffer && g.drawOffer !== pid,
     oppOnline: !!players.get(other(g, pid))?.ws,
   };
@@ -205,19 +209,25 @@ function arm(g) {
 function move(g, pid, uci) {
   const side = turn(g);
   if (g.over || (side ? g.b : g.w) !== pid) return;
-  if (typeof uci !== 'string' || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci)) return;
+  if (typeof uci !== 'string' || !/^([a-h][1-8][a-h][1-8][qrbnk]?|[PNBRQ]@[a-h][1-8])$/.test(uci)) return;
   const t = now();
   if (ply(g) >= 2) {
     g.clock[side] -= t - g.turnStart;
     if (g.clock[side] <= 0) return flag(g, side);
   }
-  let mv;
-  try { mv = g.chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }); } catch { mv = null; }
-  if (!mv) { if (ply(g) >= 2) g.clock[side] += t - g.turnStart; return sendTo(pid, state(g, pid)); } // illegal: resync that client
+  let san = null;
+  if (g.vg) san = g.vg.play(uci);
+  else { try { san = g.chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] })?.san; } catch { san = null; } }
+  if (!san) { if (ply(g) >= 2) g.clock[side] += t - g.turnStart; return sendTo(pid, state(g, pid)); } // illegal: resync that client
   if (ply(g) > 2) g.clock[side] += g.inc * 1000;
   g.turnStart = t;
   g.drawOffer = null;
-  both(g, { t: 'move', uci, san: mv.san, ply: ply(g), clock: g.clock, running: ply(g) >= 2 });
+  both(g, { t: 'move', uci: g.vg ? g.vg.ucis.at(-1) : uci, san, ply: ply(g), clock: g.clock, running: ply(g) >= 2 });
+  if (g.vg) {
+    const r = g.vg.result;
+    if (r) return end(g, r.winner === 'white' ? '1-0' : r.winner === 'black' ? '0-1' : '1/2-1/2', r.reason);
+    return arm(g);
+  }
   const c = g.chess;
   if (c.isCheckmate()) return end(g, side ? '0-1' : '1-0', 'mate');
   if (c.isDraw()) return end(g, '1/2-1/2', c.isStalemate() ? 'stalemate' : c.isThreefoldRepetition() ? 'repetition' : c.isInsufficientMaterial() ? 'material' : 'fifty');
@@ -233,7 +243,7 @@ function flag(g, side) {
   if (g.over) return;
   g.clock[side] = 0;
   const winner = side ? 'w' : 'b';
-  end(g, canMate(g.chess, winner) ? (side ? '1-0' : '0-1') : '1/2-1/2', 'time');
+  end(g, g.vg || canMate(g.chess, winner) ? (side ? '1-0' : '0-1') : '1/2-1/2', 'time');
 }
 
 const expected = (a, b) => 1 / (1 + 10 ** ((b - a) / 400));
@@ -243,7 +253,7 @@ function end(g, result, reason) {
   g.over = { result, reason };
   let ratings = null;
   if (result !== 'aborted') {
-    g.chess.setHeader('Result', result);
+    if (!g.vg) g.chess.setHeader('Result', result);
     const score = result === '1-0' ? 1 : result === '0-1' ? 0 : 0.5;
     if (g.rated) {
       const rows = g.users.map((id) => db.prepare('SELECT rating, games FROM users WHERE id = ?').get(id));
@@ -258,7 +268,7 @@ function end(g, result, reason) {
       }
     }
     db.prepare('INSERT INTO games (id, white, black, white_name, black_name, tc, pgn, result, reason, rated, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .run(g.id, g.users[0], g.users[1], g.names[0], g.names[1], g.tc, g.chess.pgn(), result, reason, g.rated ? 1 : 0, now());
+      .run(g.id, g.users[0], g.users[1], g.names[0], g.names[1], g.tc, g.vg ? g.vg.pgn(...g.names, result) : g.chess.pgn(), result, reason, g.rated ? 1 : 0, now());
   }
   both(g, { t: 'end', result, reason, ratings, before: g.ratings, clock: clocks(g) });
   setTimeout(() => {

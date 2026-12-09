@@ -28,6 +28,7 @@ const defaults = () => ({
   clips: [],       // newest first: front pages printed after your games (max 30), see paper.js
   clipNo: 0,       // edition counter for those front pages
   lastGame: null,  // last finished bot game for #/review/last; engine analysis is cached as `an` here or on its clip
+  party: { cur: null, hb: null, tour: null, wins: {}, tourBest: 0 }, // see party.js: open variant game, Hand & Brain game, Variant Tour run
   // settings
   theme: 'auto',   // 'auto' | 'light' | 'dark'
   boardTheme: 'koran',

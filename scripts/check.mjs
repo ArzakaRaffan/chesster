@@ -149,3 +149,40 @@ assert.equal(motif('2q3k1/8/8/5N2/8/8/8/6K1 w - - 0 1', 'f5e7').kind, 'fork');
 assert.equal(motif('4k3/1q6/8/8/4N3/8/8/4R1K1 w - - 0 1', 'e4d6').kind, 'double');
 assert.equal(motif('6k1/5ppp/8/8/8/8/1q3PPP/4R1K1 w - - 0 1', 'e1e8').kind, 'mate');
 console.log(`ok: ${nTries} lesson tries, ${Object.keys(LESSON_STEPS).length} quizzes, motif names fork/double/mate`);
+
+// party variants: chessops rules wrapped in VariantGame, and the variant bot
+import { VARIANTS, VariantGame, legalMoves, start960, positionOf } from '../src/variants.js';
+import { bestMove } from '../src/varbot.js';
+const playAll = (id, ucis, fen) => { const g = new VariantGame(id, fen); for (const u of ucis) assert.ok(g.play(u), `${id}: ${u}`); return g; };
+let seed = 7;
+const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+for (const v of VARIANTS) {
+  const g = new VariantGame(v.id);
+  assert.ok(legalMoves(g.pos).length > 0, `${v.id}: has moves`);
+  for (const k of ['how', 'name', 'tag', 'learn']) [].concat(v[k]).forEach((t) => bi(t, `${v.id}.${k}`));
+  for (const level of ['easy', 'medium']) assert.ok(g.legal(bestMove({ variant: v.id, fen: g.fen(), level, rand })), `${v.id}: ${level} bot plays legal`);
+}
+assert.deepEqual(playAll('threeCheck', ['e2e4', 'e7e5', 'f1c4', 'd7d6', 'c4f7', 'e8f7', 'd1h5', 'g7g6', 'h5f5']).result, { winner: 'white', reason: 'checks' });
+assert.equal(playAll('threeCheck', ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'f8c5']).play('e1g1'), 'O-O', 'king-two-squares castling is accepted');
+assert.deepEqual(playAll('koth', ['e3d4'], '8/8/8/8/8/4K3/8/k7 w - - 0 1').result, { winner: 'white', reason: 'hill' });
+assert.equal(playAll('koth', ['e2e4', 'e7e5', 'e1e2', 'e8e7', 'e2e3', 'e7e6']).play('e3d4'), null, 'cannot step onto an attacked hill square');
+assert.deepEqual(playAll('pawnWars', ['b7b8q'], '4k3/1P6/8/8/8/8/8/4K3 w - - 0 1').result, { winner: 'white', reason: 'promote' });
+const boom = playAll('atomic', ['e2e4', 'e7e5', 'g1f3', 'd7d6', 'f3e5']);
+assert.ok(!boom.pos.board.has(36) && boom.pos.board.knight.size() === 3, 'atomic: capturing knight explodes with its victim');
+const anti = playAll('antichess', ['e2e4', 'd7d5']);
+assert.deepEqual(legalMoves(anti.pos).map((m) => `${m.from}-${m.to}`), ['28-35'], 'antichess: capture is forced');
+const zh = playAll('crazyhouse', ['e2e4', 'd7d5', 'e4d5', 'd8d5']);
+assert.equal(zh.legal('P@d8'), null, 'crazyhouse: no pawn drops on the last rank');
+assert.equal(zh.play('P@c4'), 'P@c4');
+assert.equal(zh.legal('N@f3'), null, 'crazyhouse: empty pocket');
+assert.deepEqual(playAll('crazyhouse', ['g1f3', 'g8f6', 'f3g1', 'f6g8', 'g1f3', 'g8f6', 'f3g1', 'f6g8']).result, { winner: undefined, reason: 'repetition' });
+for (let i = 0; i < 200; i++) {
+  const fen = start960(rand);
+  const back = fen.split('/')[0];
+  const [b1, b2] = [...back].flatMap((p, j) => (p === 'b' ? [j] : []));
+  assert.ok((b1 + b2) % 2 === 1, `960 bishops on both colours: ${fen}`);
+  assert.ok(back.indexOf('r') < back.indexOf('k') && back.indexOf('k') < back.lastIndexOf('r'), `960 king between rooks: ${fen}`);
+  positionOf('chess960', fen);
+}
+assert.equal(playAll('koth', [bestMove({ variant: 'koth', fen: '8/8/8/8/8/4K3/8/k7 w - - 0 1', level: 'medium', rand })], '8/8/8/8/8/4K3/8/k7 w - - 0 1').result?.reason, 'hill', 'bot takes a winning move');
+console.log(`ok: ${VARIANTS.length} party variants, rules + bot checked`);

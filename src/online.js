@@ -12,6 +12,9 @@ import { VALUE } from './coach.js';
 import { session, initAccount, leaders, standingsHtml } from './account.js';
 import { samplePuzzle } from './puzzles.js';
 import { miniBoard } from './mini.js';
+import { VarBoard } from './varboard.js';
+import { VariantGame, VARIANT } from './variants.js';
+import { vhud, wirePockets, VREASON, movesHtml, variantStamp } from './party.js';
 
 const ONLINE_TCS = TIME_CONTROLS.filter((t) => t.id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -42,8 +45,10 @@ function connect(onMsg, onState) {
   };
 }
 
-/** #/online and #/online/<inviteCode> */
-export function onlineScreen(app, code) {
+/** #/online, #/online/<inviteCode>, and #/online/new/<variant> (invite a friend to a party variant) */
+export function onlineScreen(app, code, arg) {
+  let variant = code === 'new' && VARIANT[arg] ? arg : null;
+  if (code === 'new') code = null;
   let me = null, view = null, joined = false, seekTimer = 0, tc = ONLINE_TCS.some((t) => t.id === store.lastTc) ? store.lastTc : '10+0';
   let status = code ? 'joining' : 'idle', invite = null, error = '', online = 0;
 
@@ -74,7 +79,7 @@ export function onlineScreen(app, code) {
     }
   }
 
-  function toLobby() { view?.destroy(); view = null; status = 'idle'; invite = null; code = null; if (location.hash !== '#/online') history.replaceState(null, '', '#/online'); drawLobby(); }
+  function toLobby() { view?.destroy(); view = null; status = 'idle'; invite = null; code = null; variant = null; if (location.hash !== '#/online') history.replaceState(null, '', '#/online'); drawLobby(); }
 
   let drawn = false, board = null;
   const warm = samplePuzzle('mix');
@@ -104,10 +109,12 @@ export function onlineScreen(app, code) {
           ${!me?.guest ? `<p class="muted small">${L('Rentang rating', 'Rating window')} ${me.rating} ± <span class="win-r">100</span></p>` : `<p class="muted small">${L('Tamu dipasangkan sama tamu lain', 'Guests are paired with other players')}</p>`}
           <button class="btn" data-a="cancel">${L('Batal', 'Cancel')}</button></div>`
       : status === 'inviting' ? `<div class="seek invite">
-          <p class="kicker">${L('Undangan terbuka', 'Invite open')} · ${tcLabel(t)}</p>
+          <p class="kicker">${L('Undangan terbuka', 'Invite open')} · ${tcLabel(t)}${variant ? ` · ${L(VARIANT[variant].name)}` : ''}</p>
           <p>${L('Kirim link ini ke temanmu. Biarkan halaman ini terbuka.', 'Send this link to your friend. Keep this page open.')}</p>
           <div class="link-row"><input readonly value="${link}"><button class="btn primary" data-a="copy">${L('Salin', 'Copy')}</button>${navigator.share ? `<button class="btn" data-a="share">${L('Kirim', 'Share')}</button>` : ''}</div>
           <p class="waiting"><span class="dots">${L('Nunggu temanmu', 'Waiting for your friend')}</span></p><button class="btn" data-a="cancel">${L('Batal', 'Cancel')}</button></div>`
+      : variant ? `<div class="variant-pick"><p class="kicker">${L('Pesta Catur', 'Chess Party')} · ${L('nggak kena rating', 'never rated')}</p><h3>${L(VARIANT[variant].name)}</h3><p class="muted small">${L(VARIANT[variant].tag)}</p>
+          <div class="row cta"><button class="btn primary big" data-a="invite" ${!me ? 'disabled' : ''}>${icon('user')} ${L('Bikin link undangan', 'Make an invite link')}</button><a class="btn big" href="#/party">${L('Ganti mode', 'Other modes')}</a></div></div>`
       : `<div class="row cta"><button class="btn primary big" data-a="seek" ${!me ? 'disabled' : ''}>${icon('swords')} ${L('Cari lawan', 'Find opponent')}</button><button class="btn big" data-a="invite" ${!me ? 'disabled' : ''}>${icon('user')} ${L('Undang teman', 'Invite a friend')}</button></div>
         ${warm ? `<a class="warmup" href="#/puzzles/mix"><span class="thumb">${miniBoard(warm.fen, { orientation: warm.side, mark: warm.mark })}</span>
           <span><span class="kicker">${L('Pemanasan', 'Warm-up')}</span><b>${L('Satu puzzle dulu sebelum ranked?', 'One puzzle before a rated game?')}</b>
@@ -140,7 +147,7 @@ export function onlineScreen(app, code) {
       if (b.closest('.tc-board')) { tc = b.dataset.v; store.lastTc = tc; save(); sfx('pop'); app.querySelectorAll('.tc-board button').forEach((x) => x.classList.toggle('on', x === b)); return; }
       const a = b.dataset.a;
       if (a === 'seek') conn.send({ t: 'seek', tc });
-      if (a === 'invite') conn.send({ t: 'invite', tc, color: 'random' });
+      if (a === 'invite') conn.send({ t: 'invite', tc, color: 'random', variant: variant || 'standard' });
       if (a === 'cancel') conn.send({ t: 'cancel' });
       if (a === 'copy') { const i = app.querySelector('.link-row input'); i.select(); if (navigator.clipboard) navigator.clipboard.writeText(i.value); else document.execCommand('copy'); b.textContent = L('Tersalin', 'Copied'); }
       if (a === 'share') navigator.share({ title: 'Chesster', text: L('Main catur bareng yuk!', "Let's play chess!"), url: link }).catch(() => {});
@@ -153,6 +160,7 @@ export function onlineScreen(app, code) {
 }
 
 const REASON = () => ({
+  ...VREASON(),
   mate: L('Skakmat', 'Checkmate'), resign: L('Menyerah', 'Resignation'), time: L('Waktu habis', 'Time out'), agreement: L('Remis disepakati', 'Draw agreed'),
   stalemate: L('Pat', 'Stalemate'), repetition: L('Posisi berulang 3 kali', 'Threefold repetition'), material: L('Bidak nggak cukup buat mat', 'Insufficient material'),
   fifty: L('Aturan 50 langkah', '50-move rule'), abort: L('Game dibatalkan', 'Game aborted'), no_move: L('Nggak ada yang jalan, game dibatalkan', 'No first move, game aborted'),
@@ -164,9 +172,9 @@ function mountGame(app, s, conn, toLobby) {
   const opp = esc(s.names[oppIdx]), mine = esc(s.names[myIdx]);
   const rate = (i) => (s.ratings[i] ? `<span class="elo">${s.ratings[i]}</span>` : `<span class="elo">${L('tamu', 'guest')}</span>`);
   app.innerHTML = gameHtml({
-    top: `<div class="pbar opp"><span class="av-dot">${opp[0]?.toUpperCase() || '?'}</span><span class="name">${opp}</span>${rate(oppIdx)}<span class="mat"></span><span class="right"><span class="chip off hidden">offline</span></span><span class="clock"></span></div>`,
-    bottom: `<div class="pbar me">${youAvatar()}<span class="name">${mine}</span>${rate(myIdx)}<span class="mat"></span><span class="right"></span><span class="clock"></span></div>`,
-    panel: `<div class="panel-head"><h2>${L('Online', 'Online')}</h2><span class="chip">${tcLabel(tc)} · ${s.rated ? 'rated' : L('santai', 'casual')}</span></div>
+    top: `<div class="pbar opp"><span class="av-dot">${opp[0]?.toUpperCase() || '?'}</span><span class="name">${opp}</span>${rate(oppIdx)}<span class="mat"></span><span class="right"><span class="vhud"></span><span class="chip off hidden">offline</span></span><span class="clock"></span></div>`,
+    bottom: `<div class="pbar me">${youAvatar()}<span class="name">${mine}</span>${rate(myIdx)}<span class="mat"></span><span class="right"><span class="vhud"></span></span><span class="clock"></span></div>`,
+    panel: `<div class="panel-head"><h2>${VARIANT[s.variant] ? L(VARIANT[s.variant].name) : L('Online', 'Online')}</h2><span class="chip">${tcLabel(tc)} · ${s.rated ? 'rated' : L('santai', 'casual')}</span></div>
       <div class="coach"></div>
       <div class="tools"><button data-a="draw">${icon('buoy')}<span>${L('Tawar remis', 'Offer draw')}</span></button><button data-a="resign">${icon('flag')}<span>${L('Nyerah', 'Resign')}</span></button></div>
       <ol class="moves"></ol>`,
@@ -174,28 +182,37 @@ function mountGame(app, s, conn, toLobby) {
   const $ = (q) => app.querySelector(q);
   const coachEl = $('.coach');
   const talk = (html, mood = 'happy') => say(coachEl, html, mood);
-  const board = new Board($('.board'), { orientation: color, premove: true });
+  // party variants (invite only) run on chessops; normal games keep chess.js with premoves
+  const vari = s.variant && s.variant !== 'standard';
+  const board = vari ? new VarBoard($('.board'), new VariantGame(s.variant, s.fen), { orientation: color }) : new Board($('.board'), { orientation: color, premove: true });
   const wrap = board.wrap;
   for (const u of s.moves) board.move(u, { quiet: true });
+  if (vari) wirePockets(app.querySelector('.board-col'), board);
+  const sans = () => (vari ? board.game.sans : board.chess.history());
+  const turnChar = () => (vari ? board.game.turn[0] : board.chess.turn());
+  const isOver = () => (vari ? !!board.game.result : board.chess.isGameOver());
+  const checkNow = () => (vari ? board.game.pos.isCheck() && !board.game.result : board.chess.inCheck() && !board.chess.isCheckmate());
   let over = !!s.over, gone = false, rematchAsked = false;
   const clock = makeClock(tc, myIdx ? [$('.opp .clock'), $('.me .clock')] : [$('.me .clock'), $('.opp .clock')], () => {}, [...s.clock]);
-  const turnIdx = () => (board.chess.turn() === 'w' ? 0 : 1);
+  const turnIdx = () => (turnChar() === 'w' ? 0 : 1);
   const syncClock = (times, running) => { clock.stop(); clock.set(0, times[0]); clock.set(1, times[1]); if (running && !over) clock.start(turnIdx()); };
   syncClock(s.clock, s.moves.length >= 2 && !over);
 
   function render() {
-    const c = board.chess;
-    let diff = 0;
-    for (const row of c.board()) for (const p of row) if (p && p.type !== 'k') diff += (p.color === me ? 1 : -1) * VALUE[p.type];
-    $('.me .mat').textContent = diff > 0 ? `+${diff}` : '';
-    $('.opp .mat').textContent = diff < 0 ? `+${-diff}` : '';
-    $('.me').classList.toggle('turn', !over && c.turn() === me);
-    $('.opp').classList.toggle('turn', !over && c.turn() !== me);
-    const h = c.history();
-    let html = '';
-    for (let i = 0; i < h.length; i += 2) html += `<li><span class="n">${i / 2 + 1}.</span><span>${h[i]}</span><span>${h[i + 1] || ''}</span></li>`;
+    if (vari) {
+      $('.me .vhud').innerHTML = vhud(board.game, color, board.dropRole);
+      $('.opp .vhud').innerHTML = vhud(board.game, color === 'white' ? 'black' : 'white');
+    } else {
+      let diff = 0;
+      for (const row of board.chess.board()) for (const p of row) if (p && p.type !== 'k') diff += (p.color === me ? 1 : -1) * VALUE[p.type];
+      $('.me .mat').textContent = diff > 0 ? `+${diff}` : '';
+      $('.opp .mat').textContent = diff < 0 ? `+${-diff}` : '';
+    }
+    $('.me').classList.toggle('turn', !over && turnChar() === me);
+    $('.opp').classList.toggle('turn', !over && turnChar() !== me);
+    const h = sans();
     const ol = $('.moves');
-    ol.innerHTML = html;
+    ol.innerHTML = movesHtml(h);
     ol.scrollTop = ol.scrollHeight;
     app.querySelectorAll('.tools button').forEach((b) => (b.disabled = over));
     $('[data-a=resign] span').textContent = h.length < 2 ? L('Batalkan', 'Abort') : L('Nyerah', 'Resign');
@@ -205,12 +222,13 @@ function mountGame(app, s, conn, toLobby) {
 
   board.onMove = (mv) => {
     if (over) return;
-    conn.send({ t: 'move', uci: mv.from + mv.to + (mv.promotion || '') });
-    if (board.chess.inCheck() && !board.chess.isCheckmate()) stamp(wrap, L('SKAK!', 'CHECK!'), 'info', { hold: 450 });
+    conn.send({ t: 'move', uci: vari ? board.game.ucis.at(-1) : mv.from + mv.to + (mv.promotion || '') });
+    if (vari) variantStamp(board.game, wrap);
+    else if (checkNow()) stamp(wrap, L('SKAK!', 'CHECK!'), 'info', { hold: 450 });
   };
 
-  const opening = () => (color === 'white' ? L(`Kamu <b>putih</b>, jalan duluan. Lawan: <b>${opp}</b>.`, `You have <b>White</b> and move first. Opponent: <b>${opp}</b>.`)
-    : L(`Kamu <b>hitam</b>. Lawan: <b>${opp}</b>.`, `You have <b>Black</b>. Opponent: <b>${opp}</b>.`));
+  const opening = () => `${vari ? `${L(VARIANT[s.variant].how[0])} ` : ''}${color === 'white' ? L(`Kamu <b>putih</b>, jalan duluan. Lawan: <b>${opp}</b>.`, `You have <b>White</b> and move first. Opponent: <b>${opp}</b>.`)
+    : L(`Kamu <b>hitam</b>. Lawan: <b>${opp}</b>.`, `You have <b>Black</b>. Opponent: <b>${opp}</b>.`)}`;
   if (s.over) showEnd(s.over); else { talk(`${opening()} ${s.moves.length < 2 ? L('Langkah pertama maksimal 30 detik.', 'You have 30 seconds for the first move.') : ''}`); if (s.drawOffer) drawOffered(); sfx('whoosh'); }
   if (!s.oppOnline && !s.over) $('.off').classList.remove('hidden');
   render();
@@ -256,11 +274,12 @@ function mountGame(app, s, conn, toLobby) {
     on(m) {
       if (gone) return;
       if (m.t === 'move') {
-        if (m.ply > board.chess.history().length) {
+        if (m.ply > sans().length) {
           board.move(m.uci);
-          if (board.chess.inCheck() && !board.chess.isCheckmate()) stamp(wrap, L('SKAK!', 'CHECK!'), 'bad', { hold: 450 });
-          if (!board.chess.isGameOver()) { talk(L('Giliranmu.', 'Your move.')); board.playPremove(); }
-        } else if (!board.chess.isGameOver()) talk(L(`Giliran <b>${opp}</b>.`, `<b>${opp}</b> to move.`), 'think');
+          if (vari) variantStamp(board.game, wrap);
+          else if (checkNow()) stamp(wrap, L('SKAK!', 'CHECK!'), 'bad', { hold: 450 });
+          if (!isOver()) { talk(L('Giliranmu.', 'Your move.')); if (!vari) board.playPremove(); }
+        } else if (!isOver()) talk(L(`Giliran <b>${opp}</b>.`, `<b>${opp}</b> to move.`), 'think');
         syncClock(m.clock, m.running);
       }
       if (m.t === 'end') { syncClock(m.clock, false); showEnd(m); }

@@ -41,6 +41,7 @@ export class Board {
   constructor(el, { orientation = 'white', fen, viewOnly = false, premove = false } = {}) {
     this.chess = new Chess(fen);
     this.user = null;          // who may move: 'white' | 'black' | 'both' | null
+    this.only = null;          // Hand & Brain: only this piece type ('n', 'q', ...) may move
     this.premove = premove;
     this.layers = {};          // named groups of arrows/circles
     this.onMove = () => {};    // called with the chess.js move after a legal user move
@@ -152,7 +153,7 @@ export class Board {
     const last = c.history({ verbose: true }).at(-1);
     const can = this.user === 'both' || this.user === turn;
     const dests = new Map();
-    if (can) for (const m of c.moves({ verbose: true })) dests.set(m.from, [...(dests.get(m.from) || []), m.to]);
+    if (can) for (const m of c.moves({ verbose: true })) if (!this.only || m.piece === this.only) dests.set(m.from, [...(dests.get(m.from) || []), m.to]);
     const mine = this.user === 'both' ? turn : this.user;
     this.cg.set({
       fen: c.fen(),

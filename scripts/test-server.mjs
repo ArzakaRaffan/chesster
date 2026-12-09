@@ -117,6 +117,39 @@ a.send({ t: 'rematch' }); await b.next('rematch');
 b.send({ t: 'rematch' });
 assert.equal((await a.next('game')).color, 'black');
 
+// party variants by invite: unrated, refereed with the variant's own rules
+const h1 = client({ guest: 'guest-token-three-12345', name: 'Hana' }), h2 = client({ guest: 'guest-token-four-123456', name: 'Hugo' });
+await Promise.all([h1.open, h2.open]);
+await h1.next('hello'); await h2.next('hello');
+h1.send({ t: 'invite', tc: '3+2', color: 'white', variant: 'threeCheck' });
+const inv3 = await h1.next('invite');
+assert.equal(inv3.variant, 'threeCheck');
+h2.send({ t: 'join', code: inv3.code });
+const [v1, v2] = await Promise.all([h1.next('game'), h2.next('game')]);
+assert.deepEqual([v1.variant, v1.color, v2.color, v1.rated], ['threeCheck', 'white', 'black', false]);
+assert.match(v1.fen, / 3\+3 /);
+const play = async (moves) => { for (const [c, uci] of moves) { c.send({ t: 'move', uci }); await h1.next('move'); await h2.next('move'); } };
+await play([[h1, 'e2e4'], [h2, 'e7e5'], [h1, 'f1c4'], [h2, 'd7d6'], [h1, 'c4f7'], [h2, 'e8f7'], [h1, 'd1h5'], [h2, 'g7g6'], [h1, 'h5f5']]);
+const end3 = await h1.next('end');
+assert.deepEqual([end3.result, end3.reason], ['1-0', 'checks'], 'third check wins');
+
+h1.send({ t: 'invite', tc: '3+2', color: 'white', variant: 'crazyhouse' });
+h2.send({ t: 'join', code: (await h1.next('invite')).code });
+await Promise.all([h1.next('game'), h2.next('game')]);
+h1.send({ t: 'move', uci: 'P@e4' });
+assert.equal((await h1.next('game')).moves.length, 0, 'empty pocket: drop refused');
+await play([[h1, 'e2e4'], [h2, 'd7d5'], [h1, 'e4d5'], [h2, 'd8d5'], [h1, 'P@c4']]);
+h1.send({ t: 'move', uci: 'P@e4' }); // not White's turn: ignored
+h2.send({ t: 'move', uci: 'P@e6' });
+const drop = await h1.next('move');
+assert.deepEqual([drop.uci, drop.ply], ['P@e6', 6], 'black drops its captured pawn, out-of-turn drop never landed');
+await h2.next('move');
+h2.send({ t: 'resign' });
+assert.deepEqual([(await h1.next('end')).reason], ['resign']);
+h1.send({ t: 'invite', tc: '3+2', variant: 'no-such-thing' });
+assert.equal((await h1.next('invite')).variant, 'standard', 'unknown variant falls back to normal chess');
+h1.send({ t: 'cancel' }); await h1.next('idle');
+
 // logout + delete
 assert.equal((await api('/api/auth/logout', { method: 'POST', body: {}, cookie: cb })).status, 200);
 assert.equal((await (await api('/api/me', { cookie: cb })).json()).user, null, 'logged out');
@@ -124,5 +157,5 @@ assert.equal((await api('/api/me/delete', { method: 'POST', body: {}, cookie: ca
 assert.equal((await api('/api/u/Alice_1')).status, 404, 'account deleted');
 
 console.log = log;
-console.log('ok: server security, email login, progress sync, matchmaking, legal-move checks, mate, invite, Elo, rematch, delete');
+console.log('ok: server security, email login, progress sync, matchmaking, legal-move checks, mate, invite, Elo, rematch, variants, delete');
 process.exit(0);

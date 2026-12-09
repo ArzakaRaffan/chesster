@@ -22,6 +22,8 @@ import { onlineScreen } from './online.js';
 import { accountScreen, initAccount, session } from './account.js';
 import { learnScreen } from './learn.js';
 import { climbScreen } from './climb.js';
+import { partyScreen } from './party.js';
+import { VARIANTS } from './variants.js';
 import { archiveScreen } from './watch.js';
 import { reviewScreen } from './review.js';
 import { pathScreen, currentUnit, dueUnits, dueRedo } from './path.js';
@@ -43,6 +45,7 @@ const NAV = [
   ['path', 'path', () => L('Jalur', 'Path')],
   ['climb', 'climb', () => 'Climb'],
   ['play', 'swords', () => L('Main', 'Play')],
+  ['party', 'dice', () => L('Pesta', 'Party')],
   ['puzzles', 'puzzle', () => 'Puzzle'],
   ['learn', 'book', () => L('Belajar', 'Learn')],
   ['archive', 'history', () => L('Arsip', 'Archive')],
@@ -150,13 +153,15 @@ function home(el) {
         art(miniBoard(lesson.diagram.fen)))}
       ${tile(4, '#/archive', 'history', 'var(--yellow)', L('Game Legendaris', 'Legendary Games'), L('Tonton ulang game legendaris, lalu lanjutin versimu sendiri.', 'Replay legendary games, then play on yourself.'), L(`${ARCHIVE.length} game`, `${ARCHIVE.length} games`),
         art(miniBoard(fenAfter(ARCHIVE[0].pgn))))}
+      ${tile(5, '#/party', 'dice', 'var(--pink)', L('Pesta Catur', 'Chess Party'), L('Main bareng teman: Atom, Titip Bidak, Raja Bukit, Hand &amp; Brain 2v2, dan lainnya.', 'Play with friends: Atomic, Crazyhouse, King of the Hill, Hand &amp; Brain 2v2 and more.'), L(`${VARIANTS.length} varian + 2v2`, `${VARIANTS.length} variants + 2v2`),
+        `<div class="party-strip">${VARIANTS.map((v) => icon(v.ic)).join('')}</div>`, 'wide')}
     </div>
   </section>`;
   maybeTour();
   return null;
 }
 
-const routes = { '': home, path: pathScreen, play: playScreen, online: onlineScreen, account: accountScreen, puzzles: puzzleScreen, learn: learnScreen, climb: climbScreen, archive: archiveScreen, paper: paperScreen, review: reviewScreen,
+const routes = { '': home, path: pathScreen, play: playScreen, party: partyScreen, online: onlineScreen, account: accountScreen, puzzles: puzzleScreen, learn: learnScreen, climb: climbScreen, archive: archiveScreen, paper: paperScreen, review: reviewScreen,
   settings: (el) => settingsScreen(el, (k) => { if (k === 'lang') { renderRail(); route(); } }) };
 
 let cleanup = null;

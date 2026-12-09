@@ -21,15 +21,15 @@ let chain = (async () => {
 /**
  * Analyse a position. Returns lines sorted best-first:
  * [{ move: 'e2e4', pv: [...], cp?, mate?, score }] — score is from the side to move,
- * mate is folded into score as ±100000.
+ * mate is folded into score as ±100000. `only`: restrict the search to these UCI moves.
  */
-export function analyse(fen, { depth = 12, multipv = 1, movetime = 0 } = {}) {
-  const job = chain.then(() => search(fen, depth, multipv, movetime));
+export function analyse(fen, { depth = 12, multipv = 1, movetime = 0, only = [] } = {}) {
+  const job = chain.then(() => search(fen, depth, multipv, movetime, only));
   chain = job.catch(() => {});
   return job;
 }
 
-async function search(fen, depth, multipv, movetime) {
+async function search(fen, depth, multipv, movetime, only) {
   const lines = [];
   send(`setoption name MultiPV value ${multipv}`);
   send(`position fen ${fen}`);
@@ -43,7 +43,7 @@ async function search(fen, depth, multipv, movetime) {
     const score = sc[1] === 'cp' ? v : v > 0 ? 100000 - v : -100000 - v;
     lines[i] = { move: pv[0], pv, [sc[1]]: v, score };
   });
-  send(`go depth ${depth}${movetime ? ` movetime ${movetime}` : ''}`);
+  send(`go depth ${depth}${movetime ? ` movetime ${movetime}` : ''}${only.length ? ` searchmoves ${only.join(' ')}` : ''}`);
   await done;
   return lines.filter(Boolean);
 }

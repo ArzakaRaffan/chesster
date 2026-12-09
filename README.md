@@ -6,6 +6,7 @@ Game belajar catur buat naik dari ~400 ke 1000+ ELO, plus main online lawan manu
 - **Puzzle**: ±3.000 puzzle asli dari [database Lichess](https://database.lichess.org/#puzzles) (CC0), 18 tema, rating 400–2200, tiap salah dijelasin.
 - **Kurikulum**: unit per pola, latihan terbimbing, ujian, ulangan berjarak.
 - **Main vs Bot**: 15 bot + 16 legenda, coach Pino, timer bullet/blitz/rapid.
+- **Pesta**: 9 varian (3 Skak, Raja Bukit, Perang Pion, Acak 960, Titip Bidak, Atom, Catur Terbalik, Balap Raja, Gerombolan Pion), Hand & Brain 2v2, dan Tur Varian. Main berdua di satu HP, lawan bot, atau undang teman lewat link (unrated, server tetap jadi wasit). Aturannya dari [chessops](https://github.com/niklasf/chessops).
 - **Online**: cari lawan otomatis (matchmaking per waktu), undang teman lewat link, rating Elo, papan peringkat. Server yang jadi wasit (cek langkah + jam), jadi nggak bisa dicurangi dari browser.
 - **Akun**: login Google atau link email (tanpa password). Progres sinkron antar-device. Tanpa akun tetap bisa main semua (online sebagai tamu, unrated).
 
