@@ -5,7 +5,8 @@ const reduced = () => document.documentElement.dataset.motion === 'calm' || matc
 /** Swap the page inside a view transition when the browser has them. */
 export function transition(update) {
   if (!document.startViewTransition || reduced() || document.hidden) return update();
-  document.startViewTransition(update);
+  // a page change that lands before the last one finished skips it (AbortError); its update still runs
+  document.startViewTransition(update).ready.catch((e) => { if (e.name !== 'AbortError') throw e; });
 }
 
 const LISTS = '.stagger, .units, .leaders, .bots, .stages, .goals, .family-lines, .standings ol';
