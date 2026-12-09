@@ -1,6 +1,6 @@
 // Online play through the Chesster server: quick pairing by time control, invite links, live games.
 // The server checks moves and runs the clocks; this file only draws and sends what you do.
-import { Board, gameHtml } from './board.js';
+import { Board, gameHtml, moveInputHtml, wireMoveInput } from './board.js';
 import { say } from './mascot.js';
 import { store, save } from './store.js';
 import { L } from './i18n.js';
@@ -179,6 +179,7 @@ function mountGame(app, s, conn, toLobby) {
     panel: `<div class="panel-head"><h2>${VARIANT[s.variant] ? L(VARIANT[s.variant].name) : L('Online', 'Online')}</h2><span class="chip">${tcLabel(tc)} · ${s.rated ? 'rated' : L('santai', 'casual')}</span></div>
       <div class="coach"></div>
       <div class="tools"><button data-a="draw">${icon('buoy')}<span>${L('Tawar remis', 'Offer draw')}</span></button><button data-a="resign">${icon('flag')}<span>${L('Nyerah', 'Resign')}</span></button></div>
+      ${s.variant && s.variant !== 'standard' ? '' : moveInputHtml()}
       <ol class="moves"></ol>`,
   });
   const $ = (q) => app.querySelector(q);
@@ -191,6 +192,7 @@ function mountGame(app, s, conn, toLobby) {
   let fogSans = s.sans || [];
   const board = vari ? new VarBoard($('.board'), new VariantGame(s.variant, fog ? s.view.fen : s.fen), { orientation: color }) : new Board($('.board'), { orientation: color, premove: true });
   const wrap = board.wrap;
+  if (!vari) wireMoveInput($('.kbd-move'), board);
   const seeView = (view) => { board.game = new VariantGame(s.variant, view.fen); board.seen = view.seen; board.fogLast = view.last; board.viewer = color; };
   if (fog) seeView(s.view);
   for (const u of s.moves) board.move(u, { quiet: true });

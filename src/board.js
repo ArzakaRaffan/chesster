@@ -4,6 +4,7 @@ import { Chess } from 'chess.js';
 import { uciToMove } from './coach.js';
 import { store } from './store.js';
 import { moveSound, burst, land, topple, shake, badge } from './fx.js';
+import { L } from './i18n.js';
 
 export { uciToMove };
 const color = (c) => (c === 'w' ? 'white' : 'black');
@@ -36,6 +37,19 @@ export const gameHtml = ({ top = '', bottom = '', ev = false, panel = '', cls = 
     </div></div>
     <aside class="panel">${panel}</aside>
   </div>`;
+
+/** Box for typing moves ("e4", "Nf3", "e7e8q"), like lichess. Shown only with a mouse; phones keep tapping. */
+export const moveInputHtml = () => `<input class="kbd-move" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"
+  aria-label="${L('Ketik langkah', 'Type a move')}" placeholder="${L('Ketik langkah, misal e4 atau Nf3', 'Type a move, e.g. e4 or Nf3')}">`;
+export function wireMoveInput(input, board) {
+  input.onkeydown = (e) => {
+    if (e.key !== 'Enter') return;
+    const ok = board.typed(input.value);
+    input.classList.toggle('bad', !ok);
+    if (ok) input.value = '';
+  };
+  input.oninput = () => input.classList.remove('bad');
+}
 
 export class Board {
   constructor(el, { orientation = 'white', fen, viewOnly = false, premove = false } = {}) {
@@ -91,6 +105,20 @@ export class Board {
     if (promo && !promotion) return this.sync(); // cancelled: put the pawn back
     const mv = this.move({ from, to, promotion });
     if (mv) this.onMove(mv);
+  }
+
+  /** A typed move (SAN or UCI, any case chess.js accepts) played as the user's own move. Returns it, or null if not allowed. */
+  typed(text) {
+    if (this.user !== 'both' && this.user !== color(this.chess.turn())) return null;
+    // "nf3" means Nf3; a pawn reading wins first, so "bxc3" stays a pawn capture when one exists
+    const raw = text.trim();
+    const tries = [raw, /^[nbrqk]/.test(raw) ? raw[0].toUpperCase() + raw.slice(1) : null].filter(Boolean);
+    const want = tries.map((t) => { try { return new Chess(this.chess.fen()).move(t, { strict: false }); } catch { return null; } }).find(Boolean);
+    if (!want) return null;
+    if (this.only && want.piece !== this.only) return null;
+    const mv = this.move({ from: want.from, to: want.to, promotion: want.promotion });
+    if (mv) this.onMove(mv);
+    return mv;
   }
 
   /** Queen/knight/rook/bishop column over the promotion square (like lichess). Resolves the letter, or null. */

@@ -557,3 +557,9 @@ h1.paper-head { font-size: clamp(2rem, 5.2vw, 3.6rem); line-height: 1.02; margin
 .pgn-form textarea { width: 100%; resize: vertical; padding: 10px; font: .85rem/1.45 var(--mono); text-transform: none; letter-spacing: 0; color: var(--text); background: var(--card); border: 1px solid var(--ink); border-radius: 0; }
 .pgn-form .seg { align-self: flex-start; text-transform: none; letter-spacing: 0; }
 .pgn-form > .btn { align-self: flex-start; }
+
+/* typed moves: a mouse-and-keyboard extra, so touch screens don't get a box that pops the keyboard */
+.kbd-move { flex: none; width: 100%; padding: 7px 10px; font: .85rem var(--mono); color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 0; }
+.kbd-move:focus { border-color: var(--ink); outline: none; box-shadow: inset 0 -2px 0 var(--red); }
+.kbd-move.bad { border-color: var(--red); color: var(--red); }
+@media (pointer: coarse) { .kbd-move { display: none; } }

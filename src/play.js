@@ -1,6 +1,6 @@
 // Play vs a bot (training bots + legends), with Pino coaching. mountGame is also used by Climb.
 import { Chess } from 'chess.js';
-import { Board, gameHtml } from './board.js';
+import { Board, gameHtml, moveInputHtml, wireMoveInput } from './board.js';
 import { botMove, coachAnalyse } from './engine.js';
 import { classify, explain, hanging, openingTip, winChance, MARK, BADGE, VALUE } from './coach.js';
 import { missedMate } from './grading.js';
@@ -112,11 +112,13 @@ export function mountGame(root, opts) {
     panel: `<div class="coach"></div>
       <div class="tools">${tool('hint', 'bulb', 'Hint')}${help.threats ? tool('threat', 'eye', L('Ancaman', 'Threats')) : ''}${tool('undo', 'undo', 'Undo')}${tool('resign', 'flag', L('Nyerah', 'Resign'))}</div>
       <p class="opening"></p>
+      ${moveInputHtml()}
       <ol class="moves"></ol>`,
   });
   const $ = (s) => root.querySelector(s);
   const coachEl = $('.coach');
   const board = new Board($('.board'), { orientation: color, premove: true });
+  wireMoveInput($('.kbd-move'), board);
   const wrap = board.wrap;
   if (opts.pgn) { try { board.chess.loadPgn(opts.pgn); } catch { /* bad save -> new game */ } }
   board.sync();
