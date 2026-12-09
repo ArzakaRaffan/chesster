@@ -1,13 +1,55 @@
 // Party variants on top of chessops (lichess's rules library). Pure JS, no DOM: the browser, the variant bot
 // and the server all use this, so a move that is legal here is legal everywhere.
 import { setupPosition } from 'chessops/variant';
-import { normalizeMove } from 'chessops/chess';
+import { Chess, normalizeMove } from 'chessops/chess';
+import { SquareSet } from 'chessops/squareSet';
 import { parseFen, makeFen } from 'chessops/fen';
 import { parseUci, makeUci, makeSquare, squareRank } from 'chessops/util';
 import { makeSanAndPlay } from 'chessops/san';
 import { chessgroundDests, chessgroundMove } from 'chessops/compat';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
+/**
+ * Fog of War: normal moves but no check at all (no pins, a king may step into attack and castle through it),
+ * and taking the king wins. kingTaken survives clone(), so search and replays see the end.
+ */
+export class Fog extends Chess {
+  kingAttackers() { return SquareSet.empty(); }
+  ctx() { return { ...super.ctx(), blockers: SquareSet.empty() }; }
+  playCaptureAt(square, captured) {
+    super.playCaptureAt(square, captured);
+    if (captured.role === 'king') this.kingTaken = captured.color;
+  }
+  clone() { const pos = super.clone(); pos.kingTaken = this.kingTaken; return pos; }
+  isVariantEnd() { return !!this.kingTaken; }
+  variantOutcome() { return this.kingTaken ? { winner: this.kingTaken === 'white' ? 'black' : 'white' } : undefined; }
+}
+
+/** Squares `color` can see in Fog of War: its own pieces, everywhere they could move, and the square in front of each pawn. */
+export function fogSquares(pos, color) {
+  const p = pos.clone();
+  if (p.turn !== color) { p.turn = color; p.epSquare = undefined; }
+  let seen = p.board[color];
+  for (const d of p.allDests().values()) seen = seen.union(d);
+  for (const sq of p.board.pieces(color, 'pawn')) {
+    const ahead = sq + (color === 'white' ? 8 : -8);
+    if (ahead >= 0 && ahead < 64) seen = seen.with(ahead);
+  }
+  return seen;
+}
+
+/** What `color` knows: hidden pieces removed, the opponent's castling rights and the move counters wiped. */
+export function fogView(pos, color) {
+  const seen = fogSquares(pos, color);
+  const view = pos.clone();
+  view.kingTaken = undefined;
+  for (const sq of pos.board.occupied.diff(seen)) view.board.take(sq);
+  const setup = view.toSetup();
+  setup.castlingRights = setup.castlingRights.intersect(SquareSet.backrank(color));
+  setup.halfmoves = 0;
+  return { fen: makeFen(setup), seen: [...seen].map(makeSquare) };
+}
 
 // rules: chessops rule set. how: rule lines. learn: what the variant trains. All text is { id, en }.
 export const VARIANTS = [
@@ -94,6 +136,17 @@ export const VARIANTS = [
     learn: { id: 'Ngelatih ngatur jalur raja dan ngeblok petak pakai bidak lain.', en: 'Trains king routes and blocking squares with your other pieces.' },
   },
   {
+    id: 'fog', rules: 'chess', fog: true, fen: START, ic: 'eye', c: 'var(--muted)',
+    name: { id: 'Kabut Perang', en: 'Fog of War' },
+    tag: { id: 'Cuma lihat yang bisa kamu jangkau', en: 'You only see what you can reach' },
+    how: [
+      { id: 'Kamu cuma bisa <b>lihat petak yang bisa dijangkau bidakmu</b>. Sisanya ketutup kabut, termasuk bidak lawan di sana.', en: 'You only <b>see the squares your pieces can reach</b>. The rest is fog, enemy pieces included.' },
+      { id: '<b>Nggak ada skak.</b> Raja boleh jalan ke petak yang diserang, jadi bisa dimakan. <b>Makan raja lawan = menang.</b>', en: '<b>There is no check.</b> Kings may walk into attack and can be taken. <b>Take the enemy king to win.</b>' },
+      { id: 'Main berdua di satu HP? Layar ditutup tiap ganti giliran, jadi jangan ngintip.', en: 'Two players on one phone? The screen covers up between turns, so no peeking.' },
+    ],
+    learn: { id: 'Ngelatih ngebayangin posisi lawan: kalau aku jadi dia, bidakku aku taruh di mana?', en: 'Trains picturing the other side: if I were them, where would my pieces be?' },
+  },
+  {
     id: 'horde', rules: 'horde', fen: 'rnbqkbnr/pppppppp/8/1PP2PP1/PPPPPPPP/PPPPPPPP/PPPPPPPP/PPPPPPPP w kq - 0 1', ic: 'wall', c: 'var(--yellow)',
     name: { id: 'Gerombolan Pion', en: 'Horde' },
     tag: { id: '36 pion lawan pasukan lengkap', en: '36 pawns vs a full army' },
@@ -129,7 +182,11 @@ export const startFen = (id) => (VARIANT[id].shuffle ? start960() : VARIANT[id].
 
 /** chessops position from a FEN under a variant's rules. Throws on a bad FEN. */
 export function positionOf(id, fen) {
-  return setupPosition(VARIANT[id].rules, parseFen(fen).unwrap()).unwrap();
+  const setup = parseFen(fen).unwrap();
+  if (!VARIANT[id].fog) return setupPosition(VARIANT[id].rules, setup).unwrap();
+  const pos = new Fog(); // unvalidated on purpose: a fog view may lack the hidden enemy king
+  pos.setupUnchecked(setup);
+  return pos;
 }
 
 /** Every legal move (chessops Move objects), drops included. Castling is king-takes-rook, as chessops plays it. */
@@ -166,7 +223,7 @@ export function resultOf(id, pos, move) {
   const out = pos.outcome(ctx);
   if (!out) return pos.halfmoves >= 100 ? { winner: undefined, reason: 'fifty' } : null;
   if (pos.isCheckmate(ctx)) return { winner: out.winner, reason: 'mate' };
-  if (pos.isVariantEnd()) return { winner: out.winner, reason: { '3check': 'checks', kingofthehill: 'hill', atomic: 'explode', racingkings: 'race', horde: 'horde', antichess: 'empty' }[pos.rules] };
+  if (pos.isVariantEnd()) return { winner: out.winner, reason: v.fog ? 'king' : { '3check': 'checks', kingofthehill: 'hill', atomic: 'explode', racingkings: 'race', horde: 'horde', antichess: 'empty' }[pos.rules] };
   if (pos.isStalemate(ctx)) return { winner: out.winner, reason: pos.rules === 'antichess' ? 'blocked' : 'stalemate' };
   return { winner: out.winner, reason: 'material' };
 }

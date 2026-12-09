@@ -2,7 +2,9 @@
 // the clocks, so a modified client can't play illegal moves or freeze its own time.
 import { WebSocketServer } from 'ws';
 import { Chess } from 'chess.js';
-import { VariantGame, VARIANT } from '../src/variants.js';
+import { VariantGame, VARIANT, fogView } from '../src/variants.js';
+import { Bughouse, seatOf, seatAt } from '../src/bughouse.js';
+import { bestMove } from '../src/varbot.js';
 import { db } from './db.js';
 import { userOf } from './auth.js';
 import { ORIGIN, rand, sha, limited, ipOf, cleanName, now } from './util.js';
@@ -64,8 +66,9 @@ function connect(ws, req) {
     me.ws = null;
     queue = queue.filter((q) => q.pid !== me.pid);
     for (const [code, inv] of invites) if (inv.host === me.pid) invites.delete(code);
+    if (me.bug) bugGone(me);
     if (me.game && !me.game.over) sendTo(other(me.game, me.pid), { t: 'opp', online: false });
-    else players.delete(me.pid);
+    else if (!me.bug) players.delete(me.pid);
   });
 }
 
@@ -84,11 +87,13 @@ function hello(ws, user, m) {
   players.set(pid, p);
   sendTo(pid, { t: 'hello', me: { name, rating, guest }, online: players.size });
   if (p.game) { sendTo(pid, state(p.game, pid)); if (!p.game.over) sendTo(other(p.game, pid), { t: 'opp', online: true }); }
+  if (p.bug) bugBack(p);
   return p;
 }
 
 function handle(me, m) {
   const g = me.game;
+  if (String(m.t).startsWith('bug-')) return bugHandle(me, m);
   switch (m.t) {
     case 'seek': {
       if (!TCS[m.tc] || (g && !g.over)) return;
@@ -187,11 +192,22 @@ function start(wPid, bPid, tc, variant = 'standard') {
   sendTo(wPid, state(g, wPid)); sendTo(bPid, state(g, bPid));
 }
 
+// Fog of War: while the game runs a player only ever receives what they can see, never the other side's moves
+const fogged = (g) => !!(g.vg?.v.fog && !g.over);
+function fogOf(g, pid) {
+  const color = sideOf(g, pid) === 0 ? 'white' : 'black';
+  const view = fogView(g.vg.pos, color);
+  const lm = g.vg.lastMove();
+  const last = g.vg.last && g.vg.last.before.turn !== color ? lm?.filter((k) => view.seen.includes(k)) : lm;
+  return { view: { ...view, last }, sans: g.vg.sans.map((san, i) => ((i % 2 ? 'black' : 'white') === color ? san : null)) };
+}
+
 function state(g, pid) {
   return {
     t: 'game', id: g.id, color: sideOf(g, pid) === 0 ? 'white' : 'black', names: g.names, ratings: g.ratings, tc: g.tc, rated: g.rated,
     variant: g.variant, fen: g.vg?.startFen,
-    moves: g.vg ? g.vg.ucis : g.chess.history({ verbose: true }).map((m) => m.from + m.to + (m.promotion || '')),
+    ...(fogged(g) ? fogOf(g, pid) : {}),
+    moves: fogged(g) ? [] : g.vg ? g.vg.ucis : g.chess.history({ verbose: true }).map((m) => m.from + m.to + (m.promotion || '')),
     clock: clocks(g), turnStart: ply(g) >= 2, over: g.over, drawOffer: g.drawOffer && g.drawOffer !== pid,
     oppOnline: !!players.get(other(g, pid))?.ws,
   };
@@ -222,7 +238,9 @@ function move(g, pid, uci) {
   if (ply(g) > 2) g.clock[side] += g.inc * 1000;
   g.turnStart = t;
   g.drawOffer = null;
-  both(g, { t: 'move', uci: g.vg ? g.vg.ucis.at(-1) : uci, san, ply: ply(g), clock: g.clock, running: ply(g) >= 2 });
+  const msg = { t: 'move', uci: g.vg ? g.vg.ucis.at(-1) : uci, san, ply: ply(g), clock: g.clock, running: ply(g) >= 2 };
+  if (g.vg?.v.fog) for (const p of [g.w, g.b]) sendTo(p, { t: 'move', ply: msg.ply, clock: msg.clock, running: msg.running, ...fogOf(g, p) });
+  else both(g, msg);
   if (g.vg) {
     const r = g.vg.result;
     if (r) return end(g, r.winner === 'white' ? '1-0' : r.winner === 'black' ? '0-1' : '1/2-1/2', r.reason);
@@ -270,9 +288,176 @@ function end(g, result, reason) {
     db.prepare('INSERT INTO games (id, white, black, white_name, black_name, tc, pgn, result, reason, rated, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
       .run(g.id, g.users[0], g.users[1], g.names[0], g.names[1], g.tc, g.vg ? g.vg.pgn(...g.names, result) : g.chess.pgn(), result, reason, g.rated ? 1 : 0, now());
   }
-  both(g, { t: 'end', result, reason, ratings, before: g.ratings, clock: clocks(g) });
+  // the fog lifts at the end: everyone gets the full game
+  both(g, { t: 'end', result, reason, ratings, before: g.ratings, clock: clocks(g), ...(g.vg?.v.fog ? { reveal: { fen: g.vg.startFen, moves: g.vg.ucis } } : {}) });
   setTimeout(() => {
     games.delete(g.id);
     for (const pid of [g.w, g.b]) { const p = players.get(pid); if (p?.game === g) { p.game = null; if (!p.ws) players.delete(pid); } }
   }, 10 * 60_000).unref();
+}
+
+// ---------- bughouse: one room, four seats, two boards; seats nobody took are played by server bots ----------
+const BUG_TCS = { '': null, '5+0': [5, 0], '3+2': [3, 2] };
+const BUG_LEVELS = ['easy', 'medium', 'hard'];
+const LEFT_MS = 60_000;       // a player gone this long from a running game loses it for their team
+const BOT_MS = 300;           // search budget per bot move, it runs on the server thread
+const rooms = new Map();      // code -> room
+const humans = (room) => room.seats.filter(Boolean);
+const bugAll = (room, msg) => humans(room).forEach((pid) => sendTo(pid, msg));
+
+function bugClocks(room) {
+  if (!room.clock) return null;
+  const c = [...room.clock];
+  if (room.match && !room.over) for (const b of [0, 1]) { const s = seatAt(b, room.match.boards[b].turn); c[s] = Math.max(0, c[s] - (now() - room.turnStart[b])); }
+  return c;
+}
+
+const bugSeats = (room) => room.seats.map((p) => (p ? { name: players.get(p)?.name || 'Guest', online: !!players.get(p)?.ws } : room.match ? { bot: true } : null));
+function bugState(room, pid) {
+  return {
+    t: 'bug', code: room.code, seat: room.seats.indexOf(pid), host: room.host === pid, tc: room.tc, level: room.level, started: !!room.match,
+    seats: bugSeats(room), log: room.log, clock: bugClocks(room), over: room.over,
+  };
+}
+const bugShow = (room) => humans(room).forEach((pid) => sendTo(pid, bugState(room, pid)));
+
+function bugHandle(me, m) {
+  const room = me.bug;
+  const busy = me.game && !me.game.over;
+  switch (m.t) {
+    case 'bug-new': {
+      if (room && !room.over) return sendTo(me.pid, bugState(room, me.pid));
+      if (busy) return sendTo(me.pid, { t: 'error', code: 'in_game' });
+      if (!(m.tc in BUG_TCS)) return;
+      if (limited(`inv:${me.pid}`, 10, 600_000)) return sendTo(me.pid, { t: 'error', code: 'slow_down' });
+      const r = { code: rand(6), host: me.pid, tc: m.tc, level: BUG_LEVELS.includes(m.level) ? m.level : 'easy', seats: [null, null, null, null], match: null, log: [], clock: null, turnStart: [0, 0], timers: [0, 0], bots: [0, 0], left: new Map(), over: null };
+      r.seats[m.color === 'black' ? 1 : 0] = me.pid;
+      rooms.set(r.code, r);
+      me.bug = r;
+      return bugShow(r);
+    }
+    case 'bug-join': {
+      const r = rooms.get(String(m.code || ''));
+      if (!r) return sendTo(me.pid, { t: 'error', code: 'invite_gone' });
+      if (r.seats.includes(me.pid)) { me.bug = r; return sendTo(me.pid, bugState(r, me.pid)); }
+      if (r.match) return sendTo(me.pid, { t: 'error', code: 'bug_started' });
+      if (busy || (room && room.match && !room.over)) return sendTo(me.pid, { t: 'error', code: 'in_game' });
+      const hostSeat = r.seats.indexOf(r.host);
+      const free = [3 - hostSeat, 0, 1, 2, 3].find((i) => !r.seats[i]); // the host's partner seat first
+      if (free === undefined) return sendTo(me.pid, { t: 'error', code: 'bug_full' });
+      if (room) bugGone(me);
+      r.seats[free] = me.pid;
+      me.bug = r;
+      return bugShow(r);
+    }
+    case 'bug-seat': {
+      const i = Number(m.seat);
+      if (!room || room.match || !Number.isInteger(i) || i < 0 || i > 3 || room.seats[i]) return;
+      room.seats[room.seats.indexOf(me.pid)] = null;
+      room.seats[i] = me.pid;
+      return bugShow(room);
+    }
+    case 'bug-start': return room && !room.match && room.host === me.pid && bugStart(room);
+    case 'bug-move':
+      if (!room?.match || room.over || typeof m.uci !== 'string' || !/^([a-h][1-8][a-h][1-8][qrbn]?|[PNBRQ]@[a-h][1-8])$/.test(m.uci)) return;
+      if (!bugPlay(room, room.seats.indexOf(me.pid), m.uci)) sendTo(me.pid, bugState(room, me.pid)); // illegal or not your turn: resync
+      return;
+    case 'bug-sync': return room && sendTo(me.pid, bugState(room, me.pid));
+    case 'bug-resign': return room?.match && !room.over && bugLose(room, room.seats.indexOf(me.pid), 'resign');
+    default:
+  }
+}
+
+function bugStart(room) {
+  room.match = new Bughouse();
+  if (room.tc) { const ms = BUG_TCS[room.tc][0] * 60_000; room.clock = [ms, ms, ms, ms]; }
+  room.turnStart = [now(), now()];
+  bugShow(room);
+  bugArm(room, 0); bugArm(room, 1);
+  bugBots(room);
+}
+
+// the flag timer of one board: whoever is to move there runs out of time
+function bugArm(room, b) {
+  clearTimeout(room.timers[b]);
+  if (!room.tc || room.over) return;
+  const s = seatAt(b, room.match.boards[b].turn);
+  room.timers[b] = setTimeout(() => bugLose(room, s, 'time'), room.clock[s] - (now() - room.turnStart[b]));
+}
+
+/** Seat i plays uci on its own board. Returns false when the move doesn't count. */
+function bugPlay(room, i, uci) {
+  const [b, color] = seatOf(i);
+  const g = room.match.boards[b];
+  if (room.over || i < 0 || g.turn !== color) return false;
+  const t = now();
+  if (room.tc) {
+    room.clock[i] -= t - room.turnStart[b];
+    if (room.clock[i] <= 0) { bugLose(room, i, 'time'); return true; }
+  }
+  const san = room.match.play(b, uci);
+  if (!san) { if (room.tc) room.clock[i] += t - room.turnStart[b]; return false; }
+  if (room.tc) room.clock[i] += BUG_TCS[room.tc][1] * 1000;
+  room.turnStart[b] = t;
+  room.log.push([b, g.ucis.at(-1)]);
+  bugAll(room, { t: 'bug-move', n: room.log.length, board: b, uci: g.ucis.at(-1), san, clock: bugClocks(room) });
+  if (room.match.result) { bugEnd(room); return true; }
+  bugArm(room, b);
+  bugBots(room);
+  return true;
+}
+
+// a bot to move on a board thinks for a human-ish while; a stuck one tries again after the other board moves
+function bugBots(room) {
+  for (const b of [0, 1]) {
+    const i = seatAt(b, room.match.boards[b].turn);
+    if (room.seats[i] || room.bots[b] || room.match.stuck(b)) continue;
+    room.bots[b] = setTimeout(() => {
+      room.bots[b] = 0;
+      if (room.over) return;
+      const g = room.match.boards[b];
+      if (seatAt(b, g.turn) !== i || room.match.stuck(b)) return bugBots(room);
+      bugPlay(room, i, bestMove({ variant: 'crazyhouse', fen: g.fen(), level: room.level, ms: BOT_MS }));
+    }, 700 + Math.random() * 1500);
+  }
+}
+
+function bugLose(room, i, reason) {
+  if (room.over) return;
+  const [b, color] = seatOf(i);
+  room.match.lose(b, color, reason);
+  bugEnd(room);
+}
+
+function bugEnd(room) {
+  room.over = room.match.result;
+  room.timers.forEach(clearTimeout); room.bots.forEach(clearTimeout);
+  room.left.forEach(clearTimeout);
+  bugAll(room, { t: 'bug-end', result: room.over, clock: bugClocks(room) });
+  setTimeout(() => {
+    rooms.delete(room.code);
+    for (const pid of humans(room)) { const p = players.get(pid); if (p?.bug === room) { p.bug = null; if (!p.ws && !p.game) players.delete(pid); } }
+  }, 10 * 60_000).unref();
+}
+
+// socket closed: in the lobby the seat frees up; in a running game the team has LEFT_MS to get them back
+function bugGone(me) {
+  const room = me.bug;
+  if (room.over) return;
+  if (room.match) {
+    room.left.set(me.pid, setTimeout(() => !players.get(me.pid)?.ws && bugLose(room, room.seats.indexOf(me.pid), 'left'), LEFT_MS));
+    return bugAll(room, { t: 'bug-seats', seats: bugSeats(room) });
+  }
+  room.seats[room.seats.indexOf(me.pid)] = null;
+  me.bug = null;
+  if (!humans(room).length) return rooms.delete(room.code);
+  if (room.host === me.pid) room.host = humans(room)[0];
+  bugShow(room);
+}
+
+function bugBack(p) {
+  const room = p.bug;
+  clearTimeout(room.left.get(p.pid));
+  room.left.delete(p.pid);
+  if (room.match && !room.over) bugAll(room, { t: 'bug-seats', seats: bugSeats(room) });
 }

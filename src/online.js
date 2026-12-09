@@ -17,14 +17,14 @@ import { VariantGame, VARIANT } from './variants.js';
 import { vhud, wirePockets, VREASON, movesHtml, variantStamp } from './party.js';
 
 const ONLINE_TCS = TIME_CONTROLS.filter((t) => t.id);
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const hex = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => b.toString(16).padStart(2, '0')).join('');
 const guestToken = () => localStorage.getItem('chesster.guest') || (localStorage.setItem('chesster.guest', hex(18)), localStorage.getItem('chesster.guest'));
 const guestName = () => store.name || L('Tamu', 'Guest');
 const fmtWait = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
 /** One socket with auto-reconnect. onMsg gets parsed server messages; onState('open'|'down'). */
-function connect(onMsg, onState) {
+export function connect(onMsg, onState) {
   let ws = null, closed = false, delay = 1000;
   const open = () => {
     ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
@@ -184,11 +184,16 @@ function mountGame(app, s, conn, toLobby) {
   const talk = (html, mood = 'happy') => say(coachEl, html, mood);
   // party variants (invite only) run on chessops; normal games keep chess.js with premoves
   const vari = s.variant && s.variant !== 'standard';
-  const board = vari ? new VarBoard($('.board'), new VariantGame(s.variant, s.fen), { orientation: color }) : new Board($('.board'), { orientation: color, premove: true });
+  // Fog of War: the board is only our view (the server never sends the hidden part), redrawn from every update
+  const fog = vari && VARIANT[s.variant].fog && !s.over;
+  let fogSans = s.sans || [];
+  const board = vari ? new VarBoard($('.board'), new VariantGame(s.variant, fog ? s.view.fen : s.fen), { orientation: color }) : new Board($('.board'), { orientation: color, premove: true });
   const wrap = board.wrap;
+  const seeView = (view) => { board.game = new VariantGame(s.variant, view.fen); board.seen = view.seen; board.fogLast = view.last; board.viewer = color; };
+  if (fog) seeView(s.view);
   for (const u of s.moves) board.move(u, { quiet: true });
   if (vari) wirePockets(app.querySelector('.board-col'), board);
-  const sans = () => (vari ? board.game.sans : board.chess.history());
+  const sans = () => (fog ? fogSans : vari ? board.game.sans : board.chess.history());
   const turnChar = () => (vari ? board.game.turn[0] : board.chess.turn());
   const isOver = () => (vari ? !!board.game.result : board.chess.isGameOver());
   const checkNow = () => (vari ? board.game.pos.isCheck() && !board.game.result : board.chess.inCheck() && !board.chess.isCheckmate());
@@ -196,7 +201,7 @@ function mountGame(app, s, conn, toLobby) {
   const clock = makeClock(tc, myIdx ? [$('.opp .clock'), $('.me .clock')] : [$('.me .clock'), $('.opp .clock')], () => {}, [...s.clock]);
   const turnIdx = () => (turnChar() === 'w' ? 0 : 1);
   const syncClock = (times, running) => { clock.stop(); clock.set(0, times[0]); clock.set(1, times[1]); if (running && !over) clock.start(turnIdx()); };
-  syncClock(s.clock, s.moves.length >= 2 && !over);
+  syncClock(s.clock, sans().length >= 2 && !over);
 
   function render() {
     if (vari) {
@@ -212,7 +217,7 @@ function mountGame(app, s, conn, toLobby) {
     $('.opp').classList.toggle('turn', !over && turnChar() !== me);
     const h = sans();
     const ol = $('.moves');
-    ol.innerHTML = movesHtml(h);
+    ol.innerHTML = fog ? movesHtml(h.map((x) => x || ''), over ? null : color) : movesHtml(h);
     ol.scrollTop = ol.scrollHeight;
     app.querySelectorAll('.tools button').forEach((b) => (b.disabled = over));
     $('[data-a=resign] span').textContent = h.length < 2 ? L('Batalkan', 'Abort') : L('Nyerah', 'Resign');
@@ -223,7 +228,8 @@ function mountGame(app, s, conn, toLobby) {
   board.onMove = (mv) => {
     if (over) return;
     conn.send({ t: 'move', uci: vari ? board.game.ucis.at(-1) : mv.from + mv.to + (mv.promotion || '') });
-    if (vari) variantStamp(board.game, wrap);
+    if (fog) fogSans = [...fogSans, board.game.sans.at(-1)];
+    else if (vari) variantStamp(board.game, wrap);
     else if (checkNow()) stamp(wrap, L('SKAK!', 'CHECK!'), 'info', { hold: 450 });
   };
 
@@ -273,7 +279,15 @@ function mountGame(app, s, conn, toLobby) {
   return {
     on(m) {
       if (gone) return;
-      if (m.t === 'move') {
+      if (m.t === 'move' && fog) {
+        const theirs = fogSans.length < m.ply && m.sans.at(-1) === null;
+        fogSans = m.sans;
+        seeView(m.view);
+        board.setUser(over ? null : color);
+        if (theirs) { sfx('move'); talk(L('Giliranmu. Lawan udah jalan, entah di mana.', 'Your move. They moved, somewhere.')); }
+        else talk(L(`Giliran <b>${opp}</b>.`, `<b>${opp}</b> to move.`), 'think');
+        syncClock(m.clock, m.running);
+      } else if (m.t === 'move') {
         if (m.ply > sans().length) {
           board.move(m.uci);
           if (vari) variantStamp(board.game, wrap);
@@ -281,6 +295,13 @@ function mountGame(app, s, conn, toLobby) {
           if (!isOver()) { talk(L('Giliranmu.', 'Your move.')); if (!vari) board.playPremove(); }
         } else if (!isOver()) talk(L(`Giliran <b>${opp}</b>.`, `<b>${opp}</b> to move.`), 'think');
         syncClock(m.clock, m.running);
+      }
+      if (m.t === 'end' && m.reveal) {
+        // the fog lifts: replay the real game so both see what happened
+        const real = new VariantGame(s.variant, m.reveal.fen);
+        for (const u of m.reveal.moves) real.play(u);
+        fogSans = real.sans;
+        board.game = real; board.seen = null; board.viewer = null;
       }
       if (m.t === 'end') { syncClock(m.clock, false); showEnd(m); }
       if (m.t === 'draw') drawOffered();

@@ -2,6 +2,7 @@
 import { Chessground } from '@lichess-org/chessground';
 import { makeSquare, parseSquare } from 'chessops/util';
 import { makeBoardFen } from 'chessops/fen';
+import { fogSquares } from './variants.js';
 import { store } from './store.js';
 import { sfx, burst, land, shake } from './fx.js';
 
@@ -12,6 +13,9 @@ export class VarBoard {
     this.game = game;
     this.user = null;        // who may move: 'white' | 'black' | 'both' | null
     this.dropRole = null;    // crazyhouse: pocket piece picked, waiting for a square
+    this.viewer = null;      // Fog of War: whose eyes the board shows ('white' | 'black'), null = everything
+    this.seen = null;        // Fog of War online: visible squares as the server sent them
+    this.fogLast = null;     // ...and the last move's squares you were allowed to see
     this.onMove = () => {};  // called with the SAN after a legal user move
     this.onSync = () => {};
     this.el = el;
@@ -83,11 +87,18 @@ export class VarBoard {
     });
   }
 
+  /** Squares the viewer sees in Fog of War, or null when the whole board shows. */
+  visible() {
+    if (!this.game.v.fog || !this.viewer) return null;
+    return new Set(this.seen || [...fogSquares(this.game.pos, this.viewer)].map(makeSquare));
+  }
+
   /** Sounds + particles. Atomic: every square that lost a piece gets its own blast. */
   juice() {
     const { move, before } = this.game.last;
     const pos = this.game.pos, o = this.orientation;
     const to = makeSquare(move.to);
+    if (this.visible() && !this.visible().has(to)) return sfx('move'); // no sparks where the fog hides it
     const captured = 'from' in move && (before.board.has(move.to) || (before.board.pawn.has(move.from) && move.to === before.epSquare));
     if (pos.rules === 'atomic' && captured) {
       const gone = [...before.board.occupied].filter((s) => s !== move.from && !pos.board.has(s));
@@ -118,11 +129,21 @@ export class VarBoard {
     const custom = new Map();
     for (const s of g.v.hill || []) custom.set(s, 'hill');
     if (can && this.dropRole) for (const s of g.dropSquares(this.dropRole)) custom.set(s, 'drop');
+    const vis = this.visible();
+    let shown = pos.board;
+    if (vis) {
+      shown = pos.board.clone();
+      for (let sq = 0; sq < 64; sq++) {
+        if (vis.has(makeSquare(sq))) continue;
+        shown.take(sq);
+        custom.set(makeSquare(sq), 'fog');
+      }
+    }
     this.cg.set({
-      fen: makeBoardFen(pos.board),
+      fen: makeBoardFen(shown),
       turnColor: pos.turn,
       check: pos.isCheck() ? pos.turn : false,
-      lastMove: g.lastMove(),
+      lastMove: this.seen ? g.lastMove() || this.fogLast || undefined : vis ? g.lastMove()?.filter((k) => vis.has(k)) : g.lastMove(),
       highlight: { custom },
       movable: { color: can ? (this.user === 'both' ? pos.turn : this.user) : undefined, dests: can ? g.dests() : new Map() },
     });

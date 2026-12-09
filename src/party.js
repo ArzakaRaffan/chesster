@@ -3,7 +3,7 @@
 import { Chess } from 'chess.js';
 import { Board, gameHtml } from './board.js';
 import { VarBoard } from './varboard.js';
-import { VARIANTS, VARIANT, VariantGame, startFen } from './variants.js';
+import { VARIANTS, VARIANT, VariantGame, startFen, fogView, positionOf } from './variants.js';
 import { botMove, analyse } from './engine.js';
 import { BOTS } from './play.js';
 import { say } from './mascot.js';
@@ -15,23 +15,24 @@ import { stamp, confetti, sfx, versus } from './fx.js';
 import { confirmBox } from './ui.js';
 import { miniBoard } from './mini.js';
 import { bumpDaily } from './puzzles.js';
+import { BUG_RULES } from './bughouse.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const other = (c) => (c === 'white' ? 'black' : 'white');
 const sideName = (c) => (c === 'white' ? L('Putih', 'White') : L('Hitam', 'Black'));
 
 // bot faces reused from the training bots, one per level
-const LEVEL = {
+export const LEVEL = {
   easy: { name: { id: 'Gampang', en: 'Easy' }, bot: 'udin', elo: 400 },
   medium: { name: { id: 'Sedang', en: 'Medium' }, bot: 'joko', elo: 800 },
   hard: { name: { id: 'Susah', en: 'Hard' }, bot: 'laras', elo: 1200 },
 };
-const foe = (level) => BOTS.find((b) => b.id === LEVEL[level].bot);
+export const foe = (level) => BOTS.find((b) => b.id === LEVEL[level].bot);
 
 // ---------- variant bot in a worker ----------
 let worker = null, jobs = 0;
 const waiting = new Map();
-function varBotMove(variant, fen, level) {
+export function varBotMove(variant, fen, level) {
   if (!worker) {
     worker = new Worker(new URL('./varbot.worker.js', import.meta.url), { type: 'module' });
     worker.onmessage = (e) => { waiting.get(e.data.id)?.(e.data.uci); waiting.delete(e.data.id); };
@@ -68,14 +69,16 @@ export function wirePockets(root, board) {
 }
 export const VREASON = () => ({
   mate: L('Skakmat', 'Checkmate'), checks: L('Skak ketiga', 'Third check'), hill: L('Raja sampai di bukit', 'King reached the hill'),
-  explode: L('Raja meledak', 'King blown up'), race: L('Raja sampai baris 8', 'King reached rank 8'), horde: L('Gerombolan pion habis', 'The horde is gone'),
+  explode: L('Raja meledak', 'King blown up'), king: L('Rajanya dimakan', 'The king was taken'), race: L('Raja sampai baris 8', 'King reached rank 8'), horde: L('Gerombolan pion habis', 'The horde is gone'),
   empty: L('Bidaknya habis duluan', 'Ran out of pieces first'), blocked: L('Nggak bisa jalan lagi, jadi menang', 'No moves left, which wins'),
   promote: L('Pion sampai ujung', 'Pawn reached the end'), stalemate: L('Pat, hasilnya remis', 'Stalemate'), material: L('Bidak nggak cukup buat menang', 'Insufficient material'),
   fifty: L('Aturan 50 langkah', '50-move rule'), repetition: L('Posisi berulang 3 kali', 'Threefold repetition'), resign: L('Menyerah', 'Resignation'), time: L('Waktu habis', 'Time out'),
 });
-export const movesHtml = (sans) => {
+/** Move list. `hideFor`: Fog of War viewer colour, whose opponent's moves show as a dot. */
+export const movesHtml = (sans, hideFor = null) => {
+  const cell = (i) => (i >= sans.length ? '' : hideFor && (i % 2 ? 'black' : 'white') !== hideFor ? '<i class="fogged">•••</i>' : sans[i]);
   let h = '';
-  for (let i = 0; i < sans.length; i += 2) h += `<li><span class="n">${i / 2 + 1}.</span><span>${sans[i]}</span><span>${sans[i + 1] || ''}</span></li>`;
+  for (let i = 0; i < sans.length; i += 2) h += `<li><span class="n">${i / 2 + 1}.</span><span>${cell(i)}</span><span>${cell(i + 1)}</span></li>`;
   return h;
 };
 /** Little shout for what just happened (check count, explosion, promotion). */
@@ -98,7 +101,7 @@ export function partyScreen(app, sub, arg) {
 }
 
 // ---------- hub ----------
-let pick = 'threeCheck', who = 'sofa', level = 'easy', color = 'white', flip = true, preset = 'hand';
+let pick = 'threeCheck', who = 'sofa', level = 'easy', color = 'white', flip = true, preset = 'hand', tc = '';
 const HB = {
   hand: { me: { brain: 'bot', hand: 'me' }, name: { id: 'Kamu Hand, Pino Brain', en: 'You Hand, Pino Brain' }, desc: { id: 'Pino nyebut bidaknya, kamu cari langkah terbaik pakai bidak itu. Latihan paling ampuh buat nyari langkah.', en: 'Pino names the piece, you find its best move. The best drill for finding moves.' } },
   brain: { me: { brain: 'me', hand: 'bot' }, name: { id: 'Kamu Brain, Pino Hand', en: 'You Brain, Pino Hand' }, desc: { id: 'Kamu cuma milih bidak, Pino yang jalanin. Latihan mikir rencana: bidak mana yang harus kerja sekarang?', en: 'You only pick the piece, Pino moves it. Trains planning: which piece should work now?' } },
@@ -113,9 +116,11 @@ function hub(app) {
     <span class="vthumb">${thumb}</span><span class="vtxt"><b>${name}</b><small>${tag}</small></span>${extra}</button>`;
   const wins = (id) => (p.wins[id] ? `<span class="vwins">${icon('trophy')}${p.wins[id]}</span>` : '');
   const special = card('hb', 0, miniBoard('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR', { mark: ['b1', 'g1'] }), 'Hand &amp; Brain', L('2 lawan 2: satu milih bidak, satu jalanin', '2 vs 2: one names the piece, one moves it'), wins('hb'))
-    + card('tour', 1, `<span class="trip-thumb">${VARIANTS.slice(0, 5).map((v) => icon(v.ic)).join('')}</span>`, L('Tur Varian', 'Variant Tour'), L('5 varian acak, 3 nyawa. Tamatin semua!', '5 random variants, 3 lives. Clear them all!'),
+    + card('bug', 1, `<span class="bug-thumb">${miniBoard('r1bqkb1r/pppp1ppp/2n2n2/4p3/4P3/2N2N2/PPPP1PPP/R1BQKB1R')}${miniBoard('rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR', { orientation: 'black' })}</span>`, 'Bughouse', L('2 lawan 2 di dua papan, bidak dioper ke partner', '2 vs 2 on two boards, captures go to your partner'), wins('bughouse'))
+    + card('tour', 2, `<span class="trip-thumb">${VARIANTS.slice(0, 5).map((v) => icon(v.ic)).join('')}</span>`, L('Tur Varian', 'Variant Tour'), L('5 varian acak, 3 nyawa. Tamatin semua!', '5 random variants, 3 lives. Clear them all!'),
       p.tourBest ? `<span class="vwins">${icon('star')}${p.tourBest}/5</span>` : '');
-  const cards = VARIANTS.map((v, i) => card(v.id, i + 2, miniBoard(v.shuffle ? startFen(v.id) : v.fen, { mark: v.hill || [] }), L(v.name), L(v.tag), wins(v.id))).join('');
+  const thumb = (v) => (v.fog ? fogView(positionOf(v.id, v.fen), 'white').fen : v.shuffle ? startFen(v.id) : v.fen);
+  const cards = VARIANTS.map((v, i) => card(v.id, i + 3, miniBoard(thumb(v), { mark: v.hill || [] }), L(v.name), L(v.tag), wins(v.id))).join('');
   const resume = p.cur ? `<a class="btn primary" href="#/party/play">${icon('continue')} ${L(`Lanjut ${L(VARIANT[p.cur.variant].name)}`, `Resume ${L(VARIANT[p.cur.variant].name)}`)}</a>`
     : p.hb ? `<a class="btn primary" href="#/party/hb">${icon('continue')} ${L('Lanjut Hand & Brain', 'Resume Hand & Brain')}</a>` : '';
   app.innerHTML = `<section class="page party">
@@ -143,6 +148,13 @@ function hub(app) {
         <div class="opts">${seg('preset', preset, Object.entries(HB).map(([k, x]) => [k, L(x.name)]))}
           ${preset === 'four' ? '' : `${levelSeg()}${colorSeg()}`}</div>
         <button class="btn primary big" data-go>${icon('play')} ${L('Mulai', 'Start')}</button>`;
+    } else if (pick === 'bug') {
+      body = `<div class="detail-head"><span class="vbadge">${icon('swords')}</span><div><h2>Bughouse</h2><span class="tag">2v2 · ${L('dua papan', 'two boards')}</span></div></div>
+        <div class="bio"><ul class="vrules">${BUG_RULES().map((x) => `<li>${x}</li>`).join('')}</ul></div>
+        <div class="opts">${seg('who', who === 'online' ? 'online' : 'bot', [['bot', `${icon('swords')}${L('Lawan bot', 'Vs bots')}`], ['online', `${icon('bolt')}${L('Lewat link', 'By link')}`]])}
+          ${levelSeg()}${colorSeg()}${who === 'online' ? `<p class="muted small">${L('Kamu dapat link. Kirim ke 1 sampai 3 teman. Kursi yang kosong diisi bot dengan level di atas.', 'You get a link. Send it to one to three friends. Empty seats get a bot at the level above.')}</p>` : ''}
+          ${seg('tc', tc, [['', L('Santai', 'Casual')], ['5+0', '5+0'], ['3+2', '3+2']])}</div>
+        <button class="btn primary big" data-go>${icon(who === 'online' ? 'right' : 'play')} ${who === 'online' ? L('Bikin link undangan', 'Make an invite link') : L('Mulai main', 'Start game')}</button>`;
     } else if (pick === 'tour') {
       body = `<div class="detail-head"><span class="vbadge">${icon('climb')}</span><div><h2>${L('Tur Varian', 'Variant Tour')}</h2><span class="tag">roguelike</span></div></div>
         <div class="bio"><ul class="vrules"><li>${L('5 varian diundi acak. Tiap varian satu duel lawan bot yang makin susah.', 'Five variants drawn at random. One duel each against a bot that keeps getting tougher.')}</li>
@@ -153,6 +165,7 @@ function hub(app) {
     } else {
       const v = VARIANT[pick];
       const opts = who === 'bot' ? `${levelSeg()}${colorSeg()}`
+        : who === 'sofa' && v.fog ? `<p class="muted small">${L('Main berdua di satu HP. Tiap ganti giliran papannya ketutup, oper HP-nya, terus tap <b>Aku siap</b>.', 'Two players, one device. The board covers up between turns: pass the phone, then tap <b>I\'m ready</b>.')}</p>`
         : who === 'sofa' ? `${seg('flip', flip ? '1' : '0', [['1', `${icon('flip')}${L('Diputar', 'Auto-flip')}`], ['0', L('Tetap', 'Fixed')]])}<p class="muted small">${L('Main berdua di satu HP. Diputar: HP-nya dioper tiap giliran. Tetap: duduk hadap-hadapan.', 'Two players, one device. Auto-flip: pass it every turn. Fixed: sit face to face.')}</p>`
           : `<p class="muted small">${L('Kamu dapat link undangan. Kirim ke temanmu, dia tinggal klik. Nggak perlu akun, nggak kena rating.', 'You get an invite link. Send it to your friend and they just open it. No account needed, never rated.')}</p>`;
       body = `<div class="detail-head"><span class="vbadge" style="--c:${v.c}">${icon(v.ic)}</span><div><h2>${L(v.name)}</h2><span class="tag">${L(v.tag)}</span></div></div>
@@ -185,6 +198,7 @@ function hub(app) {
     if (k === 'color') color = v;
     if (k === 'flip') flip = v === '1';
     if (k === 'preset') preset = v;
+    if (k === 'tc') tc = v;
     sfx('pop');
     drawDetail();
   };
@@ -196,6 +210,12 @@ function hub(app) {
       p.cur = null;
       save();
       location.hash = '#/party/hb';
+      return;
+    }
+    if (pick === 'bug') {
+      p.bug = { color: mine, level, tc };
+      save();
+      location.hash = who === 'online' ? '#/bug/online' : '#/bug';
       return;
     }
     if (who === 'online') { location.hash = `#/online/new/${pick}`; return; }
@@ -225,14 +245,17 @@ function mountVariant(app, cfg) {
     bottom: '<div class="pbar me"></div>',
     panel: `<div class="panel-head"><a href="${cfg.back}" class="back">${icon('left')}</a><h2>${L(v.name)}</h2>${cfg.chip || ''}</div>
       <div class="coach"></div>
-      <div class="tools">${tool('rules', 'book', L('Aturan', 'Rules'))}${tool('flip', 'flip', L('Putar', 'Flip'))}${cfg.undo === false ? '' : tool('undo', 'undo', 'Undo')}${tool('resign', 'flag', L('Nyerah', 'Resign'))}</div>
+      <div class="tools">${tool('rules', 'book', L('Aturan', 'Rules'))}${tool('flip', 'flip', L('Putar', 'Flip'))}${cfg.undo === false || (v.fog && !solo) ? '' : tool('undo', 'undo', 'Undo')}${tool('resign', 'flag', L('Nyerah', 'Resign'))}</div>
       <ol class="moves"></ol>`,
   });
   const $ = (s) => app.querySelector(s);
   const coachEl = $('.coach');
   const talk = (html, mood = 'happy', kind = '') => say(coachEl, html, mood, kind);
-  const board = new VarBoard($('.board'), game, { orientation: solo || (cfg.flip ? game.turn : 'white') });
+  const board = new VarBoard($('.board'), game, { orientation: solo || (cfg.flip || v.fog ? game.turn : 'white') });
   let over = false, gone = false, thinking = false;
+  // Fog of War: vs a bot you see with your own eyes; on one phone the board covers up between turns
+  const sofaFog = v.fog && !solo;
+  board.viewer = v.fog ? solo || game.turn : null;
 
   const bar = (c) => `${avOf(c)}<span class="name">${nameOf(c)}</span>${players[c] === 'bot' ? `<span class="elo">${L(LEVEL[cfg.level].name)}</span>` : ''}
     <span class="right">${players[c] === 'bot' && thinking ? `<span class="think">${L('mikir…', 'thinking…')}</span>` : ''}<span class="vhud">${vhud(game, c, board.dropRole)}</span></span>`;
@@ -243,7 +266,7 @@ function mountVariant(app, cfg) {
     $('.opp').classList.toggle('turn', !over && game.turn === top);
     $('.me').classList.toggle('turn', !over && game.turn === bottom);
     const ol = $('.moves');
-    ol.innerHTML = movesHtml(game.sans);
+    ol.innerHTML = movesHtml(game.sans, over ? null : board.viewer);
     ol.scrollTop = ol.scrollHeight;
     const btn = (a) => $(`[data-a=${a}]`);
     if (btn('undo')) btn('undo').disabled = over || thinking || !game.ucis.length;
@@ -268,14 +291,34 @@ function mountVariant(app, cfg) {
       board.move(uci);
       return afterMove();
     }
+    if (sofaFog) return cover(side);
     if (!solo && cfg.flip && board.orientation !== side) { board.cg.toggleOrientation(); sfx('whoosh'); }
     board.setUser(side);
     if (game.ucis.length) talk(turnText(side), 'happy');
   }
+
+  // one phone, Fog of War: hide the board until the next player taps in
+  function cover(side) {
+    board.setUser(null);
+    const el = document.createElement('div');
+    el.className = 'fog-cover';
+    el.innerHTML = `<p class="kicker">${L('Kabut Perang', 'Fog of War')}</p><h3>${L(`Giliran ${sideName(side)}`, `${sideName(side)} to move`)}</h3>
+      <p>${L(`Oper HP ke pemain ${sideName(side)}. Yang lain jangan ngintip!`, `Pass the phone to ${sideName(side)}. Everyone else, no peeking!`)}</p>
+      <button class="btn primary big">${icon('eye')} ${L('Aku siap', "I'm ready")}</button>`;
+    board.wrap.append(el);
+    talk(L(`Giliran <b>${sideName(side)}</b>. Tap <b>Aku siap</b> kalau HP-nya udah di tanganmu.`, `<b>${sideName(side)}</b> to move. Tap <b>I'm ready</b> once you hold the phone.`), 'think');
+    el.querySelector('button').onclick = () => {
+      el.remove();
+      board.viewer = side;
+      if (board.orientation !== side) board.cg.toggleOrientation();
+      board.setUser(side);
+      talk(L(`Giliranmu, <b>${sideName(side)}</b>.`, `Your move, <b>${sideName(side)}</b>.`), 'happy');
+    };
+  }
   board.onMove = () => afterMove();
   function afterMove() {
     cfg.onSave?.(game.ucis);
-    variantStamp(game, board.wrap);
+    if (!v.fog) variantStamp(game, board.wrap); // in the fog a shout would give the hidden move away
     nextTurn();
   }
 
@@ -283,6 +326,8 @@ function mountVariant(app, cfg) {
   function finish(resigned = null) {
     if (over) return;
     over = true;
+    board.wrap.querySelector('.fog-cover')?.remove();
+    board.viewer = null; // the fog lifts: everyone sees how it really stood
     board.setUser(null);
     const r = game.result || { winner: other(resigned), reason: 'resign' };
     const why = VREASON()[r.reason] || r.reason;

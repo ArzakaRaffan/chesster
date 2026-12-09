@@ -23,6 +23,7 @@ import { accountScreen, initAccount, session } from './account.js';
 import { learnScreen } from './learn.js';
 import { climbScreen } from './climb.js';
 import { partyScreen } from './party.js';
+import { bugScreen } from './bugscreen.js';
 import { VARIANTS } from './variants.js';
 import { archiveScreen } from './watch.js';
 import { reviewScreen } from './review.js';
@@ -66,6 +67,7 @@ function markNav() {
   if (name === 'online') name = 'play';
   if (name === 'paper') name = 'archive';
   if (name === 'review') name = 'play';
+  if (name === 'bug') name = 'party';
   rail.querySelectorAll('nav a').forEach((a) => a.classList.toggle('on', a.dataset.r === name));
 }
 // Mute lives in the rail (and on the home hero on phones); everything else is in #/settings.
@@ -161,7 +163,7 @@ function home(el) {
   return null;
 }
 
-const routes = { '': home, path: pathScreen, play: playScreen, party: partyScreen, online: onlineScreen, account: accountScreen, puzzles: puzzleScreen, learn: learnScreen, climb: climbScreen, archive: archiveScreen, paper: paperScreen, review: reviewScreen,
+const routes = { '': home, path: pathScreen, play: playScreen, party: partyScreen, bug: bugScreen, online: onlineScreen, account: accountScreen, puzzles: puzzleScreen, learn: learnScreen, climb: climbScreen, archive: archiveScreen, paper: paperScreen, review: reviewScreen,
   settings: (el) => settingsScreen(el, (k) => { if (k === 'lang') { renderRail(); route(); } }) };
 
 let cleanup = null;

@@ -187,6 +187,25 @@ for (let i = 0; i < 200; i++) {
 assert.equal(playAll('koth', [bestMove({ variant: 'koth', fen: '8/8/8/8/8/4K3/8/k7 w - - 0 1', level: 'medium', rand })], '8/8/8/8/8/4K3/8/k7 w - - 0 1').result?.reason, 'hill', 'bot takes a winning move');
 console.log(`ok: ${VARIANTS.length} party variants, rules + bot checked`);
 
+// Fog of War: no check, the king can be taken. Bughouse: captures cross boards, a blockable check is no mate.
+import { fogView } from '../src/variants.js';
+import { Bughouse, bugMated } from '../src/bughouse.js';
+const fog = playAll('fog', ['e2e4', 'f7f6', 'd1h5']);
+assert.equal(fog.play('a7a6'), 'a6', 'fog: you may ignore a check you cannot see');
+assert.deepEqual([fog.play('h5e8'), fog.result], ['Qxe8#', { winner: 'white', reason: 'king' }]);
+assert.equal(fogView(playAll('fog', ['e2e4']).pos, 'black').fen.split(' ')[0], 'rnbqkbnr/pppppppp/8/8/8/8/8/8', 'fog: black sees none of white');
+const bug = new Bughouse();
+for (const uci of ['f2f3', 'e7e5', 'g2g4', 'd8h4']) assert.ok(bug.play(0, uci), uci);
+assert.deepEqual([bug.result, bug.stuck(0), bug.boards[0].sans.at(-1)], [null, true, 'Qh4+'], 'bughouse: blockable check means wait, not mate');
+for (const uci of ['e2e4', 'd7d5', 'b1c3', 'd5e4']) assert.ok(bug.play(1, uci), uci);
+assert.deepEqual([bug.boards[0].pos.pockets.white.pawn, bug.boards[1].pos.pockets.black.pawn], [1, 0], 'bughouse: the taken pawn goes to the partner');
+assert.deepEqual([bug.stuck(0), bug.play(0, 'P@g3')], [false, 'P@g3']);
+assert.equal(bugMated(positionOf('crazyhouse', 'r5rk/5Npp/8/8/8/8/8/6K1[] b - - 0 1')), true, 'bughouse: knight mate cannot be blocked');
+assert.equal(bugMated(positionOf('crazyhouse', 'R6k/5ppp/8/8/8/8/8/6K1[] b - - 0 1')), false, 'bughouse: back-rank check with a gap waits for a drop');
+bug.lose(1, 'black', 'resign');
+assert.deepEqual([bug.result.winner, bug.play(0, 'e8e7')], [1, null], 'bughouse: resigning on board 1 as black loses for team 0');
+console.log('ok: fog of war + bughouse rules');
+
 // game review grading: labels, missed mates, accuracy weighting, and the material line in explanations
 import { judge, missedMate, moveAcc, gameAcc, volatility, terminal } from '../src/grading.js';
 import { lineAfter } from '../src/coach.js';

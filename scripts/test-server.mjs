@@ -150,6 +150,64 @@ h1.send({ t: 'invite', tc: '3+2', variant: 'no-such-thing' });
 assert.equal((await h1.next('invite')).variant, 'standard', 'unknown variant falls back to normal chess');
 h1.send({ t: 'cancel' }); await h1.next('idle');
 
+// Fog of War: each side only gets its own view, the game is revealed at the end
+const f1 = client({ guest: 'guest-token-five-1234567', name: 'Fia' }), f2 = client({ guest: 'guest-token-six-12345678', name: 'Fox' });
+await Promise.all([f1.open, f2.open]);
+await f1.next('hello'); await f2.next('hello');
+f1.send({ t: 'invite', tc: '3+2', color: 'white', variant: 'fog' });
+f2.send({ t: 'join', code: (await f1.next('invite')).code });
+const [fw, fb] = await Promise.all([f1.next('game'), f2.next('game')]);
+assert.equal(fb.view.fen.split(' ')[0], 'rnbqkbnr/pppppppp/8/8/8/8/8/8', 'black cannot see the white army');
+assert.equal(fw.view.fen.split(' ')[2], 'KQ', "white does not learn black's castling rights");
+assert.deepEqual([fw.moves, fb.moves], [[], []]);
+f1.send({ t: 'move', uci: 'e2e4' });
+const [mw, mb] = await Promise.all([f1.next('move'), f2.next('move')]);
+assert.deepEqual([mw.sans, mb.sans, mb.uci, mb.san], [['e4'], [null], undefined, undefined], "black is told a move happened, not which");
+for (const [c, uci] of [[f2, 'f7f6'], [f1, 'd1h5'], [f2, 'e8f7']]) { c.send({ t: 'move', uci }); await f1.next('move'); await f2.next('move'); }
+f1.send({ t: 'move', uci: 'h5f7' });
+const fend = await f2.next('end');
+assert.deepEqual([fend.result, fend.reason, fend.reveal.moves.length], ['1-0', 'king', 5], 'taking the king wins, then the fog lifts');
+
+// Bughouse room: seats, bot fill, two boards in one move order, team result
+const q1 = client({ guest: 'guest-token-bug-one-12345', name: 'Ana' }), q2 = client({ guest: 'guest-token-bug-two-12345', name: 'Bob' });
+const q3 = client({ guest: 'guest-token-bug-three-1234', name: 'Cia' }), q4 = client({ guest: 'guest-token-bug-four-12345', name: 'Dio' });
+await Promise.all([q1.open, q2.open, q3.open, q4.open]);
+await Promise.all([q1, q2, q3, q4].map((c) => c.next('hello')));
+q2.send({ t: 'bug-join', code: 'nope00' });
+assert.equal((await q2.next('error')).code, 'invite_gone');
+q1.send({ t: 'bug-new', tc: '3+2', color: 'white', level: 'easy' });
+const room = await q1.next('bug');
+assert.deepEqual([room.seat, room.host, room.started], [0, true, false]);
+q2.send({ t: 'bug-join', code: room.code });
+assert.equal((await q2.next('bug')).seat, 3, "first guest gets the host's partner seat");
+q3.send({ t: 'bug-join', code: room.code });
+assert.equal((await q3.next('bug')).seat, 1);
+q3.send({ t: 'bug-seat', seat: 2 });
+assert.equal((await q3.next('bug')).seat, 2, 'free seats can be swapped before the start');
+q3.send({ t: 'bug-start' }); // only the host starts
+q1.send({ t: 'bug-start' });
+const [st1] = await Promise.all([q1, q2, q3].map(async (c) => { for (;;) { const m = await c.next('bug'); if (m.started) return m; } }));
+assert.deepEqual([st1.seats[1], st1.clock], [{ bot: true }, [180000, 180000, 180000, 180000]], 'empty seat 1 became a bot');
+q4.send({ t: 'bug-join', code: room.code });
+assert.equal((await q4.next('error')).code, 'bug_started');
+const moveOn = async (c, board) => { for (;;) { const m = await c.next('bug-move'); if (m.board === board) return m; } };
+q1.send({ t: 'bug-move', uci: 'e2e4' });
+assert.equal((await moveOn(q2, 0)).uci, 'e2e4', 'board 0 moves reach the other board');
+q1.send({ t: 'bug-move', uci: 'd2d4' }); // the bot is to move there now
+assert.equal((await q1.next('bug')).log.length >= 1, true, 'out-of-turn move: resync');
+const botMove = await moveOn(q1, 0);
+assert.match(botMove.uci, /^[a-h][1-8][a-h][1-8]/, 'the bot answers on board 0');
+for (const [c, uci] of [[q3, 'e2e4'], [q2, 'd7d5'], [q3, 'e4d5']]) { c.send({ t: 'bug-move', uci }); await moveOn(q1, 1); }
+q2.send({ t: 'bug-move', uci: 'P@e6' }); // Bob's pawn was sent to the bot's pocket, Bob has none
+const sync2 = await q2.next('bug');
+assert.equal(sync2.log.filter(([b]) => b === 1).length, 3, 'drop from an empty pocket refused');
+q3.ws.close();
+const seen = await q1.next('bug-seats');
+assert.equal(seen.seats[2].online, false, 'teammates see who dropped out');
+q2.send({ t: 'bug-resign' });
+const bend = await q1.next('bug-end');
+assert.deepEqual([bend.result.winner, bend.result.reason, bend.result.board], [1, 'resign', 1], 'resigning loses for the whole team');
+
 // logout + delete
 assert.equal((await api('/api/auth/logout', { method: 'POST', body: {}, cookie: cb })).status, 200);
 assert.equal((await (await api('/api/me', { cookie: cb })).json()).user, null, 'logged out');
@@ -157,5 +215,5 @@ assert.equal((await api('/api/me/delete', { method: 'POST', body: {}, cookie: ca
 assert.equal((await api('/api/u/Alice_1')).status, 404, 'account deleted');
 
 console.log = log;
-console.log('ok: server security, email login, progress sync, matchmaking, legal-move checks, mate, invite, Elo, rematch, variants, delete');
+console.log('ok: server security, email login, progress sync, matchmaking, legal-move checks, mate, invite, Elo, rematch, variants, fog of war, bughouse, delete');
 process.exit(0);
