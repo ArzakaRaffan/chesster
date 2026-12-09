@@ -568,3 +568,15 @@ h1.paper-head { font-size: clamp(2rem, 5.2vw, 3.6rem); line-height: 1.02; margin
 .pz-daily .tile-ic { color: var(--red); }
 .pz-daily small { color: var(--red); }
 .pz-daily small b { color: var(--text); }
+.pgn-form + .pgn-form { margin-top: 26px; padding-top: 18px; border-top: 2px solid var(--ink); }
+.fen-form input { min-width: 0; width: 100%; font: .85rem var(--mono); text-transform: none; letter-spacing: 0; }
+.page:has(.pgn-form) { overflow-y: auto; overscroll-behavior: contain; }
+.page:has(.pgn-form) > * { flex: none; }
+
+/* #/analysis: engine lines over the controls */
+.an-lines { list-style: none; margin: 0; padding: 0; flex: none; display: flex; flex-direction: column; gap: 4px; font: .8rem/1.4 var(--mono); }
+.an-lines li { display: flex; gap: 8px; min-width: 0; }
+.an-lines li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.an-lines b { flex: none; min-width: 4.2em; }
+.an-fen { flex: none; }
+.an-fen input { min-width: 0; font: .72rem var(--mono); text-transform: none; letter-spacing: 0; }

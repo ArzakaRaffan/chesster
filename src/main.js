@@ -28,6 +28,7 @@ import { bugScreen } from './bugscreen.js';
 import { VARIANTS } from './variants.js';
 import { archiveScreen } from './watch.js';
 import { reviewScreen } from './review.js';
+import { analysisScreen } from './analysis.js';
 import { pathScreen, currentUnit, dueUnits, dueRedo } from './path.js';
 import { UNITS } from './data/curriculum.js';
 import { ARCHIVE } from './data/archive.js';
@@ -68,7 +69,7 @@ function markNav() {
   let name = location.hash.replace(/^#\/?/, '').split('/')[0];
   if (name === 'online') name = 'play';
   if (name === 'paper') name = 'archive';
-  if (name === 'review' || name === 'leaderboard' || name === 'u') name = 'play';
+  if (name === 'review' || name === 'analysis' || name === 'leaderboard' || name === 'u') name = 'play';
   if (name === 'bug') name = 'party';
   rail.querySelectorAll('nav a').forEach((a) => a.classList.toggle('on', a.dataset.r === name));
 }
@@ -165,7 +166,7 @@ function home(el) {
   return null;
 }
 
-const routes = { '': home, path: pathScreen, play: playScreen, party: partyScreen, bug: bugScreen, online: onlineScreen, account: accountScreen, leaderboard: leaderboardScreen, u: profileScreen, puzzles: puzzleScreen, learn: learnScreen, climb: climbScreen, archive: archiveScreen, paper: paperScreen, review: reviewScreen,
+const routes = { '': home, path: pathScreen, play: playScreen, party: partyScreen, bug: bugScreen, online: onlineScreen, account: accountScreen, leaderboard: leaderboardScreen, u: profileScreen, puzzles: puzzleScreen, learn: learnScreen, climb: climbScreen, archive: archiveScreen, paper: paperScreen, review: reviewScreen, analysis: analysisScreen,
   settings: (el) => settingsScreen(el, (k) => { if (k === 'lang') { renderRail(); route(); } }) };
 
 let cleanup = null;

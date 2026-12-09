@@ -518,7 +518,7 @@ function setup(app) {
         ${sel.legend && levelsOf(sel).length ? `<p class="muted small">${L('Kekuatan lawan (opening & gayanya tetap sama)', 'Strength (same openings and style)')}</p><div class="seg" data-k="level">${levelsOf(sel).map((x) => `<button data-v="${x}" class="${level === x ? 'on' : ''}">${x}</button>`).join('')}<button data-v="" class="${level ? '' : 'on'}">${L('Asli', 'Full')}</button></div>` : ''}
         ${tcPicker(tc)}
         <div class="seg" data-k="help"><button data-v="1" class="${assisted ? 'on' : ''}">${icon('buoy')}${L('Dibantu', 'Assisted')}</button><button data-v="0" class="${assisted ? '' : 'on'}">${icon('fire')}${L('Tanpa bantuan', 'No help')}</button></div>
-        <p class="muted small"><span class="help-note">${helpNote()}</span> <a class="link" href="#/leaderboard">${L('Klasemen', 'Standings')}</a> · <a class="link" href="#/review/new">${L('Analisis PGN', 'Review a PGN')}</a></p>
+        <p class="muted small"><span class="help-note">${helpNote()}</span> <a class="link" href="#/leaderboard">${L('Klasemen', 'Standings')}</a> · <a class="link" href="#/review/new">${L('Analisis', 'Analysis')}</a></p>
       </div>
       <button class="btn primary big shine" data-go>${icon('play')} ${L('Mulai main', 'Start game')}</button>`;
   };

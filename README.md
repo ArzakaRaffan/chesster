@@ -3,11 +3,12 @@
 Game belajar catur buat naik dari ~400 ke 1000+ ELO, plus main online lawan manusia. Desktop & mobile, ID + EN. Bisa di-install (PWA); main lawan bot, puzzle, dan pelajaran tetap jalan offline.
 
 - **Belajar**: 11 pelajaran interaktif (termasuk baca notasi), latihan petak, opening trainer, middlegame, latihan mat, Kelas Master.
-- **Puzzle**: ±3.000 puzzle asli dari [database Lichess](https://database.lichess.org/#puzzles) (CC0), 18 tema, rating 400–2200, tiap salah dijelasin.
+- **Puzzle**: ±3.000 puzzle asli dari [database Lichess](https://database.lichess.org/#puzzles) (CC0), 18 tema, rating 400–2200, tiap salah dijelasin. Puzzle harian (sama buat semua orang) plus streak.
 - **Kurikulum**: unit per pola, latihan terbimbing, ujian, ulangan berjarak.
 - **Main vs Bot**: 15 bot + 49 legenda, coach Pino, timer bullet/blitz/rapid. Game tanpa bantuan dapet rating bot (Glicko), game dibantu nggak dihitung.
 - **Pesta**: 10 varian (3 Skak, Raja Bukit, Perang Pion, Acak 960, Titip Bidak, Atom, Catur Terbalik, Balap Raja, Gerombolan Pion, Kabut Perang), Hand & Brain 2v2, Bughouse 2v2 di dua papan, dan Tur Varian. Main berdua di satu HP, lawan bot, atau undang teman lewat link (unrated, server tetap jadi wasit). Kabut Perang online: server cuma ngirim apa yang kelihatan buat tiap pemain. Bughouse online: room 4 kursi lewat link, kursi kosong dimainin bot di server. Aturannya dari [chessops](https://github.com/niklasf/chessops).
 - **Online**: cari lawan otomatis (matchmaking per waktu), undang teman lewat link, rating Glicko-1 kayak chess.com (rating + RD, tanda ? kalo masih sementara), klasemen online dan lawan bot di `#/leaderboard`. Server yang jadi wasit (cek langkah + jam), jadi nggak bisa dicurangi dari browser.
+- **Analisis**: review Stockfish buat game lawan bot, game online (dari layar akhir atau profil), atau PGN tempelan. Papan analisis bebas dari posisi/FEN mana aja, 3 jalur terbaik. Di desktop langkah bisa diketik (`e4`, `Nf3`).
 - **Akun**: login Google atau link email (tanpa password). Progres sinkron antar-device. Tanpa akun tetap bisa main semua (online sebagai tamu, unrated).
 
 ```bash

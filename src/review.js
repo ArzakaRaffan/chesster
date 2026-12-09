@@ -9,6 +9,7 @@ import { openingName } from './data/book.js';
 import { store, save } from './store.js';
 import { esc } from './online.js';
 import { api } from './account.js';
+import { analysisHref } from './analysis.js';
 import { findBot } from './play.js';
 import { say } from './mascot.js';
 import { L } from './i18n.js';
@@ -110,13 +111,20 @@ function fetchGame(app, id, side) {
 function pasteScreen(app) {
   let color = 'white';
   app.innerHTML = `<section class="page"><div class="page-head"><a href="#/play" class="back" aria-label="${L('Kembali', 'Back')}">${icon('left')}</a>
-      <div class="grow"><p class="kicker">${L('Analisis', 'Analysis')}</p><h1>${L('Analisis PGN', 'Review a PGN')}</h1></div></div>
+      <div class="grow"><p class="kicker">PGN · FEN</p><h1>${L('Analisis', 'Analysis')}</h1></div></div>
     <form class="pgn-form">
       <p class="lede">${L('Tempel PGN dari game mana aja (Lichess, Chess.com, turnamen), terus Stockfish nilai tiap langkah.', 'Paste a PGN from any game (Lichess, Chess.com, a tournament) and Stockfish grades every move.')}</p>
       <label class="field">PGN<textarea name="pgn" rows="9" spellcheck="false" autocomplete="off"></textarea></label>
       <div class="field">${L('Kamu main sebagai', 'You played')}<div class="seg"><button type="button" class="on" data-c="white">${L('Putih', 'White')}</button><button type="button" data-c="black">${L('Hitam', 'Black')}</button></div></div>
       <p class="bad-note" hidden></p>
       <button class="btn primary big">${icon('chart')} ${L('Analisis', 'Review')}</button>
+    </form>
+    <form class="pgn-form fen-form">
+      <h2>${L('Papan analisis', 'Analysis board')}</h2>
+      <p class="lede">${L('Gerakin bidak bebas buat dua sisi, Stockfish nunjukin tiga langkah terbaik. Kosongin FEN buat mulai dari awal.', 'Move freely for both sides while Stockfish shows its top three moves. Leave the FEN empty to start from the beginning.')}</p>
+      <label class="field">FEN<input name="fen" autocomplete="off" spellcheck="false"></label>
+      <p class="bad-note" hidden></p>
+      <button class="btn big">${icon('target')} ${L('Buka papan', 'Open the board')}</button>
     </form></section>`;
   const form = app.querySelector('.pgn-form');
   form.querySelector('.seg').onclick = (e) => {
@@ -133,6 +141,18 @@ function pasteScreen(app) {
     } catch {
       bad.hidden = false;
       bad.textContent = L('PGN-nya nggak kebaca, atau langkahnya kurang dari dua. Cek lagi ya.', "That PGN can't be read, or it has fewer than two moves. Check it again.");
+    }
+  };
+  const fenForm = app.querySelector('.fen-form');
+  fenForm.onsubmit = (e) => {
+    e.preventDefault();
+    const fen = fenForm.fen.value.trim() || new Chess().fen();
+    try {
+      location.hash = analysisHref(new Chess(fen).fen());
+    } catch {
+      const bad = fenForm.querySelector('.bad-note');
+      bad.hidden = false;
+      bad.textContent = L('FEN-nya nggak valid.', "That FEN isn't valid.");
     }
   };
   form.pgn.focus();
@@ -282,7 +302,7 @@ export function reviewScreen(app, id, gameId, side) {
       ${m.acc != null ? `<p>${L(`Main kayak pemain sekitar <b>${perf(m.acc)}</b>`, `You played like a <b>${perf(m.acc)}</b>`)} <span class="muted">(${L('perkiraan', 'estimate')})</span>. ${parts.join(' ')}</p>` : `<p>${parts.join(' ')}</p>`}
       <table class="rv-tab"><thead><tr><th>${youAvatar()}<b>${pct(m.acc)}</b></th><th>${L('Akurasi', 'Accuracy')}</th><th><b>${pct(o.acc)}</b>${botAv}</th></tr></thead>
       <tbody>${rows}</tbody><tfoot>${ph}</tfoot></table>
-      <button class="link small" data-copy>${icon('paper')} ${L('Salin PGN', 'Copy PGN')}</button>`, mood);
+      <div class="row"><button class="link small" data-copy>${icon('paper')} ${L('Salin PGN', 'Copy PGN')}</button><a class="link small" href="${analysisHref(fens[N])}">${icon('target')} ${L('Papan analisis', 'Analysis board')}</a></div>`, mood);
     board.setLayer('rv', []);
   }
 
