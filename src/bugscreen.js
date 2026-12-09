@@ -201,6 +201,7 @@ const ERRORS = () => ({
   invite_gone: L('Room-nya udah nggak ada. Minta link baru ke temanmu.', 'That room is gone. Ask your friend for a new link.'),
   bug_started: L('Game di room ini udah mulai.', 'The game in this room has already started.'),
   bug_full: L('Room-nya udah penuh, empat kursi terisi.', 'The room is full, all four seats are taken.'),
+  busy: L('Server lagi penuh. Coba mulai lagi sebentar lagi.', 'The server is full right now. Try starting again in a bit.'),
   in_game: L('Kamu masih di game lain.', "You're still in another game."),
   slow_down: L('Pelan-pelan, coba lagi sebentar.', 'Slow down, try again in a bit.'),
 });
@@ -220,6 +221,7 @@ function bugOnline(app, code) {
     if (m.t === 'hello') return conn.send(room || code ? { t: 'bug-join', code: room?.code || code } : { t: 'bug-new', kind: cfg.kind, tc: cfg.tc || '', color: cfg.color, level: cfg.level });
     if (m.t === 'bug') {
       room = m;
+      error = '';
       if (location.hash !== `#/bug/online/${m.code}`) history.replaceState(null, '', `#/bug/online/${m.code}`);
       view?.destroy();
       view = !m.started ? null : m.kind === 'hb' ? hbGame(app, m, conn) : bugGame(app, m, conn);
@@ -227,7 +229,11 @@ function bugOnline(app, code) {
       return;
     }
     if (view && ['bug-move', 'bug-pick', 'bug-end', 'bug-seats'].includes(m.t)) return view.on(m);
-    if (m.t === 'error') { error = ERRORS()[m.code] || m.code; view?.destroy(); view = null; room = null; drawLobby(); }
+    if (m.t === 'error') {
+      error = ERRORS()[m.code] || m.code;
+      if (m.code !== 'busy' || !room) { view?.destroy(); view = null; room = null; } // a full server only refuses the start: the lobby stays
+      drawLobby();
+    }
   }
 
   function drawLobby() {

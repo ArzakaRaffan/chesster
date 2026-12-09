@@ -1,8 +1,8 @@
 // Accounts: Google sign-in and passwordless email links. Sessions are random tokens in an HttpOnly
 // cookie; only their SHA-256 is stored, so a leaked database can't be used to log in.
-import { db, freeName, PUBLIC_USER } from './db.js';
+import { db, freeName, PUBLIC_USER, tx, botStanding } from './db.js';
 import { rdNow, DRIFT, PROVISIONAL, HISTORY } from '../src/glicko.js';
-import { env, ORIGIN, PROD, rand, sha, now, cookies, setCookie, send, redirect, readBody, limited, ipOf, HttpError, NAME_RE } from './util.js';
+import { env, ORIGIN, PROD, rand, sha, now, cookies, setCookie, send, redirect, readBody, limited, ipOf, HttpError, NAME_RE, nameForm, okName } from './util.js';
 
 const DAY = 864e5;
 const SESSION_DAYS = 30;
@@ -13,12 +13,9 @@ export function userOf(req) {
   if (!sid || sid.length > 100) return null;
   return db.prepare(`SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.hash = ? AND s.expires > ?`).get(sha(sid), now()) || null;
 }
-// bot ratings live in the synced progress, reported by the client: not tamper-proof, so only sane values count
-const BOT_RATINGS = `SELECT * FROM (SELECT users.id, name, json_extract(data, '$.botRating.r') AS rating, json_extract(data, '$.botRating.rd') AS rd,
-    json_extract(data, '$.botRating.n') AS games, json_extract(data, '$.botRating.at') AS at
-  FROM progress JOIN users ON users.id = progress.user_id)
-  WHERE typeof(rating) = 'integer' AND rating BETWEEN 100 AND 3500 AND typeof(rd) = 'integer' AND rd BETWEEN 30 AND 350 AND typeof(games) = 'integer' AND games > 0
-    AND (at IS NULL OR typeof(at) = 'integer')`;
+// bot ratings come from synced progress (see botStanding in db.js)
+// (a subquery, so rating / rd below mean the bot columns and not the users table's own online ones)
+const BOT_RATINGS = 'SELECT * FROM (SELECT id, name, bot_rating AS rating, bot_rd AS rd, bot_games AS games, bot_at AS at FROM users) WHERE rating IS NOT NULL';
 const standing = (u, t) => ({ id: u.id, name: u.name, rating: u.rating, rd: rdNow(u.rd, u.at, t), games: u.games });
 const me = (u) => (u ? { id: u.id, name: u.name, email: u.email, rating: u.rating, rd: rdNow(u.rd, u.rated_at), games: u.games, wins: u.wins, losses: u.losses, draws: u.draws, google: !!u.google_sub } : null);
 
@@ -66,8 +63,8 @@ export async function authRoutes(req, res, url) {
   if (p === '/api/me' && m === 'POST') {
     const u = userOf(req);
     if (!u) throw new HttpError(401, 'login');
-    const { name } = await readBody(req);
-    if (!NAME_RE.test(String(name || ''))) throw new HttpError(400, 'bad_name');
+    const name = nameForm((await readBody(req)).name);
+    if (!okName(name)) throw new HttpError(400, 'bad_name');
     if (limited(`name:${u.id}`, 5, 3600_000)) throw new HttpError(429, 'slow_down');
     const taken = db.prepare('SELECT id FROM users WHERE name = ?').get(name);
     if (taken && taken.id !== u.id) throw new HttpError(409, 'name_taken');
@@ -161,7 +158,11 @@ export async function authRoutes(req, res, url) {
       const { data } = await readBody(req, 512 * 1024);
       if (!data || typeof data !== 'object' || Array.isArray(data)) throw new HttpError(400, 'bad_data');
       const t = now();
-      db.prepare('INSERT INTO progress (user_id, data, updated) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET data = excluded.data, updated = excluded.updated').run(u.id, JSON.stringify(data), t);
+      const bot = botStanding(data.botRating) || [null, null, null, null];
+      tx(() => {
+        db.prepare('INSERT INTO progress (user_id, data, updated) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET data = excluded.data, updated = excluded.updated').run(u.id, JSON.stringify(data), t);
+        db.prepare('UPDATE users SET bot_rating = ?, bot_rd = ?, bot_games = ?, bot_at = ? WHERE id = ?').run(...bot, u.id);
+      });
       return send(res, 200, { updated: t }), true;
     }
   }

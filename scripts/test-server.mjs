@@ -17,7 +17,10 @@ console.log = (...a) => { const m = String(a.join(' ')).match(/https?:\/\/\S+ver
 const old = new DatabaseSync(process.env.DB_PATH);
 old.exec(`CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT UNIQUE, google_sub TEXT UNIQUE, name TEXT NOT NULL UNIQUE COLLATE NOCASE,
   rating INTEGER NOT NULL DEFAULT 800, games INTEGER NOT NULL DEFAULT 0, wins INTEGER NOT NULL DEFAULT 0, losses INTEGER NOT NULL DEFAULT 0, draws INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL);
-  INSERT INTO users (name, rating, created) VALUES ('Oldtimer', 1234, 1);`);
+  INSERT INTO users (name, rating, created) VALUES ('Oldtimer', 1234, 1);
+  CREATE TABLE progress (user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, data TEXT NOT NULL, updated INTEGER NOT NULL);`);
+// its bot rating sits only in the progress blob, and must be copied into the new columns
+old.prepare('INSERT INTO progress (user_id, data, updated) VALUES (1, ?, 1)').run(JSON.stringify({ botRating: { r: 1111, rd: 90, n: 4, at: Date.now() } }));
 old.close();
 await import('../server/index.js');
 await new Promise((r) => setTimeout(r, 200));
@@ -53,6 +56,9 @@ assert.equal(meA.rating, 800);
 assert.equal((await api('/api/me', { method: 'POST', body: { name: '<script>' }, cookie: ca })).status, 400, 'names are validated');
 assert.equal((await api('/api/me', { method: 'POST', body: { name: 'Alice_1' }, cookie: ca })).status, 200);
 assert.equal((await api('/api/me', { method: 'POST', body: { name: 'alice_1' }, cookie: cb })).status, 409, 'names are unique, case-insensitive');
+assert.equal((await api('/api/me', { method: 'POST', body: { name: 'Ａlice_1' }, cookie: cb })).status, 409, 'full-width letters fold to the same name');
+assert.equal((await api('/api/me', { method: 'POST', body: { name: 'Аlice_1' }, cookie: cb })).status, 400, 'a Cyrillic look-alike mixed into a Latin name is refused');
+assert.equal((await api('/api/me', { method: 'POST', body: { name: 'Борис' }, cookie: cb })).status, 200, 'one script alone is fine');
 assert.equal((await api('/api/progress', { method: 'PUT', body: { data: { puzzleRating: 777 } }, cookie: ca })).status, 200);
 assert.equal((await (await api('/api/progress', { cookie: ca })).json()).data.puzzleRating, 777);
 
@@ -120,10 +126,12 @@ const board = (await (await api('/api/leaderboard')).json()).players;
 assert.deepEqual(board.map((p) => [p.name, p.rating, p.rd]), [['Alice_1', 962, 290], [board[1].name, 638, 290]]);
 assert.equal((await (await api('/api/me', { cookie: ca })).json()).user.rd, 290);
 assert.deepEqual((({ rating, rd }) => [rating, rd])((await (await api('/api/u/Oldtimer')).json()).user), [1234, 350], 'old users keep rating, get rd 350');
+assert.deepEqual((({ rating, games }) => [rating, games])((await (await api('/api/u/Oldtimer')).json()).bot), [1111, 4], 'old bot ratings move into their columns');
 // bot standings come from synced progress; junk values stay off the list
 await api('/api/progress', { method: 'PUT', body: { data: { botRating: { r: '9999', rd: 50, n: 3 } } }, cookie: ca });
 await api('/api/progress', { method: 'PUT', body: { data: { botRating: { r: 1100, rd: 200, n: 3, at: Date.now() } } }, cookie: cb });
-assert.deepEqual((await (await api('/api/leaderboard')).json()).bots.map((p) => [p.name, p.rating, p.rd, p.games]), [[board[1].name, 1100, 200, 3]]);
+// Oldtimer (rd 90, settled) ranks above bob (rd 200, provisional) whatever the numbers
+assert.deepEqual((await (await api('/api/leaderboard')).json()).bots.map((p) => [p.name, p.rating, p.rd, p.games]), [['Oldtimer', 1111, 90, 4], [board[1].name, 1100, 200, 3]]);
 // idle time grows rd: a settled 962 untouched for a year is provisional again and drops below a fresh settled 638
 const side = new DatabaseSync(process.env.DB_PATH);
 side.prepare('UPDATE users SET rd = 50, rated_at = ? WHERE name = ?').run(Date.now() - 365 * 864e5, 'Alice_1');
@@ -281,6 +289,15 @@ hb1.send({ t: 'bug-resign' });
 const hend = await hb2.next('bug-end');
 assert.deepEqual([hend.result.winner, hend.result.reason], [1, 'resign'], 'White resigned: team 1 wins');
 
+// a new guest id is free, so open rooms are capped per IP (bots think on the server thread)
+const crowd = Array.from({ length: 5 }, (_, i) => client({ guest: `guest-token-crowd-${i}-123456`, name: `C${i}` }));
+await Promise.all(crowd.map((c) => c.open));
+await Promise.all(crowd.map((c) => c.next('hello')));
+for (const c of crowd.slice(0, 4)) { c.send({ t: 'bug-new', tc: '' }); await c.next('bug'); }
+crowd[4].send({ t: 'bug-new', tc: '' });
+assert.equal((await crowd[4].next('error')).code, 'slow_down', 'fifth open room from one IP is refused');
+crowd.forEach((c) => c.send({ t: 'bug-leave' }));
+
 // logout + delete
 assert.equal((await api('/api/auth/logout', { method: 'POST', body: {}, cookie: cb })).status, 200);
 assert.equal((await (await api('/api/me', { cookie: cb })).json()).user, null, 'logged out');
@@ -288,5 +305,5 @@ assert.equal((await api('/api/me/delete', { method: 'POST', body: {}, cookie: ca
 assert.equal((await api('/api/u/Alice_1')).status, 404, 'account deleted');
 
 console.log = log;
-console.log('ok: server security, email login, progress sync, matchmaking, legal-move checks, mate, invite, Elo, rematch, variants, fog of war, bughouse, hand & brain, delete');
+console.log('ok: server security, email login, progress sync, matchmaking, legal-move checks, mate, invite, Elo, rematch, variants, fog of war, bughouse, hand & brain, room caps, delete');
 process.exit(0);

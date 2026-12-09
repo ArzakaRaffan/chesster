@@ -42,6 +42,7 @@ db.exec(`
   );
   CREATE INDEX IF NOT EXISTS games_white ON games(white, created);
   CREATE INDEX IF NOT EXISTS games_black ON games(black, created);
+  CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user_id);
 `);
 
 // databases from before Glicko: everyone starts with a fresh deviation
@@ -49,6 +50,16 @@ const userCols = db.prepare('PRAGMA table_info(users)').all().map((c) => c.name)
 if (!userCols.includes('rd')) db.exec('ALTER TABLE users ADD COLUMN rd INTEGER NOT NULL DEFAULT 350; ALTER TABLE users ADD COLUMN rated_at INTEGER;');
 // ratings after each rated game, for the history chart (older games have none)
 if (!db.prepare('PRAGMA table_info(games)').all().some((c) => c.name === 'white_rating')) db.exec('ALTER TABLE games ADD COLUMN white_rating INTEGER; ALTER TABLE games ADD COLUMN black_rating INTEGER;');
+// the bot rating used to be read out of every progress blob on each leaderboard request; it now lives in
+// columns filled when progress syncs. Older databases copy it over once, with the same sanity checks.
+if (!userCols.includes('bot_rating')) {
+  db.exec(`ALTER TABLE users ADD COLUMN bot_rating INTEGER; ALTER TABLE users ADD COLUMN bot_rd INTEGER;
+    ALTER TABLE users ADD COLUMN bot_games INTEGER; ALTER TABLE users ADD COLUMN bot_at INTEGER;`);
+  for (const row of db.prepare('SELECT user_id, data FROM progress').all()) {
+    const bot = botStanding(JSON.parse(row.data).botRating);
+    if (bot) db.prepare('UPDATE users SET bot_rating = ?, bot_rd = ?, bot_games = ?, bot_at = ? WHERE id = ?').run(...bot, row.user_id);
+  }
+}
 
 // expired sessions / login links
 setInterval(() => {
@@ -66,3 +77,28 @@ export function freeName(want) {
 }
 
 export const PUBLIC_USER = 'id, name, rating, rd, games, wins, losses, draws, created';
+
+/** Run fn inside one transaction: all of its writes land, or none do. */
+export function tx(fn) {
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const out = fn();
+    db.exec('COMMIT');
+    return out;
+  } catch (e) {
+    db.exec('ROLLBACK');
+    throw e;
+  }
+}
+
+/**
+ * The client's bot rating { r, rd, n, at } as [rating, rd, games, at], or null when it isn't sane.
+ * It comes from synced progress, so it is not tamper-proof: these checks only keep junk off the board.
+ */
+export function botStanding(b) {
+  if (!b || typeof b !== 'object') return null;
+  const int = (x, lo, hi) => Number.isInteger(x) && x >= lo && x <= hi;
+  if (!int(b.r, 100, 3500) || !int(b.rd, 30, 350) || !int(b.n, 1, 1e6)) return null;
+  if (b.at != null && !int(b.at, 0, 8.64e15)) return null;
+  return [b.r, b.rd, b.n, b.at ?? null];
+}

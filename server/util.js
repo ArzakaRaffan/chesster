@@ -80,4 +80,13 @@ setInterval(() => { const t = now(); for (const [k, h] of hits) if (h.reset < t)
 
 /** Display names: letters/digits/_/- only, 3..20 chars, so they are safe anywhere and easy to type. */
 export const NAME_RE = /^[\p{L}\p{N}_-]{3,20}$/u;
-export const cleanName = (s) => String(s || '').normalize('NFKC').replace(/[^\p{L}\p{N}_-]/gu, '').slice(0, 20);
+// Latin, Cyrillic and Greek share look-alike letters ("Rаra" with a Cyrillic а), so a name may use only one of them
+const LOOKALIKE = [/\p{Script=Latin}/u, /\p{Script=Cyrillic}/u, /\p{Script=Greek}/u];
+export const mixedScript = (s) => LOOKALIKE.filter((re) => re.test(s)).length > 1;
+/** A typed name in the form it is stored and compared in: NFKC folds full-width and other look-alike forms. */
+export const nameForm = (s) => String(s || '').normalize('NFKC');
+export const okName = (s) => NAME_RE.test(s) && !mixedScript(s);
+export function cleanName(s) {
+  const out = nameForm(s).replace(/[^\p{L}\p{N}_-]/gu, '').slice(0, 20);
+  return mixedScript(out) ? '' : out;
+}
