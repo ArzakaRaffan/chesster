@@ -12,7 +12,7 @@ export function userOf(req) {
   if (!sid || sid.length > 100) return null;
   return db.prepare(`SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.hash = ? AND s.expires > ?`).get(sha(sid), now()) || null;
 }
-const me = (u) => (u ? { id: u.id, name: u.name, email: u.email, rating: u.rating, games: u.games, wins: u.wins, losses: u.losses, draws: u.draws, google: !!u.google_sub } : null);
+const me = (u) => (u ? { id: u.id, name: u.name, email: u.email, rating: u.rating, rd: u.rd, games: u.games, wins: u.wins, losses: u.losses, draws: u.draws, google: !!u.google_sub } : null);
 
 function startSession(res, userId) {
   const token = rand();
@@ -160,7 +160,14 @@ export async function authRoutes(req, res, url) {
 
   // ---- public ----
   if (p === '/api/leaderboard' && m === 'GET') {
-    return send(res, 200, { players: db.prepare(`SELECT ${PUBLIC_USER} FROM users WHERE games > 0 ORDER BY rating DESC LIMIT 50`).all() }), true;
+    // provisional ratings (rd over 110) rank below settled ones
+    const players = db.prepare(`SELECT ${PUBLIC_USER} FROM users WHERE games > 0 ORDER BY rd > 110, rating DESC LIMIT 50`).all();
+    // bot ratings live in the synced progress, reported by the client: not tamper-proof, so only sane values make the list
+    const bots = db.prepare(`SELECT * FROM (SELECT users.id, name, json_extract(data, '$.botRating.r') AS rating, json_extract(data, '$.botRating.rd') AS rd, json_extract(data, '$.botRating.n') AS games
+      FROM progress JOIN users ON users.id = progress.user_id)
+      WHERE typeof(rating) = 'integer' AND rating BETWEEN 100 AND 3500 AND typeof(rd) = 'integer' AND rd BETWEEN 30 AND 350 AND typeof(games) = 'integer' AND games > 0
+      ORDER BY rd > 110, rating DESC LIMIT 50`).all();
+    return send(res, 200, { players, bots }), true;
   }
   const prof = p.match(/^\/api\/u\/([^/]{1,120})$/);
   if (prof && m === 'GET') {

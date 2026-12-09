@@ -4,6 +4,7 @@ import { WebSocketServer } from 'ws';
 import { Chess } from 'chess.js';
 import { VariantGame, VARIANT, fogView } from '../src/variants.js';
 import { Bughouse, seatOf, seatAt } from '../src/bughouse.js';
+import { rate, aged } from '../src/glicko.js';
 import { bestMove } from '../src/varbot.js';
 import { db } from './db.js';
 import { userOf } from './auth.js';
@@ -73,8 +74,8 @@ function connect(ws, req) {
 }
 
 function hello(ws, user, m) {
-  let pid, name, rating = null, guest = !user;
-  if (user) { pid = `u${user.id}`; name = user.name; rating = user.rating; }
+  let pid, name, rating = null, rd = null, guest = !user;
+  if (user) { pid = `u${user.id}`; name = user.name; rating = user.rating; rd = user.rd; }
   else {
     const token = String(m.guest || '');
     if (token.length < 20 || token.length > 64) { ws.close(1008, 'guest'); return null; }
@@ -83,9 +84,9 @@ function hello(ws, user, m) {
   }
   let p = players.get(pid);
   if (p?.ws && p.ws !== ws) p.ws.close(4000, 'replaced'); // newest tab wins
-  p = Object.assign(p || { pid, game: null }, { name, rating, guest, userId: user?.id || null, ws });
+  p = Object.assign(p || { pid, game: null }, { name, rating, rd, guest, userId: user?.id || null, ws });
   players.set(pid, p);
-  sendTo(pid, { t: 'hello', me: { name, rating, guest }, online: players.size });
+  sendTo(pid, { t: 'hello', me: { name, rating, rd, guest }, online: players.size });
   if (p.game) { sendTo(pid, state(p.game, pid)); if (!p.game.over) sendTo(other(p.game, pid), { t: 'opp', online: true }); }
   if (p.bug) bugBack(p);
   return p;
@@ -264,32 +265,34 @@ function flag(g, side) {
   end(g, g.vg || canMate(g.chess, winner) ? (side ? '1-0' : '0-1') : '1/2-1/2', 'time');
 }
 
-const expected = (a, b) => 1 / (1 + 10 ** ((b - a) / 400));
 function end(g, result, reason) {
   if (g.over) return;
   clearTimeout(g.timer);
   g.over = { result, reason };
-  let ratings = null;
+  let ratings = null, rds = null;
   if (result !== 'aborted') {
     if (!g.vg) g.chess.setHeader('Result', result);
     const score = result === '1-0' ? 1 : result === '0-1' ? 0 : 0.5;
     if (g.rated) {
-      const rows = g.users.map((id) => db.prepare('SELECT rating, games FROM users WHERE id = ?').get(id));
+      const rows = g.users.map((id) => db.prepare('SELECT rating, rd, rated_at FROM users WHERE id = ?').get(id));
       if (rows.every(Boolean)) {
-        const k = (r) => (r.games < 30 ? 40 : 20); // provisional players move faster
-        const e = expected(rows[0].rating, rows[1].rating);
-        ratings = [Math.round(rows[0].rating + k(rows[0]) * (score - e)), Math.round(rows[1].rating + k(rows[1]) * ((1 - score) - (1 - e)))].map((r) => Math.max(100, r));
-        const upd = db.prepare('UPDATE users SET rating = ?, games = games + 1, wins = wins + ?, losses = losses + ?, draws = draws + ? WHERE id = ?');
-        upd.run(ratings[0], +(score === 1), +(score === 0), +(score === 0.5), g.users[0]);
-        upd.run(ratings[1], +(score === 0), +(score === 1), +(score === 0.5), g.users[1]);
-        [g.w, g.b].forEach((pid, i) => { const p = players.get(pid); if (p) p.rating = ratings[i]; });
+        const t = now();
+        // both sides rated from the pre-game numbers, rd grown by the idle time first
+        const pre = rows.map((u) => ({ r: u.rating, rd: aged(u.rd, u.rated_at ? (t - u.rated_at) / 864e5 : 0) }));
+        const post = [rate(pre[0], pre[1].r, pre[1].rd, score), rate(pre[1], pre[0].r, pre[0].rd, 1 - score)];
+        ratings = post.map((x) => x.r);
+        rds = post.map((x) => x.rd);
+        const upd = db.prepare('UPDATE users SET rating = ?, rd = ?, rated_at = ?, games = games + 1, wins = wins + ?, losses = losses + ?, draws = draws + ? WHERE id = ?');
+        upd.run(post[0].r, post[0].rd, t, +(score === 1), +(score === 0), +(score === 0.5), g.users[0]);
+        upd.run(post[1].r, post[1].rd, t, +(score === 0), +(score === 1), +(score === 0.5), g.users[1]);
+        [g.w, g.b].forEach((pid, i) => { const p = players.get(pid); if (p) { p.rating = post[i].r; p.rd = post[i].rd; } });
       }
     }
     db.prepare('INSERT INTO games (id, white, black, white_name, black_name, tc, pgn, result, reason, rated, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
       .run(g.id, g.users[0], g.users[1], g.names[0], g.names[1], g.tc, g.vg ? g.vg.pgn(...g.names, result) : g.chess.pgn(), result, reason, g.rated ? 1 : 0, now());
   }
   // the fog lifts at the end: everyone gets the full game
-  both(g, { t: 'end', result, reason, ratings, before: g.ratings, clock: clocks(g), ...(g.vg?.v.fog ? { reveal: { fen: g.vg.startFen, moves: g.vg.ucis } } : {}) });
+  both(g, { t: 'end', result, reason, ratings, rds, before: g.ratings, clock: clocks(g), ...(g.vg?.v.fog ? { reveal: { fen: g.vg.startFen, moves: g.vg.ucis } } : {}) });
   setTimeout(() => {
     games.delete(g.id);
     for (const pid of [g.w, g.b]) { const p = players.get(pid); if (p?.game === g) { p.game = null; if (!p.ws) players.delete(pid); } }

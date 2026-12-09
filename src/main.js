@@ -16,10 +16,11 @@ import { settingsScreen, applyPrefs } from './settings.js';
 import { paperScreen, clipCard } from './paper.js';
 import { maybeTour } from './onboard.js';
 import { playScreen, findBot, BOTS } from './play.js';
+import { shown } from './glicko.js';
 import { LEGENDS } from './data/legends.js';
 import { puzzleScreen } from './puzzles.js';
 import { onlineScreen } from './online.js';
-import { accountScreen, initAccount, session } from './account.js';
+import { accountScreen, leaderboardScreen, initAccount, session } from './account.js';
 import { learnScreen } from './learn.js';
 import { climbScreen } from './climb.js';
 import { partyScreen } from './party.js';
@@ -66,7 +67,7 @@ function markNav() {
   let name = location.hash.replace(/^#\/?/, '').split('/')[0];
   if (name === 'online') name = 'play';
   if (name === 'paper') name = 'archive';
-  if (name === 'review') name = 'play';
+  if (name === 'review' || name === 'leaderboard') name = 'play';
   if (name === 'bug') name = 'party';
   rail.querySelectorAll('nav a').forEach((a) => a.classList.toggle('on', a.dataset.r === name));
 }
@@ -147,7 +148,7 @@ function home(el) {
     <div class="modes stagger">
       ${tile(0, '#/climb', 'climb', 'var(--green)', 'Climb', L('Bawa Pino dari baris 2 ke baris 8: puzzle, duel bot, lalu promosi jadi ratu.', 'Take Pino from rank 2 to rank 8. Puzzles, bot duels, then promotion.'),
         store.climb ? L(`Run aktif · baris ${store.climb.rank}`, `Run in progress · rank ${store.climb.rank}`) : L(`Rekor: baris ${store.bestFloor || 2}`, `Best: rank ${store.bestFloor || 2}`), `<div class="climb-art">${climbArt()}</div>`, 'feature')}
-      ${tile(1, '#/play', 'swords', 'var(--red)', L('Main vs Bot', 'Play a Bot'), L(`${BOTS.length} bot latihan dan ${LEGENDS.length} legenda, dari Jynxzi sampai Magnus.`, `${BOTS.length} training bots and ${LEGENDS.length} legends, from Jynxzi to Magnus.`), L(`Bot terkuat dikalahkan: ${store.bestBot || '-'}`, `Strongest bot beaten: ${store.bestBot || '-'}`),
+      ${tile(1, '#/play', 'swords', 'var(--red)', L('Main vs Bot', 'Play a Bot'), L(`${BOTS.length} bot latihan dan ${LEGENDS.length} legenda, dari Jynxzi sampai Magnus.`, `${BOTS.length} training bots and ${LEGENDS.length} legends, from Jynxzi to Magnus.`), store.botRating ? L(`Rating bot: ${shown(store.botRating.r, store.botRating.rd)}`, `Bot rating: ${shown(store.botRating.r, store.botRating.rd)}`) : L(`Bot terkuat dikalahkan: ${store.bestBot || '-'}`, `Strongest bot beaten: ${store.bestBot || '-'}`),
         art(`<div class="lineup">${BOTS.slice(0, 6).map((b, k) => `<span style="--k:${k}">${avatar(b.av)}</span>`).join('')}</div>`))}
       ${tile(2, pz ? `#/puzzles/mateIn1/${pz.id}` : '#/puzzles', 'puzzle', 'var(--blue)', 'Puzzle', L('3.000 puzzle dari game asli. Bisa nemu mat di diagram ini?', '3,000 puzzles from real games. Can you find the mate here?'), L(`Rating puzzle: ${store.puzzleRating}`, `Puzzle rating: ${store.puzzleRating}`),
         pz ? art(miniBoard(pz.fen, { orientation: pz.side })) : '')}
@@ -163,7 +164,7 @@ function home(el) {
   return null;
 }
 
-const routes = { '': home, path: pathScreen, play: playScreen, party: partyScreen, bug: bugScreen, online: onlineScreen, account: accountScreen, puzzles: puzzleScreen, learn: learnScreen, climb: climbScreen, archive: archiveScreen, paper: paperScreen, review: reviewScreen,
+const routes = { '': home, path: pathScreen, play: playScreen, party: partyScreen, bug: bugScreen, online: onlineScreen, account: accountScreen, leaderboard: leaderboardScreen, puzzles: puzzleScreen, learn: learnScreen, climb: climbScreen, archive: archiveScreen, paper: paperScreen, review: reviewScreen,
   settings: (el) => settingsScreen(el, (k) => { if (k === 'lang') { renderRail(); route(); } }) };
 
 let cleanup = null;

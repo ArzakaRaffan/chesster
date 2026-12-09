@@ -10,6 +10,7 @@ const defaults = () => ({
   lessons: {},     // lessonId -> true
   crowns: {},      // botId -> 1 (won with help) / 2 (won clean)
   bestBot: 0,      // highest bot elo beaten
+  botRating: null, // Glicko vs bots { r, rd, n, at }, no-help games only (see play.js)
   lastBot: 'udin',
   games: 0,
   wins: 0,

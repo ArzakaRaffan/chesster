@@ -254,3 +254,17 @@ assert.equal(trade.kind, 'reply');
 assert.doesNotMatch(trade.text, /can be taken|material down/);
 setLang('id');
 console.log('ok: review grading (labels, missed mate, weighted accuracy, material lines)');
+
+// Glicko-1, reference numbers worked out separately (python, same formulas from Glickman's paper)
+import { rate, aged, shown } from '../src/glicko.js';
+assert.deepEqual(rate({ r: 1500, rd: 350 }, 1500, 350, 1), { r: 1662, rd: 290 });
+assert.deepEqual(rate({ r: 1500, rd: 350 }, 1500, 350, 0), { r: 1338, rd: 290 });
+assert.deepEqual(rate({ r: 1500, rd: 50 }, 1500, 50, 1), { r: 1507, rd: 50 }, 'a settled rating barely moves');
+assert.deepEqual(rate({ r: 800, rd: 350 }, 1200, 50, 1), { r: 1273, rd: 303 });
+assert.equal(rate({ r: 150, rd: 350 }, 150, 350, 0).r, 100, 'floor at 100');
+assert.equal(rate({ r: 1500, rd: 30 }, 1500, 50, 0.5).rd, 30, 'rd never below 30');
+assert.equal(aged(50, 365), 350);
+assert.ok(aged(50, 30) > 50 && aged(50, 30) < 120 && aged(80, -1) === 80);
+assert.equal(shown(900, 200), '900?');
+assert.equal(shown(900, 110), '900');
+console.log('ok: glicko ratings');

@@ -2,7 +2,7 @@
 import { Chess } from 'chess.js';
 import { Board, gameHtml } from './board.js';
 import { ARCHIVE, plyOf } from './data/archive.js';
-import { ALL, findBot } from './play.js';
+import { ALL, findBot, leaveRated } from './play.js';
 import { store, save } from './store.js';
 import { say } from './mascot.js';
 import { L } from './i18n.js';
@@ -184,10 +184,14 @@ export function viewer(app, g) {
       const b = e.target.closest('.pick button');
       if (b) { sel = findBot(b.dataset.id); sfx('pop'); sheet.querySelectorAll('.pick button').forEach((x) => x.classList.toggle('on', x === b)); }
       if (e.target.closest('[data-go]')) {
-        store.lastBot = sel.id;
-        store.current = { bot: sel.id, color, assisted: true, pgn, fromArchive: g.id, startPly: board.chess.history().length };
-        save();
-        location.hash = '#/play/game';
+        const startPly = board.chess.history().length;
+        leaveRated().then((go) => {
+          if (!go) return;
+          store.lastBot = sel.id;
+          store.current = { bot: sel.id, color, assisted: true, pgn, fromArchive: g.id, startPly };
+          save();
+          location.hash = '#/play/game';
+        });
       }
     };
   }

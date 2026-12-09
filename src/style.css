@@ -1040,3 +1040,11 @@ cg-board square.fog { background: repeating-linear-gradient(135deg, rgba(29, 23,
   .game.bug .coach { flex: 1 1 0; }
   .game.bug .bubble { min-height: 0; font-size: .82rem; }
 }
+/* ---------- leaderboard ---------- */
+.lb { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 28px; align-content: start; min-height: 0; overflow: auto; }
+.lb-head { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: flex-end; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.lb-mine { display: flex; flex-direction: column; }
+.lb-mine small { font: 600 .66rem var(--mono); text-transform: uppercase; color: var(--muted); }
+.lb-mine b { font: 800 2.2rem/1.1 var(--display); }
+.lb-how { flex: 1 1 260px; max-width: 60ch; margin: 0; }
+@media (max-width: 760px) { .lb { grid-template-columns: 1fr; } }

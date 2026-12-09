@@ -10,6 +10,7 @@ import { stamp, confetti, sfx } from './fx.js';
 import { makeClock, TIME_CONTROLS, tcOf, tcLabel } from './clock.js';
 import { VALUE } from './coach.js';
 import { session, initAccount, leaders, standingsHtml } from './account.js';
+import { shown } from './glicko.js';
 import { samplePuzzle } from './puzzles.js';
 import { miniBoard } from './mini.js';
 import { VarBoard } from './varboard.js';
@@ -84,21 +85,21 @@ export function onlineScreen(app, code, arg) {
   let drawn = false, board = null;
   const warm = samplePuzzle('mix');
   const players = (n) => L(`${n} pemain online`, `${n} player${n === 1 ? '' : 's'} online`);
-  leaders().then((p) => { board = p; if (!view) drawLobby(); }).catch(() => {});
+  leaders().then((p) => { board = p.players; if (!view) drawLobby(); }).catch(() => {});
   const MINS = { 'Bullet': L('kilat', 'lightning'), 'Blitz': L('cepat', 'fast'), 'Rapid': L('santai', 'steady') };
 
   function drawLobby(note = '') {
     if (view) return;
     const link = invite && `${location.origin}${location.pathname}#/online/${invite}`;
     const who = !me ? `<p class="muted"><span class="dots">${L('Nyambung ke server', 'Connecting')}</span></p>`
-      : !me.guest ? `<p class="who">${icon('user')} <b>${esc(me.name)}</b> <span class="chip">${me.rating}</span> <span class="muted small">${L('game ranked', 'rated games')}</span></p>`
+      : !me.guest ? `<p class="who">${icon('user')} <b>${esc(me.name)}</b> <span class="chip">${shown(me.rating, me.rd)}</span> <span class="muted small">${L('game ranked', 'rated games')}</span></p>`
         : `<div class="who guest"><label class="field"><span>${L('Nama (tamu)', 'Name (guest)')}</span><input data-name maxlength="14" value="${esc(store.name || '')}" placeholder="${L('Tamu', 'Guest')}"></label>
            <p class="muted small">${L('Tamu main unrated.', 'Guests play unrated.')} <a class="link" href="#/account">${L('Masuk', 'Sign in')}</a> ${L('buat dapat rating.', 'to get a rating.')}</p></div>`;
     const busy = status !== 'idle';
     const t = tcOf(tc);
     // the wire: a ticker like the bottom of a news channel, built only from real data
     const wire = [`<b class="live">${'LIVE'}</b>`, online ? players(online) : L('Server nyala', 'Server up'),
-      ...(board || []).slice(0, 5).map((p, i) => `#${i + 1} ${esc(p.name)} <b>${p.rating}</b>`),
+      ...(board || []).slice(0, 5).map((p, i) => `#${i + 1} ${esc(p.name)} <b>${shown(p.rating, p.rd)}</b>`),
       L('Bullet 1+0: satu menit per pemain', 'Bullet 1+0: one minute each'), L('Tamu main unrated, akun dapat rating', 'Guests play unrated, accounts get a rating'), L('Undang teman lewat link, tanpa login', 'Invite a friend by link, no login')];
     const ticker = wire.map((w) => `<span>${w}</span>`).join('');
     const state = status === 'joining' ? `<div class="seek"><p class="kicker">${L('Undangan', 'Invite')}</p><p class="lede">${L('Nyambung ke undangan temanmu…', "Joining your friend's game…")}</p></div>`
@@ -130,7 +131,7 @@ export function onlineScreen(app, code, arg) {
           ${error || note ? `<p class="bad-note">${error || note}</p>` : ''}
         </div>
         <aside class="lobby-side">
-          <div class="standings"><h3>${icon('trophy')} ${L('Klasemen', 'Standings')}</h3>${board ? standingsHtml(board, 8) : `<p class="muted small dots">${L('Memuat', 'Loading')}</p>`}</div>
+          <div class="standings"><h3>${icon('trophy')} ${L('Klasemen', 'Standings')}</h3>${board ? standingsHtml(board, 8) : `<p class="muted small dots">${L('Memuat', 'Loading')}</p>`}<a class="link small" href="#/leaderboard">${L('Klasemen lengkap', 'Full standings')}</a></div>
           <div class="how"><h3>${L('Cara main', 'How it works')}</h3><ol>
             <li>${L('Pilih waktu. Jam baru jalan setelah langkah pertama dua-duanya.', "Pick a time control. Clocks start after both players' first move.")}</li>
             <li>${L('Server yang jadi wasit: langkah dan jam dicek di sana.', 'The server referees: it checks every move and runs the clocks.')}</li>
@@ -244,7 +245,7 @@ function mountGame(app, s, conn, toLobby) {
     coachEl.querySelectorAll('[data-d]').forEach((b) => (b.onclick = () => { conn.send({ t: b.dataset.d === '1' ? 'draw' : 'decline' }); if (b.dataset.d === '0') talk(L('Lanjut main.', 'Play on.')); }));
   }
 
-  function showEnd({ result, reason, ratings, before }) {
+  function showEnd({ result, reason, ratings, rds, before }) {
     over = true;
     clock.stop();
     board.setUser(null);
@@ -254,8 +255,8 @@ function mountGame(app, s, conn, toLobby) {
     let rating = '';
     if (ratings && before) {
       const d = ratings[myIdx] - before[myIdx];
-      rating = `<p class="rating-change">${L('Rating', 'Rating')}: <b>${ratings[myIdx]}</b> <span class="${d >= 0 ? 'green' : 'red'}">(${d >= 0 ? '+' : ''}${d})</span></p>`;
-      if (session.user) session.user.rating = ratings[myIdx];
+      rating = `<p class="rating-change">${L('Rating', 'Rating')}: <b>${shown(ratings[myIdx], rds[myIdx])}</b> <span class="${d >= 0 ? 'green' : 'red'}">(${d >= 0 ? '+' : ''}${d})</span></p>`;
+      if (session.user) Object.assign(session.user, { rating: ratings[myIdx], rd: rds[myIdx] });
     }
     const title = { win: L('Kamu menang!', 'You won!'), loss: L(`${opp} menang`, `${opp} won`), draw: L('Remis', 'Draw'), aborted: L('Dibatalkan', 'Aborted') }[outcome];
     talk(`<h3>${title}</h3><p class="muted">${why}</p>${rating}

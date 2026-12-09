@@ -4,6 +4,8 @@ import { L } from './i18n.js';
 import { icon } from './icons.js';
 import { confirmBox } from './ui.js';
 import { sfx } from './fx.js';
+import { shown, PROVISIONAL } from './glicko.js';
+import { botRating } from './play.js';
 
 export const session = { user: null, google: false, ready: false, offline: false };
 
@@ -67,18 +69,43 @@ const errText = (e) => ERR()[e.code] || L('Ada yang error. Coba lagi.', 'Somethi
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 let board = null, boardAt = 0;
-/** Leaderboard, cached for 30 s so the lobby and account page don't refetch on every redraw. */
+/** { players, bots } leaderboards, cached for 30 s so the lobby and account page don't refetch on every redraw. */
 export async function leaders() {
   if (board && Date.now() - boardAt < 30e3) return board;
-  board = (await api('/api/leaderboard')).players;
+  board = await api('/api/leaderboard');
   boardAt = Date.now();
   return board;
 }
 /** Standings table like the sports page: rank, name, games, rating. */
-export function standingsHtml(players, n = 50) {
-  if (!players.length) return `<p class="muted small">${L('Belum ada yang main ranked. Jadilah yang pertama!', 'No rated games yet. Be the first!')}</p>`;
+export function standingsHtml(players, n = 50, empty = L('Belum ada yang main ranked. Jadilah yang pertama!', 'No rated games yet. Be the first!')) {
+  if (!players.length) return `<p class="muted small">${empty}</p>`;
   return `<ol>${players.slice(0, n).map((p, i) => `<li class="${p.id === session.user?.id ? 'me' : ''} ${i < 3 ? 'top' : ''}">
-    <span class="rk">${i + 1}</span><span class="nm">${esc(p.name)}</span><small>${p.games} ${L('game', 'games')}</small><b>${p.rating}</b></li>`).join('')}</ol>`;
+    <span class="rk">${i + 1}</span><span class="nm">${esc(p.name)}</span><small>${p.games} ${L('game', 'games')}</small><b>${shown(p.rating, p.rd)}</b></li>`).join('')}</ol>`;
+}
+
+/** #/leaderboard: online (rated by the server) and vs bots (no-help games, synced from each account). */
+export function leaderboardScreen(app) {
+  const br = botRating(), u = session.user;
+  const mine = (label, val, sub) => `<div class="lb-mine"><small>${label}</small><b>${val}</b><span class="muted small">${sub}</span></div>`;
+  app.innerHTML = `<section class="page account"><div class="page-head"><h1 class="grow">${L('Klasemen', 'Standings')}</h1></div>
+    <div class="lb">
+      <div class="lb-head">
+        ${mine(L('Rating bot kamu', 'Your bot rating'), store.botRating ? shown(br.r, br.rd) : '-', store.botRating ? `${br.n} ${L('game tanpa bantuan', 'no-help games')}` : `<a class="link" href="#/play">${L('Main tanpa bantuan buat mulai', 'Play a no-help game to start')}</a>`)}
+        ${mine(L('Rating online', 'Online rating'), u ? shown(u.rating, u.rd) : '-', u ? `${u.games} ${L('game ranked', 'rated games')}` : `<a class="link" href="#/account">${L('Masuk buat dapat rating', 'Sign in to get one')}</a>`)}
+        <p class="muted small lb-how">${L('Dua-duanya pakai Glicko kayak chess.com: tiap rating punya tingkat keyakinan. Tanda <b>?</b> artinya masih sementara, naik-turunnya masih gede sampai game-mu cukup banyak. Game dibantu (hint, undo) nggak dihitung.', 'Both use Glicko like chess.com: every rating carries a confidence level. A <b>?</b> means it is still provisional and moves a lot until you have played enough. Assisted games (hints, undo) never count.')}</p>
+      </div>
+      <div class="standings"><h3>${icon('user')} Online</h3><div data-b="players"><p class="muted small dots">${L('Memuat', 'Loading')}</p></div></div>
+      <div class="standings"><h3>${icon('swords')} ${L('Lawan bot', 'Vs bots')}</h3><div data-b="bots"><p class="muted small dots">${L('Memuat', 'Loading')}</p></div>
+        <p class="muted small">${u ? '' : `${L('Masuk biar namamu ikut di sini.', 'Sign in to appear here.')} `}${L('Dari game tanpa bantuan, dilaporkan HP/laptop masing-masing.', 'From no-help games, reported by each device.')}</p></div>
+    </div></section>`;
+  leaders().then((b) => {
+    const fill = (k, empty) => { const el = app.querySelector(`[data-b="${k}"]`); if (el) el.innerHTML = standingsHtml(b[k], 50, empty); };
+    fill('players');
+    fill('bots', L('Belum ada. Main tanpa bantuan lawan bot, namamu nongol di sini.', 'Nobody yet. Play a bot with no help and your name shows up here.'));
+  }).catch(() => {
+    app.querySelectorAll('[data-b]').forEach((el) => (el.innerHTML = `<p class="muted small">${L('Nggak bisa dimuat.', "Couldn't load.")}</p>`));
+  });
+  return null;
 }
 
 /** #/account */
@@ -90,7 +117,7 @@ export function accountScreen(app) {
       : u ? `<div class="acct-card press">
           <p class="kicker">${L('Kartu pemain', 'Player card')} · Chesster</p>
           <div class="pc-head"><span class="pc-av">${esc(u.name[0]?.toUpperCase())}</span><div><h2>${esc(u.name)}</h2><p class="muted small">${esc(u.email || '')}</p></div></div>
-          <div class="pc-rating"><small>${L('Rating', 'Rating')}</small><b data-count="${u.rating}">${u.rating}</b></div>
+          <div class="pc-rating"><small>${L('Rating', 'Rating')}</small><b data-count="${u.rating}">${u.rating}</b>${u.rd > PROVISIONAL ? '<b>?</b>' : ''}</div>
           ${u.games ? `<div class="wdl" title="${u.wins} / ${u.draws} / ${u.losses}"><i class="w" style="--p:${u.wins / u.games}"></i><i class="d" style="--p:${u.draws / u.games}"></i><i class="l" style="--p:${u.losses / u.games}"></i></div>` : ''}
           <div class="acct-stats"><span><b data-count="${u.games}">${u.games}</b>${L('game', 'games')}</span><span><b data-count="${u.wins}">${u.wins}</b>${L('menang', 'wins')}</span><span><b data-count="${u.draws}">${u.draws}</b>${L('remis', 'draws')}</span><span><b data-count="${u.losses}">${u.losses}</b>${L('kalah', 'losses')}</span></div>
           <label class="field"><span>${L('Ganti nama', 'Change name')}</span><span class="link-row"><input data-name maxlength="20" value="${esc(u.name)}"><button class="btn" data-save>${L('Simpan', 'Save')}</button></span></label>
@@ -120,7 +147,7 @@ export function accountScreen(app) {
   const msg = (t, bad = false) => { const m = app.querySelector('[data-msg]'); if (m) { m.textContent = t; m.classList.toggle('bad-note', bad); } };
   async function loadLeaders() {
     const body = app.querySelector('.st-body');
-    try { const p = await leaders(); if (body.isConnected) body.innerHTML = standingsHtml(p); }
+    try { const p = await leaders(); if (body.isConnected) body.innerHTML = standingsHtml(p.players); }
     catch { body.innerHTML = `<p class="muted small">${L('Nggak bisa dimuat.', "Couldn't load.")}</p>`; }
   }
   function wire() {

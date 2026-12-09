@@ -4,6 +4,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import WebSocket from 'ws';
+import { DatabaseSync } from 'node:sqlite';
 
 const PORT = 18000 + Math.floor(Math.random() * 1000);
 const ORIGIN = `http://localhost:${PORT}`;
@@ -11,6 +12,12 @@ Object.assign(process.env, { PORT, ORIGIN, HOST: '127.0.0.1', DB_PATH: join(mkdt
 const links = [];
 const log = console.log;
 console.log = (...a) => { const m = String(a.join(' ')).match(/https?:\/\/\S+verify\?t=[\w-]+/); if (m) links.push(m[0]); else log(...a); };
+// a database from before Glicko (no rd column) must migrate on start
+const old = new DatabaseSync(process.env.DB_PATH);
+old.exec(`CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT UNIQUE, google_sub TEXT UNIQUE, name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  rating INTEGER NOT NULL DEFAULT 800, games INTEGER NOT NULL DEFAULT 0, wins INTEGER NOT NULL DEFAULT 0, losses INTEGER NOT NULL DEFAULT 0, draws INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL);
+  INSERT INTO users (name, rating, created) VALUES ('Oldtimer', 1234, 1);`);
+old.close();
 await import('../server/index.js');
 await new Promise((r) => setTimeout(r, 200));
 
@@ -106,9 +113,16 @@ b.send({ t: 'move', uci: 'e7e5' }); await a.next('move');
 b.send({ t: 'resign' });
 const end2 = await a.next('end');
 assert.deepEqual([end2.result, end2.reason], ['1-0', 'resign']);
-assert.ok(end2.ratings[0] > 800 && end2.ratings[1] < 800, `elo moved: ${end2.ratings}`);
+// Glicko: two fresh 800s (rd 350), one decisive game
+assert.deepEqual([end2.ratings, end2.rds, end2.before], [[962, 638], [290, 290], [800, 800]]);
 const board = (await (await api('/api/leaderboard')).json()).players;
-assert.equal(board[0].name, 'Alice_1');
+assert.deepEqual(board.map((p) => [p.name, p.rating, p.rd]), [['Alice_1', 962, 290], [board[1].name, 638, 290]]);
+assert.equal((await (await api('/api/me', { cookie: ca })).json()).user.rd, 290);
+assert.deepEqual((({ rating, rd }) => [rating, rd])((await (await api('/api/u/Oldtimer')).json()).user), [1234, 350], 'old users keep rating, get rd 350');
+// bot standings come from synced progress; junk values stay off the list
+await api('/api/progress', { method: 'PUT', body: { data: { botRating: { r: '9999', rd: 50, n: 3 } } }, cookie: ca });
+await api('/api/progress', { method: 'PUT', body: { data: { botRating: { r: 1100, rd: 200, n: 3, at: 1 } } }, cookie: cb });
+assert.deepEqual((await (await api('/api/leaderboard')).json()).bots.map((p) => [p.name, p.rating, p.rd, p.games]), [[board[1].name, 1100, 200, 3]]);
 const prof = await (await api('/api/u/Alice_1')).json();
 assert.equal(prof.games[0].result, '1-0');
 

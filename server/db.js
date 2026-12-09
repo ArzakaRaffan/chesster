@@ -16,6 +16,8 @@ db.exec(`
     google_sub TEXT UNIQUE,
     name TEXT NOT NULL UNIQUE COLLATE NOCASE,
     rating INTEGER NOT NULL DEFAULT 800,
+    rd INTEGER NOT NULL DEFAULT 350,
+    rated_at INTEGER,
     games INTEGER NOT NULL DEFAULT 0,
     wins INTEGER NOT NULL DEFAULT 0,
     losses INTEGER NOT NULL DEFAULT 0,
@@ -41,6 +43,10 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS games_black ON games(black, created);
 `);
 
+// databases from before Glicko: everyone starts with a fresh deviation
+const userCols = db.prepare('PRAGMA table_info(users)').all().map((c) => c.name);
+if (!userCols.includes('rd')) db.exec('ALTER TABLE users ADD COLUMN rd INTEGER NOT NULL DEFAULT 350; ALTER TABLE users ADD COLUMN rated_at INTEGER;');
+
 // expired sessions / login links
 setInterval(() => {
   const t = now();
@@ -56,4 +62,4 @@ export function freeName(want) {
   for (;;) { const n = `${base.slice(0, 15)}${Math.floor(1000 + Math.random() * 9000)}`; if (!taken.get(n)) return n; }
 }
 
-export const PUBLIC_USER = 'id, name, rating, games, wins, losses, draws, created';
+export const PUBLIC_USER = 'id, name, rating, rd, games, wins, losses, draws, created';
