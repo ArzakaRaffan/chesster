@@ -53,7 +53,7 @@ function tour() {
       ${dots(2)}<div class="dialog-btns one"><button class="btn big primary" data-go>${icon('play')} ${L('Gas!', "Let's go!")}</button></div>`,
   ];
   let n = 0;
-  const draw = () => { el.innerHTML = `<div class="dialog-card tour-card" role="dialog" aria-modal="true" aria-labelledby="tour-t">${steps[n]()}</div>`; el.querySelector('button')?.focus(); };
+  const draw = () => { el.innerHTML = `<div class="dialog-card tour-card" role="dialog" aria-modal="true" aria-labelledby="tour-t">${steps[n]()}</div>`; el.scrollTop = 0; el.querySelector('button')?.focus({ preventScroll: true }); };
   el.onclick = (e) => {
     const b = e.target.closest('button');
     if (!b) return;

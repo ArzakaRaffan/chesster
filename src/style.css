@@ -165,6 +165,7 @@ main#app { min-width: 0; min-height: 0; overflow: hidden; position: relative; pa
 .game.ev { --eb: 20px; }
 .stage { min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; }
 .board-col { display: flex; flex-direction: column; --b: min(100cqw - var(--pw) - var(--gap) - var(--eb), 100cqh - var(--pb)); }
+.board-col > .pbar { width: 0; min-width: 100%; } /* the board sets the column's width; a long name gets an ellipsis instead of widening it */
 .board-row { display: flex; gap: 8px; }
 .board-wrap { position: relative; width: var(--b); height: var(--b); flex: none; border-radius: 6px; box-shadow: 0 0 0 3px var(--ink), 0 7px 0 3px var(--ink); }
 .board-wrap > .board { width: 100%; height: 100%; }
@@ -183,7 +184,7 @@ main#app { min-width: 0; min-height: 0; overflow: hidden; position: relative; pa
 .think { color: var(--muted); font-size: .82rem; font-style: italic; }
 .think:not(:empty)::after { content: ''; display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--yellow); animation: thinking .8s ease-in-out infinite; }
 @keyframes thinking { 50% { transform: translateY(-5px); } }
-.panel { min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 20px; background: var(--card); border: 2px solid var(--line); overflow: hidden; }
+.panel { min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 20px; background: var(--card); border: 2px solid var(--line); overflow: hidden auto; overscroll-behavior: contain; } /* scrolls when a small screen can't fit it all, so no control ends up out of reach */
 .panel-head { display: flex; align-items: center; gap: 10px; flex: none; }
 .panel-head h2 { flex: 1; min-width: 0; font-size: 1.15rem; }
 .panel .grow { flex: 1; min-height: 0; }
@@ -317,6 +318,7 @@ main#app { min-width: 0; min-height: 0; overflow: hidden; position: relative; pa
 .sq .foe small { font-family: var(--display); font-size: .72rem; color: #1d2614; }
 .climb-side { display: flex; flex-direction: column; gap: 12px; justify-content: center; min-height: 0; }
 .climb-side .card { padding: 18px; border-radius: 20px; background: var(--card); border: 2px solid var(--line); display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow: auto; }
+.climb-side .card > * { flex: none; } /* the card scrolls; its buttons and lines keep their height */
 .climb-side ul { margin: 0; padding-left: 20px; }
 .climb-side li { margin: 4px 0; }
 .hud { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -328,6 +330,7 @@ main#app { min-width: 0; min-height: 0; overflow: hidden; position: relative; pa
 .ctrl button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
 .ctrl button.on { background: var(--yellow); color: var(--ink); }
 .slider { width: 100%; accent-color: var(--yellow); flex: none; margin: 0; }
+@media (pointer: coarse) { .slider { height: 24px; } } /* a finger needs more than the 16px track */
 .sandbox { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 12px; background: #2b4f66; border: 2px solid var(--blue); font-size: .84rem; font-weight: 800; flex: none; animation: pop-in var(--spring-t) var(--spring); }
 .sandbox .btn { margin-left: auto; padding: 5px 10px; font-size: .8rem; }
 .sheet { position: absolute; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(8, 6, 14, .65); animation: fade-in .25s ease both; padding: 16px; }
@@ -392,7 +395,7 @@ main#app { min-width: 0; min-height: 0; overflow: hidden; position: relative; pa
 .sandbox span { flex: none; }
 .panel > [data-continue] { flex: none; }
 .panel .moves { flex: 1 1 auto; }
-.climb-side h1 { display: flex; align-items: center; gap: 8px; }
+.climb-side h1 { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
 
 /* ---------- board theme: classic green ---------- */
 cg-board {
@@ -409,10 +412,11 @@ cg-board square.premove-dest { background: radial-gradient(rgba(70, 110, 220, .4
 cg-board square.oc.premove-dest { background: radial-gradient(transparent 0%, transparent 78%, rgba(70, 110, 220, .5) 80%); }
 .book { color: #d6a878; }
 .summary .ic { width: 13px; height: 13px; vertical-align: -2px; }
-.dialog { position: fixed; inset: 0; z-index: 500; display: grid; place-items: center; padding: 18px; background: rgba(8, 6, 14, .72); backdrop-filter: blur(4px); animation: fade-in .2s ease both; }
+.dialog { position: fixed; inset: 0; z-index: 500; display: flex; padding: 68px 18px 18px; overflow-y: auto; overscroll-behavior: contain; background: rgba(8, 6, 14, .72); backdrop-filter: blur(4px); animation: fade-in .2s ease both; }
+/* margin auto centres the card, and unlike grid centring it lets a card taller than the screen start at the top and scroll */
 .dialog.out { opacity: 0; transition: opacity .18s; }
 .dialog.out .dialog-card { transform: scale(.9); transition: transform .18s; }
-.dialog-card { position: relative; width: min(380px, 100%); display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 64px 22px 20px; margin-top: 50px; border-radius: 24px; background: var(--card); border: 3px solid var(--ink); box-shadow: 0 10px 0 var(--ink); animation: pop-in var(--spring-t) var(--spring) both; }
+.dialog-card { position: relative; width: min(380px, 100%); display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 64px 22px 20px; margin: auto; border-radius: 24px; background: var(--card); border: 3px solid var(--ink); box-shadow: 0 10px 0 var(--ink); animation: pop-in var(--spring-t) var(--spring) both; }
 .dialog-card.danger { background: linear-gradient(180deg, color-mix(in srgb, var(--red) 22%, var(--card)) 0, var(--card) 45%); }
 .dialog-art { position: absolute; top: -58px; left: 50%; width: 112px; height: 112px; transform: translateX(-50%); }
 .dialog-art .mascot { width: 100%; height: 100%; animation: bob 2.4s ease-in-out infinite; }
@@ -765,6 +769,8 @@ b.due { font: 600 .66rem var(--mono); text-transform: uppercase; color: var(--pa
   .moves { display: flex; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; flex: none; padding: 3px; white-space: nowrap; }
   .moves li { display: flex; gap: 6px; padding: 1px 6px; background: none !important; }
   .notes { flex: none; max-height: 64px; }
+  .game:has(.checklist) { --pm: 236px; }
+  .game:has(.rush-hud) { --pm: 214px; }
   .tools button { padding: 6px 2px 4px; }
   .tools button .ic { width: 20px; height: 20px; }
   .land-only { display: none !important; }
@@ -833,7 +839,16 @@ b.due { font: 600 .66rem var(--mono); text-transform: uppercase; color: var(--pa
 
 }
 /* short landscape screens (phones sideways) */
+/* phones, both ways up: the guided checklist and the rush score sit in two short rows */
+@media (orientation: portrait) and (max-width: 900px), (orientation: landscape) and (max-height: 520px) {
+  .checklist { flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: 10px; padding: 4px 8px; font-size: .78rem; }
+  .rush-hud > div { padding: 3px 4px; }
+  .rush-hud b { font-size: 1.15rem; }
+  .rush-hud .strikes { height: 1.3rem; }
+}
 @media (orientation: landscape) and (max-height: 520px) {
+  .coach { flex: 1 1 auto; }
+  .panel .coach { overflow-y: auto; overscroll-behavior: contain; min-height: 50px; }
   :root { --gap: 10px; }
   body { grid-template-columns: 70px minmax(0, 1fr); }
   .rail { padding: 6px 4px; gap: 2px; }
@@ -878,7 +893,10 @@ b.due { font: 600 .66rem var(--mono); text-transform: uppercase; color: var(--pa
 .bad-note { color: var(--red); margin: 6px 0 0; }
 .av-dot { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border: 1.5px solid var(--ink); background: var(--card2); font: 800 1rem var(--display); }
 .pbar.turn .av-dot { box-shadow: 0 0 0 2px var(--red); }
-.coords-hud { display: flex; align-items: baseline; gap: 14px; margin: 6px 0; }
+.coords-hud { display: flex; align-items: baseline; gap: 14px; margin: 6px 0; flex: none; }
+/* the intro is read once: after the first start its room goes to the called square */
+.coords:not(.started) .coords-hud, .coords.started .panel > .text { display: none; }
+.coords .panel > .text { flex: 0 1 auto; min-height: 2.6em; overflow-y: auto; }
 .coords-target { font: 800 2.6rem/1 var(--display); min-width: 3ch; }
 .coords-score, .coords-time { font: 600 .85rem var(--mono); color: var(--muted); }
 /* ---------- account ---------- */
@@ -993,7 +1011,18 @@ cg-board square.fog { background: repeating-linear-gradient(135deg, rgba(29, 23,
   .trip { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
   .stop { padding: 8px 4px; gap: 8px; grid-template-columns: 26px 36px minmax(0, 1fr) 36px; }
   .stop .vbadge, .stop-foe .av { width: 36px; height: 36px; }
-  .modes { grid-template-rows: 1.1fr 1fr 1fr; }
+}
+/* phones: the five stops become one strip on top, so the card with the duel button keeps its room */
+@media (orientation: portrait) and (max-width: 599px) {
+  .trip { grid-template-rows: auto minmax(0, 1fr); }
+  .route { flex-direction: row; overflow-x: auto; border-bottom: 1px solid var(--line); }
+  .stop { flex: 1 0 62px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 2px; border-bottom: 0; text-align: center; }
+  .stop .vbadge, .stop-foe, .stop-txt small { display: none; }
+  .stop-txt b { font-size: .76rem; }
+  .stop.here { box-shadow: inset 0 -3px 0 var(--red); }
+}
+@media (orientation: portrait) and (max-width: 900px) {
+  .modes { grid-template-rows: minmax(max-content, 1.1fr) minmax(max-content, 1fr) minmax(max-content, 1fr); overflow-y: auto; overscroll-behavior: contain; } /* rows never squash a tile below its text; a short screen scrolls */
   .modes .tile.wide { display: none; } /* phones reach the party from the tab bar; the home grid has no room left */
   .pocket button { width: 26px; height: 26px; }
 }
@@ -1015,7 +1044,7 @@ cg-board square.fog { background: repeating-linear-gradient(135deg, rgba(29, 23,
 .pbar .name small.off, .seat small.off { color: var(--red); font: .66rem var(--mono); }
 
 /* online room: two teams of two seats */
-.bug-lobby .invite-box { display: flex; flex-direction: column; gap: 14px; max-width: 760px; }
+.bug-lobby .invite-box { display: flex; flex-direction: column; gap: 14px; max-width: 760px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 4px 8px 0; }
 .bug-teams { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .bug-teams .team { display: flex; flex-direction: column; gap: 8px; padding: 10px; background: var(--card); border: 1px solid var(--line); }
 .bug-teams .team-0 { border-left: 4px solid var(--blue); }

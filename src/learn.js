@@ -495,12 +495,12 @@ function coordsDrill(app) {
   const FILES = 'abcdefgh';
   let side = 'white', score = 0, target = '', end = 0, timer = 0;
   app.innerHTML = gameHtml({
-    panel: `<div class="panel-head">${back()}<h2>${L('Latihan Petak', 'Square Drill')}</h2></div>
+    cls: 'coords',
+    panel: `<div class="panel-head">${back()}<h2>${L('Latihan Petak', 'Square Drill')}</h2><span class="chip">${L('Rekor', 'Best')} <b class="coords-best">${store.coordsBest || 0}</b></span></div>
       <div class="text"><p>${L('Klik petak yang disebut secepat mungkin. Pemain kuat bisa baca notasi tanpa mikir karena nama petak udah hafal di luar kepala.', "Click the named square as fast as you can. Strong players read notation without thinking because they know every square by heart.")}</p></div>
       <div class="seg" data-k="side"><button data-v="white" class="on">${icon('king')}${L('Dari sisi putih', 'As White')}</button><button data-v="black">${icon('king', 'dark')}${L('Dari sisi hitam', 'As Black')}</button></div>
       <div class="coords-hud"><b class="coords-target">—</b><span class="coords-score"></span><span class="coords-time"></span></div>
-      <button class="btn primary big" data-go>${icon('play')} ${L('Mulai', 'Start')}</button>
-      <p class="muted small">${L('Rekor', 'Best')}: <b class="coords-best">${store.coordsBest || 0}</b></p>`,
+      <button class="btn primary big" data-go>${icon('play')} ${L('Mulai', 'Start')}</button>`,
   });
   const $ = (s) => app.querySelector(s);
   const board = new Board($('.board'), { fen: START });
@@ -525,6 +525,7 @@ function coordsDrill(app) {
   } } });
   $('[data-go]').onclick = (e) => {
     score = 0; end = performance.now() + 30000;
+    app.querySelector('.coords').classList.add('started');
     e.currentTarget.disabled = true;
     app.querySelectorAll('[data-k=side] button').forEach((b) => (b.disabled = true));
     pick(); hud();

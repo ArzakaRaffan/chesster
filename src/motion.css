@@ -418,6 +418,17 @@ h1.paper-head { font-size: clamp(2rem, 5.2vw, 3.6rem); line-height: 1.02; margin
 .tour-dots li { width: 22px; height: 3px; background: var(--line); }
 .tour-dots li.on { background: var(--red); }
 .dialog-btns.one { grid-template-columns: 1fr; }
+/* short screens: a smaller Pino and tighter rows so the welcome card fits without scrolling */
+@media (max-height: 640px) {
+  .dialog { padding-top: 52px; }
+  .dialog-card { padding: 50px 16px 14px; gap: 6px; }
+  .dialog-art { width: 84px; height: 84px; top: -44px; }
+  .dialog-card h2 { font-size: 1.4rem; }
+  .tour-list { gap: 2px; }
+  .tour-list li { padding: 5px 0; }
+  .tour-list span { font-size: .84rem; }
+  .tour-levels button { padding: 7px 10px; }
+}
 
 /* calm motion (Settings): same as the OS reduced-motion switch */
 [data-motion=calm] *, [data-motion=calm] *::before, [data-motion=calm] *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
@@ -499,6 +510,12 @@ h1.paper-head { font-size: clamp(2rem, 5.2vw, 3.6rem); line-height: 1.02; margin
   .perks { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .perks li { flex-direction: row; align-items: baseline; gap: 8px; }
   .perks li::before { font-size: 1.3rem; }
+}
+/* short phones: give the replay viewer and guided panels room, keep the home tiles readable */
+@media (orientation: portrait) and (max-width: 900px) and (max-height: 620px) {
+  .game:has(.ctrl) { --pm: 230px; }
+  .game:has(.checklist) { --pm: 252px; }
+  .modes .tile .tile-ic { display: none; } /* home tiles: the name has to fit before the icon does */
 }
 /* tablets upright: room for the diagrams again */
 @media (orientation: portrait) and (min-width: 600px) and (max-width: 900px) {
