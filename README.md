@@ -93,6 +93,8 @@ Setelah HTTPS jalan, buka komentar `Strict-Transport-Security` di nginx.conf.
 - Nama pemain dibatasi huruf/angka/_/- dan di-escape waktu ditampilkan. CSP ketat di nginx (`vite preview` ikut kirim CSP yang sama buat ngetes).
 - systemd: jalan sebagai user `chesster`, filesystem read-only kecuali `data/`.
 - Hapus akun: langsung hapus user, session, dan progres di server.
+- Backup: tiap server start (sebelum migrasi) dan tiap hari, DB disalin ke `data/backups/`, disimpan 7 hari terakhir. Masih satu disk sama DB-nya, jadi kalau mau aman beneran salin folder itu ke tempat lain.
+- Nama tiruan: nama dinormalisasi NFKC dan campuran huruf Latin/Cyrillic/Yunani ditolak. Tamu nggak bisa pake nama pemain terdaftar.
 
 Batasan yang diketahui: game yang lagi jalan hilang kalau server di-restart (state live ada di memori), dan rate limit cuma untuk satu proses.
 

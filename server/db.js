@@ -1,12 +1,28 @@
 // SQLite (built into Node 22+, run with --experimental-sqlite on 22.x). One file, WAL mode.
 import { DatabaseSync } from 'node:sqlite';
-import { mkdirSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { mkdirSync, existsSync, readdirSync, rmSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { env, now, cleanName } from './util.js';
 
 const path = env.DB_PATH || 'data/chesster.db';
+const BACKUPS = join(dirname(path), 'backups');
+const KEEP_BACKUPS = 7; // one a day (plus one per restart that day), so a week back
 mkdirSync(dirname(path), { recursive: true });
+const existed = existsSync(path);
 export const db = new DatabaseSync(path);
+
+/** Snapshot the whole database to backups/chesster-YYYY-MM-DD.db and drop all but the newest KEEP_BACKUPS days. */
+export function backup() {
+  mkdirSync(BACKUPS, { recursive: true });
+  const file = join(BACKUPS, `chesster-${new Date().toISOString().slice(0, 10)}.db`);
+  rmSync(file, { force: true }); // VACUUM INTO won't overwrite; a restart later the same day replaces that day's copy
+  db.prepare('VACUUM INTO ?').run(file);
+  const days = readdirSync(BACKUPS).filter((f) => /^chesster-\d{4}-\d{2}-\d{2}\.db$/.test(f)).sort();
+  for (const old of days.slice(0, -KEEP_BACKUPS)) rmSync(join(BACKUPS, old));
+}
+// every start is a deploy: copy the data before this version's migrations touch it, then once a day
+if (existed) backup();
+setInterval(backup, 864e5).unref();
 db.exec(`
   PRAGMA journal_mode = WAL;
   PRAGMA foreign_keys = ON;

@@ -1,8 +1,8 @@
 // End-to-end check of the API + game server on a temp database. Run: npm run test:server
 import assert from 'node:assert/strict';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, dirname } from 'node:path';
 import WebSocket from 'ws';
 import { Chess } from 'chess.js';
 import { DatabaseSync } from 'node:sqlite';
@@ -24,6 +24,14 @@ old.prepare('INSERT INTO progress (user_id, data, updated) VALUES (1, ?, 1)').ru
 old.close();
 await import('../server/index.js');
 await new Promise((r) => setTimeout(r, 200));
+// the start took a copy of the old database before migrating it
+const dir = join(dirname(process.env.DB_PATH), 'backups');
+const copies = readdirSync(dir);
+assert.equal(copies.length, 1, 'one backup on start');
+const copy = new DatabaseSync(join(dir, copies[0]));
+assert.equal(copy.prepare('PRAGMA table_info(users)').all().some((c) => c.name === 'rd'), false, 'the backup is from before the migration');
+assert.equal(copy.prepare('SELECT rating FROM users').get().rating, 1234);
+copy.close();
 
 const api = (path, { method = 'GET', body, cookie, origin = ORIGIN, form } = {}) => fetch(`http://127.0.0.1:${PORT}${path}`, {
   method, redirect: 'manual',
