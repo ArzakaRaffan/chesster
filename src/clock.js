@@ -25,10 +25,12 @@ export const fmt = (ms) => {
 };
 
 /**
- * els: [whiteEl, blackEl]. onFlag(sideIndex) fires once when a clock hits zero.
+ * els: [whiteEl, blackEl]. onFlag(sideIndex) fires once when a clock hits zero. saved: [white, black] ms left, or null.
  * press(side) after side moved: adds increment and starts the other clock.
  */
-export function makeClock({ base, inc }, els, onFlag, times = [base * 60000, base * 60000]) {
+export function makeClock({ base, inc }, els, onFlag, saved = null) {
+  // saved is null for a fresh game (a stored game resets its clock to null on "Play again")
+  const times = saved ? [...saved] : [base * 60000, base * 60000];
   let running = null, since = 0, timer = 0;
   const now = () => performance.now();
   const left = (i) => times[i] - (running === i ? now() - since : 0);
