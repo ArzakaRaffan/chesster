@@ -347,6 +347,16 @@ crowd[4].send({ t: 'bug-new', tc: '' });
 assert.equal((await crowd[4].next('error')).code, 'slow_down', 'fifth open room from one IP is refused');
 crowd.forEach((c) => c.send({ t: 'bug-leave' }));
 
+// keys from Object.prototype are not time controls or variants: two such seeks used to crash the pairing loop
+const [pr1, pr2] = crowd;
+for (const c of [pr1, pr2]) c.send({ t: 'seek', tc: 'constructor' });
+pr1.send({ t: 'invite', tc: 'toString', variant: '__proto__' });
+await new Promise((r) => setTimeout(r, 1500)); // the pairing loop runs every second
+assert.equal((await api('/api/leaderboard')).status, 200, 'server still up');
+pr1.send({ t: 'seek', tc: '3+2' });
+assert.equal((await pr1.next('seeking')).tc, '3+2', 'only real time controls are queued');
+pr1.send({ t: 'cancel' });
+
 // logout + delete
 assert.equal((await api('/api/auth/logout', { method: 'POST', body: {}, cookie: cb })).status, 200);
 assert.equal((await (await api('/api/me', { cookie: cb })).json()).user, null, 'logged out');

@@ -105,7 +105,7 @@ function handle(me, m) {
   if (String(m.t).startsWith('bug-')) return bugHandle(me, m);
   switch (m.t) {
     case 'seek': {
-      if (!TCS[m.tc] || (g && !g.over)) return;
+      if (!Object.hasOwn(TCS, m.tc) || (g && !g.over)) return;
       queue = queue.filter((q) => q.pid !== me.pid);
       queue.push({ pid: me.pid, tc: m.tc, at: now() });
       return sendTo(me.pid, { t: 'seeking', tc: m.tc });
@@ -118,10 +118,10 @@ function handle(me, m) {
       for (const [code, inv] of invites) if (inv.host === me.pid) invites.delete(code);
       return sendTo(me.pid, { t: 'idle' });
     case 'invite': {
-      if (!TCS[m.tc] || (g && !g.over)) return;
+      if (!Object.hasOwn(TCS, m.tc) || (g && !g.over)) return;
       if (limited(`inv:${me.pid}`, 10, 600_000)) return sendTo(me.pid, { t: 'error', code: 'slow_down' });
       const code = rand(6);
-      const variant = VARIANT[m.variant] ? m.variant : 'standard';
+      const variant = Object.hasOwn(VARIANT, m.variant) ? m.variant : 'standard';
       invites.set(code, { host: me.pid, tc: m.tc, variant, color: ['white', 'black'].includes(m.color) ? m.color : 'random', expires: now() + 30 * 60_000 });
       return sendTo(me.pid, { t: 'invite', code, tc: m.tc, variant });
     }
