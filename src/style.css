@@ -841,7 +841,6 @@ b.due { font: 600 .66rem var(--mono); text-transform: uppercase; color: var(--pa
   .lesson .stage { gap: 6px; }
 
   .climb-wrap { gap: 12px; }
-  .file { max-width: 84px; }
   .climb-side .card { padding: 12px; gap: 8px; font-size: .9rem; }
   .relics { gap: 6px; } .relic { padding: 8px 4px; gap: 4px; } .relic small { display: none; } .relic-ic { width: 38px; height: 38px; } .relic-ic .ic { width: 20px; height: 20px; }
   .run-stats { grid-template-columns: repeat(2, 1fr); } .taunt { font-size: .8rem; }
@@ -1029,6 +1028,7 @@ cg-board square.fog { background: repeating-linear-gradient(135deg, rgba(29, 23,
   .stop .vbadge, .stop-foe, .stop-txt small { display: none; }
   .stop-txt b { font-size: .76rem; }
   .stop.here { box-shadow: inset 0 -3px 0 var(--red); }
+  .file { max-width: 84px; } /* phones only: on a tablet the tall squares need the full column, or the rank number sits on the foe */
 }
 @media (orientation: portrait) and (max-width: 900px) {
   .modes { grid-template-rows: minmax(max-content, 1.1fr) minmax(max-content, 1fr) minmax(max-content, 1fr); overflow-y: auto; overscroll-behavior: contain; } /* rows never squash a tile below its text; a short screen scrolls */
