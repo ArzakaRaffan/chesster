@@ -50,7 +50,7 @@ export function connect(onMsg, onState) {
 
 /** #/online, #/online/<inviteCode>, and #/online/new/<variant> (invite a friend to a party variant) */
 export function onlineScreen(app, code, arg) {
-  let variant = code === 'new' && VARIANT[arg] ? arg : null;
+  let variant = code === 'new' && Object.hasOwn(VARIANT, arg) ? arg : null;
   if (code === 'new') code = null;
   let me = null, view = null, joined = false, seekTimer = 0, tc = ONLINE_TCS.some((t) => t.id === store.lastTc) ? store.lastTc : '10+0';
   let status = code ? 'joining' : 'idle', invite = null, error = '', online = 0;

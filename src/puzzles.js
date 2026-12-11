@@ -272,7 +272,7 @@ function rush(app) {
 /** #/puzzles and #/puzzles/<theme> */
 export function puzzleScreen(app, theme, firstId) {
   if (theme === 'rush') return rush(app);
-  if (!theme || !THEMES[theme]) {
+  if (!Object.hasOwn(THEMES, theme)) {
     // One diagram (the puzzle picked for you), the Rush, then plain rows grouped by kind. No wall of boards.
     const s = samplePuzzle('mix');
     const daily = dailyPuzzle();

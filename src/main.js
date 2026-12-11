@@ -179,7 +179,7 @@ export function route() {
     const [name = '', ...args] = location.hash.replace(/^#\/?/, '').split('/').map(arg);
     markNav();
     app.innerHTML = '';
-    cleanup = (routes[name] || home)(app, ...args) || null;
+    cleanup = (Object.hasOwn(routes, name) ? routes[name] : home)(app, ...args) || null;
   });
 }
 window.addEventListener('hashchange', route);
