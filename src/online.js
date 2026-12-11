@@ -17,6 +17,7 @@ import { VarBoard } from './varboard.js';
 import { VariantGame, VARIANT } from './variants.js';
 import { vhud, wirePockets, VREASON, movesHtml, variantStamp } from './party.js';
 import { openReview } from './review.js';
+import { reactHtml, wireReacts } from './react.js';
 
 const ONLINE_TCS = TIME_CONTROLS.filter((t) => t.id);
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -67,7 +68,7 @@ export function onlineScreen(app, code, arg) {
       return drawLobby();
     }
     if (m.t === 'game') { clearInterval(seekTimer); view?.destroy(); view = mountGame(app, m, conn, toLobby); status = 'idle'; return; }
-    if (view && ['move', 'end', 'draw', 'declined', 'rematch', 'opp'].includes(m.t)) return view.on(m);
+    if (view && ['move', 'end', 'draw', 'declined', 'rematch', 'opp', 'react'].includes(m.t)) return view.on(m);
     if (m.t === 'seeking') { status = 'seeking'; const t0 = Date.now(); clearInterval(seekTimer); seekTimer = setInterval(() => {
       const s = Math.floor((Date.now() - t0) / 1000), el = app.querySelector('.wait-t'), w = app.querySelector('.win-r');
       if (el) el.textContent = fmtWait(s);
@@ -179,12 +180,14 @@ function mountGame(app, s, conn, toLobby) {
     panel: `<div class="panel-head"><h2>${VARIANT[s.variant] ? L(VARIANT[s.variant].name) : L('Online', 'Online')}</h2><span class="chip">${tcLabel(tc)} · ${s.rated ? 'rated' : L('santai', 'casual')}</span></div>
       <div class="coach"></div>
       <div class="tools"><button data-a="draw">${icon('buoy')}<span>${L('Tawar remis', 'Offer draw')}</span></button><button data-a="resign">${icon('flag')}<span>${L('Nyerah', 'Resign')}</span></button></div>
+      ${reactHtml()}
       ${s.variant && s.variant !== 'standard' ? '' : moveInputHtml()}
       <ol class="moves"></ol>`,
   });
   const $ = (q) => app.querySelector(q);
   const coachEl = $('.coach');
   const talk = (html, mood = 'happy') => say(coachEl, html, mood);
+  const showReact = wireReacts(app, (r) => conn.send({ t: 'react', r }));
   // party variants (invite only) run on chessops; normal games keep chess.js with premoves
   const vari = s.variant && s.variant !== 'standard';
   // Fog of War: the board is only our view (the server never sends the hidden part), redrawn from every update
@@ -315,6 +318,7 @@ function mountGame(app, s, conn, toLobby) {
       if (m.t === 'declined') talk(L(`${opp} nolak remis. Lanjut!`, `${opp} declined. Play on!`), 'think');
       if (m.t === 'rematch' && !rematchAsked) { const b = coachEl.querySelector('[data-rematch]'); if (b) b.textContent = L(`${opp} ngajak main lagi. Gas?`, `${opp} wants a rematch. Go?`); }
       if (m.t === 'opp') $('.off').classList.toggle('hidden', m.online);
+      if (m.t === 'react') showReact(opp, m.r);
     },
     offline(down) { if (!gone && !over) talk(down ? L('Koneksi putus, nyambung lagi… Jam tetap jalan.', 'Connection lost, reconnecting… Your clock keeps running.') : L('Nyambung lagi.', 'Reconnected.'), down ? 'worried' : 'happy'); },
     destroy() { gone = true; clock.stop(); board.destroy(); },

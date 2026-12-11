@@ -167,6 +167,15 @@ assert.equal((await api('/api/games/nope')).status, 404);
 a.send({ t: 'rematch' }); await b.next('rematch');
 b.send({ t: 'rematch' });
 assert.equal((await a.next('game')).color, 'black');
+await b.next('game');
+
+// quick reactions: relayed to the opponent as an index; bad indexes and floods are dropped
+a.send({ t: 'react', r: 9 }); a.send({ t: 'react', r: '1' });
+for (let i = 0; i < 5; i++) a.send({ t: 'react', r: i });
+const reacts = [];
+for (let i = 0; i < 4; i++) reacts.push((await b.next('react')).r);
+assert.deepEqual(reacts, [0, 1, 2, 3], 'four reactions arrive in order');
+await assert.rejects(b.next('react', 600), 'the fifth within 8 s is dropped');
 
 // party variants by invite: unrated, refereed with the variant's own rules
 const h1 = client({ guest: 'guest-token-three-12345', name: 'Hana' }), h2 = client({ guest: 'guest-token-four-123456', name: 'Hugo' });
@@ -332,6 +341,9 @@ const fbot = await until(fp2, 'bug-move', (m) => m.n === 2);
 assert.match(fbot.uci, /^[a-h][1-8][a-h][1-8]$/, 'the bot plays Blue');
 fp2.send({ t: 'bug-move', uci: 'h7h6' });
 assert.equal((await until(fp1, 'bug-move', (m) => m.n === 3)).uci, 'h7h6');
+fp2.send({ t: 'bug-react', r: 0 });
+assert.deepEqual(((m) => [m.seat, m.r])(await fp1.next('bug-react')), [2, 0], 'a reaction reaches the room with the seat');
+await assert.rejects(fp2.next('bug-react', 400), 'no echo to the sender');
 fp1.send({ t: 'bug-resign' });
 assert.equal((await until(fp2, 'bug-move', (m) => m.uci === 'r0')).uci, 'r0', 'Red resigns, out of turn too');
 fp2.send({ t: 'bug-resign' });

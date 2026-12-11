@@ -100,6 +100,10 @@ function hello(ws, user, m, ip) {
   return p;
 }
 
+// quick reactions (src/react.js): an index into a fixed list, a few per player so nobody floods the others
+const REACTIONS = 6;
+const okReact = (r, pid) => Number.isInteger(r) && r >= 0 && r < REACTIONS && !limited(`react:${pid}`, 4, 8000);
+
 function handle(me, m) {
   const g = me.game;
   if (String(m.t).startsWith('bug-')) return bugHandle(me, m);
@@ -149,6 +153,10 @@ function handle(me, m) {
       if (!g || g.drawOffer !== other(g, me.pid)) return;
       g.drawOffer = null;
       return sendTo(other(g, me.pid), { t: 'declined' });
+    case 'react':
+      // only while the other player is still on this game, not already in their next one
+      if (!g || players.get(other(g, me.pid))?.game !== g || !okReact(m.r, me.pid)) return;
+      return sendTo(other(g, me.pid), { t: 'react', r: m.r });
     case 'rematch': {
       if (!g?.over || g.next) return;
       g.rematch.add(me.pid);
@@ -399,6 +407,11 @@ function bugHandle(me, m) {
       if (!hbPlay(room, room.seats.indexOf(me.pid), m.role)) sendTo(me.pid, bugState(room, me.pid));
       return;
     case 'bug-sync': return room && sendTo(me.pid, bugState(room, me.pid));
+    case 'bug-react': {
+      const seat = room?.match ? room.seats.indexOf(me.pid) : -1;
+      if (seat < 0 || !okReact(m.r, me.pid)) return;
+      return humans(room).forEach((pid) => pid !== me.pid && sendTo(pid, { t: 'bug-react', seat, r: m.r }));
+    }
     case 'bug-resign':
       if (!room?.match || room.over) return;
       return room.kind === 'four' ? fourOut(room, room.seats.indexOf(me.pid)) : bugLose(room, room.seats.indexOf(me.pid), 'resign');

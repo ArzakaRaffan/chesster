@@ -28,4 +28,17 @@ export default {
   server: { proxy },
   preview: { proxy, headers: { 'Content-Security-Policy': csp } },
   plugins: [offline],
+  // the puzzle set and the libraries rarely change: in their own chunks a deploy only re-downloads the app code
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'puzzles', test: /data[\\/]puzzles\.json/, priority: 2 },
+            { name: 'vendor', test: /node_modules/, priority: 1 },
+          ],
+        },
+      },
+    },
+  },
 };

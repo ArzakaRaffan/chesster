@@ -17,6 +17,7 @@ import { confirmBox } from './ui.js';
 import { makeClock, tcOf, tcLabel } from './clock.js';
 import { pname } from './coach.js';
 import { fourOnline, ARMY } from './fourgame.js';
+import { reactHtml, wireReacts } from './react.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const other = (c) => (c === 'white' ? 'black' : 'white');
@@ -44,9 +45,10 @@ function bugLayout(app, panel, timed) {
   return { $, main: $('.main .board'), side: $('.side .board'), bars: { 'm-top': $('.m-top'), 'm-bot': $('.m-bot'), 'p-top': $('.p-top'), 'p-bot': $('.p-bot') } };
 }
 
-const panelHtml = (chip) => `<div class="panel-head"><a href="#/party" class="back" aria-label="${L('Kembali', 'Back')}">${icon('left')}</a><h2>Bughouse</h2><span class="chip">${chip}</span></div>
+const panelHtml = (chip, online = false) => `<div class="panel-head"><a href="#/party" class="back" aria-label="${L('Kembali', 'Back')}">${icon('left')}</a><h2>Bughouse</h2><span class="chip">${chip}</span></div>
   <div class="coach"></div>
   <div class="tools"><button data-a="rules">${icon('book')}<span>${L('Aturan', 'Rules')}</span></button><button data-a="resign">${icon('flag')}<span>${L('Nyerah', 'Resign')}</span></button></div>
+  ${online ? reactHtml() : ''}
   <ol class="moves"></ol>`;
 
 /**
@@ -229,7 +231,7 @@ function bugOnline(app, code) {
       if (!view) drawLobby();
       return;
     }
-    if (view && ['bug-move', 'bug-pick', 'bug-end', 'bug-seats'].includes(m.t)) return view.on(m);
+    if (view && ['bug-move', 'bug-pick', 'bug-end', 'bug-seats', 'bug-react'].includes(m.t)) return view.on(m);
     if (m.t === 'error') {
       error = ERRORS()[m.code] || m.code;
       if (m.code !== 'busy' || !room) { view?.destroy(); view = null; room = null; } // a full server only refuses the start: the lobby stays
@@ -307,10 +309,11 @@ function bugGame(app, s, conn) {
     const tag = `${x.bot ? ' (bot)' : ''}${i === 3 - s.seat ? ' (partner)' : ''}${x.online === false ? ' <small class="off">offline</small>' : ''}`;
     return { name: `${nameAt(i)}${tag}`, av: x.bot ? avatar(botAt[i].av) : `<span class="av-dot">${esc(x.name.slice(0, 1).toUpperCase())}</span>` };
   };
-  const ui = bugLayout(app, panelHtml(`2v2 · ${tc?.base ? tc.id : L('Santai', 'Casual')}`), !!tc?.base);
+  const ui = bugLayout(app, panelHtml(`2v2 · ${tc?.base ? tc.id : L('Santai', 'Casual')}`, true), !!tc?.base);
   const { $ } = ui;
   const coachEl = $('.coach');
   const talk = (html, mood = 'happy', kind = '') => say(coachEl, html, mood, kind);
+  const showReact = wireReacts(app, (r) => conn.send({ t: 'bug-react', r }));
   const { vb, render: bars, label, clocks } = bugBoards(ui, match, seat, who, tc, () => {}); // the server calls the flag
   const render = () => {
     bars();
@@ -385,6 +388,7 @@ function bugGame(app, s, conn) {
         return;
       }
       if (m.t === 'bug-end') { syncClocks(m.clock); return finish(m.result); }
+      if (m.t === 'bug-react') return showReact(nameAt(m.seat), m.r);
       // bug-move: our own move comes back as the echo; anything else is played here in the server's order
       if (m.board === mb && m.uci === pending) pending = null;
       else if (!vb[m.board].move(m.uci)) return conn.send({ t: 'bug-sync' });
@@ -422,11 +426,13 @@ function hbGame(app, s, conn) {
     panel: `<div class="panel-head"><a href="#/party" class="back" aria-label="${L('Kembali', 'Back')}">${icon('left')}</a><h2>Hand &amp; Brain</h2><span class="chip">2v2 · ${tc?.base ? tc.id : L('Santai', 'Casual')}</span></div>
       <div class="coach"></div>
       <div class="tools"><button data-a="resign">${icon('flag')}<span>${L('Nyerah', 'Resign')}</span></button></div>
+      ${reactHtml()}
       <ol class="moves"></ol>`,
   });
   const $ = (q) => app.querySelector(q);
   const coachEl = $('.coach');
   const talk = (html, mood = 'happy', kind = '') => say(coachEl, html, mood, kind);
+  const showReact = wireReacts(app, (r) => conn.send({ t: 'bug-react', r }));
   const board = new Board($('.board'), { orientation: mine });
   for (const x of s.log) {
     if (x.length === 1) role = x;
@@ -544,6 +550,7 @@ function hbGame(app, s, conn) {
         return;
       }
       if (m.t === 'bug-end') { syncClock(m.clock); return finish(m.result); }
+      if (m.t === 'bug-react') return showReact(nameAt(m.seat), m.r);
       // our own pick or move comes back as the echo; anything else is applied here in the server's order
       if (m.n !== n + (pending ? 0 : 1)) return conn.send({ t: 'bug-sync' });
       const echo = pending !== null;

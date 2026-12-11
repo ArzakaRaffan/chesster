@@ -10,6 +10,7 @@ import { icon } from './icons.js';
 import { stamp, confetti, sfx } from './fx.js';
 import { confirmBox } from './ui.js';
 import { esc } from './online.js';
+import { reactHtml, wireReacts } from './react.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export const ARMY = [
@@ -38,7 +39,8 @@ const resignOk = () => confirmBox({ title: L('Nyerah nih?', 'Resign?'), text: L(
 
 /**
  * The board, the seat list and the coach box, shared by the local and the online game.
- * ctl: nameOf(seat), mover(seat) (may this screen move that seat now), view() (seat at the bottom), onMove(m), onResign()
+ * ctl: nameOf(seat), mover(seat) (may this screen move that seat now), view() (seat at the bottom), onMove(m), onResign(),
+ * react(r) online only (sends a quick reaction)
  */
 function fourView(app, g, ctl) {
   app.innerHTML = gameHtml({
@@ -46,7 +48,8 @@ function fourView(app, g, ctl) {
     panel: `<div class="panel-head"><a href="#/party" class="back" aria-label="${L('Kembali', 'Back')}">${icon('left')}</a><h2>${L('Catur Berempat', 'Four-Player Chess')}</h2><span class="chip four-round"></span></div>
       <ol class="four-seats"></ol>
       <div class="coach"></div>
-      <div class="tools"><button data-a="resign">${icon('flag')}<span>${L('Nyerah', 'Resign')}</span></button></div>`,
+      <div class="tools"><button data-a="resign">${icon('flag')}<span>${L('Nyerah', 'Resign')}</span></button></div>
+      ${ctl.react ? reactHtml() : ''}`,
   });
   const $ = (s) => app.querySelector(s);
   const coachEl = $('.coach');
@@ -90,6 +93,7 @@ function fourView(app, g, ctl) {
     draw();
   };
   $('[data-a="resign"]').onclick = async () => { if (!g.over && await resignOk()) ctl.onResign(); };
+  const showReact = ctl.react ? wireReacts(app, ctl.react) : null;
 
   return {
     draw,
@@ -105,6 +109,7 @@ function fourView(app, g, ctl) {
     danger: (seat) => { const k = kingSq(g, seat); return k >= 0 && attacked(g, k, seat); },
     coachEl,
     resignBtn: $('[data-a="resign"]'),
+    showReact,
   };
 }
 
@@ -196,6 +201,7 @@ export function fourOnline(app, s, conn) {
       step();
     },
     onResign: () => { if (g.alive[me] && !g.over) conn.send({ t: 'bug-resign' }); },
+    react: (r) => conn.send({ t: 'bug-react', r }),
   });
 
   function talk() {
@@ -238,6 +244,7 @@ export function fourOnline(app, s, conn) {
     on(m) {
       if (m.t === 'bug-seats') { seats = m.seats; return ui.draw(); }
       if (m.t === 'bug-end') return finish();
+      if (m.t === 'bug-react') return ui.showReact(nameOf(m.seat), m.r);
       if (m.t !== 'bug-move' || stale) return;
       // our own move comes back as the echo; anything else is applied here in the server's order.
       // Out of step: ask for the whole room and drop moves until it replaces this view (else our move could land twice).
