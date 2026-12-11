@@ -344,3 +344,30 @@ import { newGame, moves, play, resign, botMove, clone, sqName, kingSq, attacked,
   assert.deepEqual([g.turn, g.ply, g.alive[3], g.board.some((p) => p?.o === 3)], [1, 1, false, false]);
 }
 console.log('ok: four-player chess (layout, clockwise turns, king capture, promotion, teams, bot, resign)');
+
+// the idea of a move: the bot's own line and the first step of a hint
+import { moveIdea, botLine, hintNudge } from '../src/coach.js';
+{
+  const fenAfter = (sans) => { const c = new Chess(); sans.forEach((s) => c.move(s)); return c.fen(); };
+  const idea = (fen, uci) => { const i = moveIdea(fen, uci); return i.piece ? `${i.kind}:${i.piece}` : i.kind; };
+  const START = new Chess().fen();
+  assert.equal(idea(START, 'e2e4'), 'center');
+  assert.equal(idea(START, 'g1f3'), 'develop:n');
+  assert.equal(idea(fenAfter(['e4', 'e5']), 'd1h5'), 'queen', 'an early queen sortie, not a pawn "pin"');
+  assert.equal(idea(fenAfter(['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5']), 'e1g1'), 'castle');
+  assert.equal(idea(fenAfter(['d4', 'Nf6', 'c4', 'e6', 'Nc3']), 'f8b4'), 'pin:n', 'Nimzo-Indian: Bb4 pins the knight');
+  assert.equal(idea(fenAfter(['e4', 'e5', 'Nf3', 'Nc6']), 'f1b5'), 'threat:n', 'Ruy Lopez: Bb5 hits the knight');
+  assert.equal(idea('2r1k3/8/8/1N6/8/8/8/4K3 w - - 0 1', 'b5d6'), 'fork');
+  assert.equal(idea('4k3/p7/8/4P3/8/8/8/4K3 w - - 0 1', 'e5e6'), 'passed');
+  assert.equal(idea('4k3/8/8/8/4p3/5N2/8/4K3 w - - 0 1', 'f3d4'), 'rescue:n');
+  assert.equal(idea('4k3/4r3/8/8/8/8/8/4K3 w - - 0 1', 'e1d1'), 'escape');
+  assert.equal(idea(fenAfter(['f3', 'e5', 'g4']), 'd8h4'), 'mate');
+  assert.equal(idea(fenAfter(['e4', 'd5']), 'e4d5'), 'capture:p');
+  setLang('id');
+  assert.equal(botLine(fenAfter(['d4', 'Nf6', 'c4', 'e6', 'Nc3']), 'f8b4'), 'Aku nge-pin kudamu. Susah gerak, kan?');
+  assert.equal(botLine(fenAfter(['e4', 'd5']), 'e4d5'), 'Aku ambil pionmu.');
+  assert.equal(botLine(fenAfter(['e4', 'e5']), 'a2a3'), 'Langkah tenang, nyiapin rencana.', 'every move gets a line');
+  assert.match(hintNudge('2r1k3/8/8/1N6/8/8/8/4K3 w - - 0 1', 'b5d6'), /garpu/);
+  assert.doesNotMatch(hintNudge('2r1k3/8/8/1N6/8/8/8/4K3 w - - 0 1', 'b5d6'), /d6|Nd6/, 'the nudge never gives the move away');
+}
+console.log('ok: move ideas (bot plan lines, hint nudges)');

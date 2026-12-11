@@ -191,3 +191,110 @@ export function openingTip(chess, mv, seen) {
   if (n >= 10 && !castled && chess.get(mv.color === 'w' ? 'e1' : 'e8')?.type === 'k') return tip('castle');
   return null;
 }
+
+// ---------- the idea of a move, for the bot's own line and for hints ----------
+const STEP = { b: [[1, 1], [1, -1], [-1, 1], [-1, -1]], r: [[1, 0], [-1, 0], [0, 1], [0, -1]] };
+STEP.q = [...STEP.b, ...STEP.r];
+const shift = (sq, df, dr) => {
+  const f = sq.charCodeAt(0) - 97 + df, r = +sq[1] + dr;
+  return f < 0 || f > 7 || r < 1 || r > 8 ? null : String.fromCharCode(97 + f) + r;
+};
+
+/** The piece a slider on `sq` pins: an enemy piece (not a pawn) with a more valuable one, or the king, right behind it. */
+function pinnedBy(chess, sq) {
+  const me = chess.get(sq);
+  for (const [df, dr] of STEP[me.type] || []) {
+    let front = null;
+    for (let s = shift(sq, df, dr); s; s = shift(s, df, dr)) {
+      const p = chess.get(s);
+      if (!p) continue;
+      if (p.color === me.color) break;
+      if (!front) { if (p.type === 'k' || p.type === 'p') break; front = p; continue; }
+      if (VALUE[p.type] > VALUE[front.type]) return front;
+      break;
+    }
+  }
+  return null;
+}
+
+/** A pawn on `sq` past the middle with no enemy pawn ahead of it on its own or a neighbouring file. */
+function passed(chess, sq) {
+  const me = chess.get(sq), dir = me.color === 'w' ? 1 : -1;
+  if (me.color === 'w' ? +sq[1] < 5 : +sq[1] > 4) return false;
+  for (const df of [-1, 0, 1]) for (let s = shift(sq, df, dir); s; s = shift(s, 0, dir)) {
+    const p = chess.get(s);
+    if (p && p.type === 'p' && p.color !== me.color) return false;
+  }
+  return true;
+}
+
+/**
+ * What a move is about, as one kind (plus the piece it concerns). First match wins: forcing and winning
+ * ideas before quiet ones. "Early" means the first 6 moves for the queen and 12 for developing a piece.
+ */
+export function moveIdea(fenBefore, uci) {
+  const before = new Chess(fenBefore);
+  const me = before.turn(), opp = me === 'w' ? 'b' : 'w', n = before.moveNumber();
+  const kind = motif(fenBefore, uci).kind;
+  const g = new Chess(fenBefore);
+  const mv = g.move(uciToMove(uci));
+  if (kind === 'mate') return { kind };
+  if (mv.flags.includes('k') || mv.flags.includes('q')) return { kind: 'castle' };
+  if (mv.promotion) return { kind: 'promote' };
+  if (['fork', 'double', 'discovered'].includes(kind)) return { kind: 'fork' };
+  if (mv.captured) return { kind: 'capture', piece: mv.captured };
+  if (before.inCheck()) return { kind: 'escape' };
+  if (hanging(before, me).includes(mv.from)) return { kind: 'rescue', piece: mv.piece };
+  if (kind === 'check') return { kind };
+  const pin = pinnedBy(g, mv.to);
+  if (pin) return { kind: 'pin', piece: pin.type };
+  if (kind === 'threat') return { kind, piece: bigTargets(g, mv.to, opp)[0].type };
+  if (mv.piece === 'p' && passed(g, mv.to)) return { kind: 'passed' };
+  if (mv.piece === 'q' && n <= 6) return { kind: 'queen' };
+  if ('nb'.includes(mv.piece) && HOME[me].includes(mv.from) && n <= 12) return { kind: 'develop', piece: mv.piece };
+  if (mv.piece === 'p' && ['c4', 'd4', 'e4', 'c5', 'd5', 'e5'].includes(mv.to) && n <= 10) return { kind: 'center' };
+  if (mv.piece === 'k') return { kind: 'king' };
+  return { kind: 'quiet' };
+}
+
+// the bot, about its own move: something for every kind, so the line under its name is never empty
+const BOT_LINE = {
+  mate: () => L('Skakmat!', 'Checkmate!'),
+  capture: (p) => L(`Aku ambil ${pname(p)}mu.`, `I'll take your ${pname(p)}.`),
+  check: () => L('Skak! Rajamu harus diurus dulu.', 'Check! Your king comes first now.'),
+  quiet: () => L('Langkah tenang, nyiapin rencana.', 'A quiet move, setting up a plan.'),
+  castle: () => L('Rokade dulu. Raja aman nomor satu!', 'Castling. King safety first!'),
+  promote: () => L('Pionku jadi ratu!', 'My pawn is a queen now!'),
+  fork: () => L('Garpu! Aku nyerang dua bidakmu sekaligus.', 'Fork! I hit two of your pieces at once.'),
+  escape: () => L('Kabur dulu dari skak.', 'Getting out of check first.'),
+  rescue: (p) => L(`${cap(pname(p))}ku tadi diserang, aku selamatin dulu.`, `My ${pname(p)} was under attack, saving it first.`),
+  pin: (p) => L(`Aku nge-pin ${pname(p)}mu. Susah gerak, kan?`, `I'm pinning your ${pname(p)}. Hard to move now, huh?`),
+  threat: (p) => L(`Aku ngincer ${pname(p)}mu.`, `I'm going after your ${pname(p)}.`),
+  passed: () => L('Pion bebas! Semoga nanti jadi ratu.', "A passed pawn! Hoping it becomes a queen one day."),
+  queen: () => L('Ratuku keluar duluan, mau ngetes kamu.', "I'll bring my queen out early to test you."),
+  develop: (p) => L(`Ngeluarin ${pname(p)}. Semua bidak harus ikut main.`, `Developing my ${pname(p)}. Every piece should join in.`),
+  center: () => L('Ambil tengah dulu.', 'Grabbing the center.'),
+  king: () => L('Rajaku geser dulu, jaga-jaga.', 'Moving my king, just to be safe.'),
+};
+/** The bot's one-line plan for the move it just played. */
+export const botLine = (fenBefore, uci) => { const i = moveIdea(fenBefore, uci); return BOT_LINE[i.kind](i.piece); };
+
+// a nudge toward the best move that names the idea but never the move
+const NUDGE = {
+  mate: () => L('Ada skakmat di posisi ini. Cari langkah yang bikin raja lawan nggak bisa kabur.', "There's a checkmate here. Find the move that leaves their king nowhere to go."),
+  castle: () => L('Rajamu masih di tengah. Gimana kalau diamanin dulu?', 'Your king is still in the middle. Time to tuck it away?'),
+  promote: () => L('Ada pionmu yang udah dekat ujung papan, lho.', 'One of your pawns is close to the last rank.'),
+  fork: () => L('Cari langkah yang nyerang dua bidak sekaligus. Itu namanya garpu!', "Look for a move that attacks two pieces at once. That's a fork!"),
+  capture: () => L('Selalu cek semua tangkapan. Ada bidak lawan yang bisa kamu ambil?', 'Always check every capture. Is there a piece you can win?'),
+  escape: () => L('Kamu lagi diskak. Cari cara paling aman buat keluar.', "You're in check. Find the safest way out."),
+  rescue: () => L('Ada bidakmu yang lagi diserang? Cek dulu sebelum nyerang.', 'Is one of your pieces under attack? Check before you attack.'),
+  check: () => L('Coba cari skak. Langkah paksa bikin lawan nggak sempat mikir.', 'Look for a check. Forcing moves leave them no time.'),
+  pin: () => L('Ada bidak lawan yang bisa di-pin ke raja atau ratunya?', 'Can you pin one of their pieces to the king or queen?'),
+  threat: () => L('Bidak lawan mana yang bisa kamu serang sekarang?', 'Which of their pieces can you attack right now?'),
+  passed: () => L('Pionmu bisa jadi pion bebas. Dorong!', 'Your pawn can become a passed pawn. Push it!'),
+  develop: () => L('Bidak mana yang belum keluar? Ajak ikut main.', 'Which piece is still at home? Bring it into the game.'),
+  center: () => L('Bidak mana yang bisa ngontrol tengah?', 'Which piece can take control of the center?'),
+  king: () => L('Coba pikirin posisi rajamu.', 'Think about where your king wants to be.'),
+};
+/** First step of a hint: what kind of move to look for, without giving the move away. */
+export const hintNudge = (fen, bestUci) => (NUDGE[moveIdea(fen, bestUci).kind] || (() => L('Cari langkah yang bikin bidakmu lebih aktif.', 'Look for a move that makes one of your pieces more active.')))();

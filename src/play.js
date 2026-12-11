@@ -2,7 +2,7 @@
 import { Chess } from 'chess.js';
 import { Board, gameHtml, moveInputHtml, wireMoveInput } from './board.js';
 import { botMove, coachAnalyse } from './engine.js';
-import { classify, explain, hanging, openingTip, winChance, MARK, BADGE, VALUE } from './coach.js';
+import { classify, explain, hanging, openingTip, winChance, botLine, hintNudge, MARK, BADGE, VALUE } from './coach.js';
 import { missedMate } from './grading.js';
 import { say } from './mascot.js';
 import { store, save } from './store.js';
@@ -109,7 +109,7 @@ export function mountGame(root, opts) {
     top: `<div class="pbar opp">${avatar(bot.av)}<span class="name">${bot.name}</span><span class="elo">${bot.elo}</span><span class="mat"></span><span class="right"><span class="think"></span></span><span class="say" aria-live="polite"></span>${opts.clock?.base ? '<span class="clock"></span>' : ''}</div>`,
     bottom: `<div class="pbar me">${youAvatar()}<span class="name">${L('Kamu', 'You')}</span><span class="mat"></span><span class="right"></span>${opts.clock?.base ? '<span class="clock"></span>' : ''}</div>`,
     ev: help.feedback,
-    panel: `<div class="coach"></div>
+    panel: `${help.feedback ? '<p class="bot-line" aria-live="polite"></p>' : ''}<div class="coach"></div>
       <div class="tools">${tool('hint', 'bulb', 'Hint')}${help.threats ? tool('threat', 'eye', L('Ancaman', 'Threats')) : ''}${tool('undo', 'undo', 'Undo')}${tool('resign', 'flag', L('Nyerah', 'Resign'))}</div>
       <p class="opening"></p>
       ${moveInputHtml()}
@@ -141,6 +141,13 @@ export function mountGame(root, opts) {
 
   const talk = (html, mood, kind) => say(coachEl, html, mood, kind);
   let quipT = 0;
+  // assisted games: the bot says what each of its moves is about, on its own line so Pino's feedback stays put
+  const planLine = (text) => {
+    const el = $('.bot-line');
+    el.innerHTML = text ? `<b>${bot.name}</b> ${text}` : '';
+    el.classList.remove('pop'); void el.offsetWidth; el.classList.toggle('pop', !!text);
+  };
+  let hintPly = -1; // the position the last hint was asked in: a second press there shows the arrow
   const quip = (kind, chance = 1) => {
     if (Math.random() > chance) return;
     const el = $('.opp .say');
@@ -184,7 +191,7 @@ export function mountGame(root, opts) {
     const btn = (a) => $(`[data-a=${a}]`);
     btn('hint').querySelector('small').textContent = Number.isFinite(help.hints) ? help.hints : '';
     btn('undo').querySelector('small').textContent = Number.isFinite(help.undo) ? help.undo : '';
-    btn('hint').disabled = !help.hints || over;
+    btn('hint').disabled = (!help.hints && hintPly !== h.length) || over;
     btn('undo').disabled = !help.undo || over || h.length < 2;
     btn('resign').disabled = over;
     if (btn('threat')) { btn('threat').disabled = over; btn('threat').classList.toggle('on', showThreats); }
@@ -224,8 +231,9 @@ export function mountGame(root, opts) {
       if (help.feedback) badge(board.fx, board.el, mv.to, board.orientation, 'book', bookSym);
     }
     if (mv && quirky) stamp(wrap, 'BOTEZ GAMBIT?!', 'gold');
+    if (mv && help.feedback) planLine(botLine(mv.before, mv.from + mv.to + (mv.promotion || '')));
     else if (mv && board.chess.inCheck() && !board.chess.isCheckmate()) stamp(wrap, L('SKAK!', 'CHECK!'), 'bad', { hold: 450 });
-    if (mv && !board.chess.isGameOver()) {
+    if (mv && !board.chess.isGameOver() && !help.feedback) { // assisted games have the plan line instead
       if (mv.captured && VALUE[mv.captured] >= 3) quip('take', 0.7);
       else if (board.chess.inCheck()) quip('check', 0.4);
     }
@@ -434,17 +442,25 @@ export function mountGame(root, opts) {
       return;
     }
     if (busy || board.chess.turn() !== me) return;
-    if (a === 'hint' && help.hints > 0) {
-      help.hints--; usedHelp = true; opts.onHelp?.(help);
+    const now = board.chess.history().length;
+    if (a === 'hint' && (help.hints > 0 || hintPly === now)) {
+      // first press names the idea (that's the hint you pay for), a second press in the same position adds the arrow
+      const first = hintPly !== now;
+      if (first) { hintPly = now; help.hints--; usedHelp = true; opts.onHelp?.(help); }
       const [l] = await pre;
-      if (gone || over) return;
-      board.setLayer('hint', [{ orig: l.move.slice(0, 2), dest: l.move.slice(2, 4), brush: 'green' }]);
-      talk(L('Coba ikuti panah hijau. Pikirin juga <i>kenapa</i> itu langkah bagus.', 'Try the green arrow. And think about <i>why</i> it works.'), 'happy');
+      if (gone || over || board.chess.history().length !== now) return;
+      if (first) talk(`${hintNudge(board.chess.fen(), l.move)} ${L('Masih buntu? Tekan <b>Hint</b> lagi buat lihat panahnya.', 'Still stuck? Press <b>Hint</b> again for the arrow.')}`, 'think');
+      else {
+        board.setLayer('hint', [{ orig: l.move.slice(0, 2), dest: l.move.slice(2, 4), brush: 'green' }]);
+        talk(L('Coba ikuti panah hijau. Pikirin juga <i>kenapa</i> itu langkah bagus.', 'Try the green arrow. And think about <i>why</i> it works.'), 'happy');
+      }
     }
     if (a === 'undo' && help.undo > 0 && board.chess.history().length >= 2) {
       help.undo--; usedHelp = true; opts.onHelp?.(help);
       const n = board.chess.history().length;
       board.undo(2);
+      hintPly = -1;
+      if (help.feedback) planLine(null);
       for (const k of Object.keys(review)) if (+k >= n - 2) delete review[k];
       for (const k of botBook) if (k >= n - 2) botBook.delete(k);
       lastScore = null;
@@ -460,6 +476,7 @@ export function mountGame(root, opts) {
   talk(opts.greet || (opts.pgn ? L('Lanjut game tadi. Semangat!', 'Picking up where you left off. You got this!')
     : L(`Lawanmu <b>${bot.name}</b> (${bot.elo}). Kamu pegang <b>${sideName(color)}</b>. Gas!`, `You're facing <b>${bot.name}</b> (${bot.elo}). You have <b>${sideName(color)}</b>. Let's go!`)), 'happy');
   if (help.feedback) setEval(0);
+  if (help.feedback && board.chess.turn() === me) planLine(board.chess.history().length ? L('Giliranmu, aku nunggu.', "Your move, I'm waiting.") : L('Kamu duluan. Aku siap!', "You go first. I'm ready!"));
   render();
   const intro = opts.intro
     ? versus({ name: L('Kamu', 'You'), sub: sideName(color), av: youAvatar(), color: '#5cc8ff' }, { name: bot.name, sub: `${bot.elo}`, av: avatar(bot.av), color: bot.legend ? '#ffb347' : '#ff6b6b' })
