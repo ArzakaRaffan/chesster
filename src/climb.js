@@ -113,12 +113,18 @@ export function climbScreen(app, sub) {
       ok: L('Akhiri', 'End run'), cancel: L('Lanjut manjat', 'Keep climbing'), danger: true, icon: 'flag', mood: 'sad' });
     if (ok) { store.climb = null; save(); climbScreen(app); }
   });
+  // "the rest vanish", as the card says: the other two fade away and the pick pops
+  let picked = false;
   app.querySelectorAll('[data-relic]').forEach((b) => b.addEventListener('click', () => {
+    if (picked) return;
+    picked = true;
     RELICS[b.dataset.relic].apply(r);
     delete r.offer; delete r.reward; save();
     sfx('good');
-    b.classList.add('taken');
-    stamp(app.querySelector('.climb-wrap'), L(RELICS[b.dataset.relic].name).toUpperCase(), 'gold');
+    app.querySelectorAll('[data-relic]').forEach((x) => {
+      if (x !== b) x.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.85)' }], { duration: 300, easing: 'ease-in', fill: 'forwards' });
+    });
+    b.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.1)', offset: 0.4 }, { transform: 'scale(1)' }], { duration: 450, easing: 'cubic-bezier(.16,1,.3,1)' });
     setTimeout(() => climbScreen(app), 650);
   }));
 
@@ -148,10 +154,18 @@ export function climbScreen(app, sub) {
     const wrap = app.querySelector('.climb-wrap');
     const pino = app.querySelector('.sq.here .pino');
     pino?.animate([{ transform: 'translateY(115%) scale(1.1, .8)' }, { transform: 'translateY(-30%) scale(.9, 1.15)', offset: 0.5 }, { transform: 'none' }], { duration: 700, easing: 'cubic-bezier(.3,1.4,.5,1)' });
+    // the stamp lands where the card is, so the card (the reward pick) waits until the stamp has faded
+    const hold = r.rank >= 8 ? 1600 : 800;
+    const side = app.querySelector('.climb-side');
+    side.classList.add('held');
     setTimeout(() => {
-      if (r.rank >= 8) { stamp(wrap, L('PROMOSI!', 'PROMOTED!'), 'mate', { big: true, hold: 1600 }); confetti(160); sfx('win'); }
-      else { stamp(wrap, L('NAIK!', 'RANK UP!'), 'good', { big: true }); confetti(60); }
+      if (r.rank >= 8) { stamp(wrap, L('PROMOSI!', 'PROMOTED!'), 'mate', { big: true, hold }); confetti(160); sfx('win'); }
+      else { stamp(wrap, L('NAIK!', 'RANK UP!'), 'good', { big: true, hold }); confetti(60); }
     }, 350);
+    setTimeout(() => {
+      side.classList.remove('held');
+      side.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 450, easing: 'cubic-bezier(.16,1,.3,1)' });
+    }, 350 + hold + 700);
   }
   return null;
 }

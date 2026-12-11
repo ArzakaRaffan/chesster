@@ -142,6 +142,10 @@ export function stamp(host, text, kind = 'good', { big = false, hold = 800 } = {
   }, hold + 400);
 }
 
+// a delayed effect is dropped when its layer was cleared meanwhile (a new position), so it never lands on the wrong board
+export const later = (layer, ms, fn) => { const gen = layer.gen; setTimeout(() => { if (layer.gen === gen) fn(); }, ms); };
+export const clearLayer = (layer) => { layer.gen = (layer.gen || 0) + 1; layer.replaceChildren(); };
+
 /** Pixel center of a square within a board element. */
 function squareXY(boardEl, sq, orientation) {
   const w = boardEl.clientWidth / 8;
@@ -162,14 +166,14 @@ function ringAt(layer, x, y, w, { color = '#fff', from = 0.3, to = 1.8, ms = 420
 export function land(layer, boardEl, sq, orientation) {
   if (!layer || reduce()) return;
   const { x, y, w } = squareXY(boardEl, sq, orientation);
-  setTimeout(() => ringAt(layer, x, y, w * 0.9, { color: 'rgba(255,255,255,.7)', from: 0.6, to: 1.25, ms: 360, width: 3 }), 170);
+  later(layer, 170, () => ringAt(layer, x, y, w * 0.9, { color: 'rgba(255,255,255,.7)', from: 0.6, to: 1.25, ms: 360, width: 3 }));
 }
 
 /** Debris + shockwave on a capture square. */
 export function burst(layer, boardEl, sq, orientation, colors = ['#ffd24d', '#ff6b6b', '#fff', '#8be36b']) {
   if (!layer || reduce()) return;
   const { x, y, w } = squareXY(boardEl, sq, orientation);
-  setTimeout(() => {
+  later(layer, 150, () => {
     ringAt(layer, x, y, w, { from: 0.3, to: 1.9 });
     for (let i = 0; i < 16; i++) {
       const p = document.createElement('i');
@@ -185,7 +189,7 @@ export function burst(layer, boardEl, sq, orientation, colors = ['#ffd24d', '#ff
         { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy + w * 0.5}px)) rotate(${rnd(300, 700)}deg) scale(.6)`, opacity: 0 },
       ], { duration: rnd(520, 820), easing: 'cubic-bezier(.15,.7,.4,1)' }).onfinish = () => p.remove();
     }
-  }, 150);
+  });
 }
 
 /** Move-quality badge pinned to a square's corner, like a game-review icon. */
@@ -220,16 +224,17 @@ export function topple(layer, boardEl, sq, orientation, color) {
   layer.append(k);
   if (real) real.style.visibility = 'hidden';
   if (reduce()) { k.style.rotate = '90deg'; return; }
+  // it falls over inside its own square (a square turned 90 degrees still fits), so it never lies on a neighbour
   k.animate([
     { rotate: '0deg', translate: `${tx}px ${ty}px` },
     { rotate: '-9deg', translate: `${tx}px ${ty - 3}px`, offset: 0.15 },
     { rotate: '7deg', translate: `${tx}px ${ty}px`, offset: 0.3 },
     { rotate: '-14deg', translate: `${tx}px ${ty - 5}px`, offset: 0.45 },
-    { rotate: '100deg', translate: `${tx + w * 0.14}px ${ty + w * 0.08}px`, offset: 0.82 },
-    { rotate: '84deg', translate: `${tx + w * 0.14}px ${ty + w * 0.08}px`, offset: 0.92 },
-    { rotate: '90deg', translate: `${tx + w * 0.14}px ${ty + w * 0.08}px` },
+    { rotate: '100deg', translate: `${tx}px ${ty}px`, offset: 0.82 },
+    { rotate: '84deg', translate: `${tx}px ${ty}px`, offset: 0.92 },
+    { rotate: '90deg', translate: `${tx}px ${ty}px` },
   ], { duration: 1300, delay: 250, easing: 'cubic-bezier(.45,0,.55,1)', fill: 'forwards' });
-  setTimeout(() => ringAt(layer, x + w * 0.3, y + w * 0.2, w, { color: '#ffd24d', to: 2.4, ms: 600 }), 1330);
+  later(layer, 1330, () => ringAt(layer, x, y, w, { color: '#ffd24d', to: 2.4, ms: 600 }));
 }
 
 /** Full-screen confetti cannon from both bottom corners. */

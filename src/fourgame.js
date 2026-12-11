@@ -54,10 +54,13 @@ function fourView(app, g, ctl) {
   boardEl.classList.add('four-board');
   boardEl.innerHTML = Array.from({ length: 64 }, (_, s) => `<button class="fsq ${(s % 8 + Math.floor(s / 8)) % 2 ? 'l' : 'd'}" data-s="${s}" style="grid-area:${8 - Math.floor(s / 8)}/${(s % 8) + 1}"></button>`).join('');
   const cells = [...boardEl.children].sort((a, b) => a.dataset.s - b.dataset.s);
-  let sel = -1;
+  let sel = -1, angle = null;
 
   function draw() {
-    boardEl.style.setProperty('--turn', `${-90 * ctl.view()}deg`);
+    // always the short way round: from seat 3 to seat 0 is a quarter turn, not three
+    const target = -90 * ctl.view();
+    angle = angle === null ? target : angle + ((((target - angle) % 360) + 540) % 360) - 180;
+    boardEl.style.setProperty('--turn', `${angle}deg`);
     const legal = sel >= 0 ? moves(g).filter((m) => m.from === sel) : [];
     const danger = new Set([0, 1, 2, 3].filter((s) => g.alive[s]).map((s) => kingSq(g, s)).filter((k) => k >= 0 && attacked(g, k, g.board[k].o)));
     cells.forEach((el, s) => {

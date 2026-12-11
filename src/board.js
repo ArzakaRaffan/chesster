@@ -3,7 +3,7 @@ import { Chessground } from '@lichess-org/chessground';
 import { Chess } from 'chess.js';
 import { uciToMove } from './coach.js';
 import { store } from './store.js';
-import { moveSound, burst, land, topple, shake, badge } from './fx.js';
+import { moveSound, burst, land, topple, shake, badge, later, clearLayer } from './fx.js';
 import { L } from './i18n.js';
 
 export { uciToMove };
@@ -157,17 +157,26 @@ export class Board {
     if (c.isCheckmate()) {
       const k = c.findPiece({ type: 'k', color: c.turn() })[0];
       topple(this.fx, this.el, k, o, color(c.turn()));
-      setTimeout(() => badge(this.fx, this.el, mv.to, o, 'mate', '#'), 300);
+      later(this.fx, 300, () => badge(this.fx, this.el, mv.to, o, 'mate', '#'));
     } else if (c.inCheck()) shake(this.wrap, 5, 300);
   }
 
   undo(n = 1) { this.cg.cancelPremove(); this.clearFx(); for (let i = 0; i < n; i++) this.chess.undo(); this.sync(); }
-  load(fen) { this.cg.cancelPremove(); this.clearFx(); this.chess.load(fen); this.sync(); }
+  /** A new position: no slide from the old one, where pieces would fly all over the board, and no verdict stamp left from it. */
+  load(fen) {
+    this.cg.cancelPremove();
+    this.clearFx();
+    this.wrap.querySelectorAll('.stamp').forEach((e) => e.remove());
+    this.chess.load(fen);
+    this.cg.set({ animation: { enabled: false } });
+    this.sync();
+    this.cg.set({ animation: { enabled: true } });
+  }
   /** Jump to the start position plus `sans`, keeping history (no effects). */
   setMoves(sans) { this.cg.cancelPremove(); this.clearFx(); this.chess.reset(); for (const s of sans) this.chess.move(s); this.sync(); }
   setUser(u) { this.user = u; if (!u) this.cg.cancelPremove(); this.sync(); }
   playPremove() { return this.premove && this.cg.playPremove(); }
-  clearFx() { this.fx.replaceChildren(); this.el.querySelectorAll('piece').forEach((p) => (p.style.visibility = '')); }
+  clearFx() { clearLayer(this.fx); this.el.querySelectorAll('piece').forEach((p) => (p.style.visibility = '')); }
 
   setLayer(name, shapes) {
     this.layers[name] = shapes;
