@@ -181,12 +181,12 @@ export function fourOnline(app, s, conn) {
   const g = newGame({ teams: s.teams });
   for (const x of s.log) applyLog(g, x);
   const me = s.seat;
-  let seats = s.seats, n = s.log.length, pending = null, done = false;
+  let seats = s.seats, n = s.log.length, pending = null, done = false, stale = false;
   const nameOf = (i) => (i === me ? L('Kamu', 'You') : seats[i].bot ? `Bot ${L(ARMY[i].name)}` : `${esc(seats[i].name)}${seats[i].online === false ? ' <small class="off">offline</small>' : ''}`);
 
   const ui = fourView(app, g, {
     nameOf,
-    mover: (seat) => seat === me && !pending,
+    mover: (seat) => seat === me && !pending && !stale,
     view: () => me,
     onMove: (m) => {
       pending = sqName(m.from) + sqName(m.to);
@@ -238,15 +238,17 @@ export function fourOnline(app, s, conn) {
     on(m) {
       if (m.t === 'bug-seats') { seats = m.seats; return ui.draw(); }
       if (m.t === 'bug-end') return finish();
-      if (m.t !== 'bug-move') return;
-      // our own move comes back as the echo; anything else is applied here in the server's order
+      if (m.t !== 'bug-move' || stale) return;
+      // our own move comes back as the echo; anything else is applied here in the server's order.
+      // Out of step: ask for the whole room and drop moves until it replaces this view (else our move could land twice).
+      const resync = () => { stale = true; conn.send({ t: 'bug-sync' }); };
       if (pending) {
         const echo = m.uci === pending && m.n === n;
         pending = null;
-        if (!echo) conn.send({ t: 'bug-sync' });
+        if (!echo) resync();
         return;
       }
-      if (m.n !== n + 1) return conn.send({ t: 'bug-sync' });
+      if (m.n !== n + 1) return resync();
       applyLog(g, m.uci);
       n++;
       step();

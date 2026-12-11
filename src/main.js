@@ -169,12 +169,14 @@ function home(el) {
 const routes = { '': home, path: pathScreen, play: playScreen, party: partyScreen, bug: bugScreen, online: onlineScreen, account: accountScreen, leaderboard: leaderboardScreen, u: profileScreen, puzzles: puzzleScreen, learn: learnScreen, climb: climbScreen, archive: archiveScreen, paper: paperScreen, review: reviewScreen, analysis: analysisScreen,
   settings: (el) => settingsScreen(el, (k) => { if (k === 'lang') { renderRail(); route(); } }) };
 
+// the browser percent-encodes the hash (a name like Андрей arrives as %D0%90...); a broken escape stays as typed
+const arg = (s) => { try { return decodeURIComponent(s); } catch { return s; } };
 let cleanup = null;
 export function route() {
   transition(() => {
     cleanup?.();
     cleanup = null;
-    const [name = '', ...args] = location.hash.replace(/^#\/?/, '').split('/');
+    const [name = '', ...args] = location.hash.replace(/^#\/?/, '').split('/').map(arg);
     markNav();
     app.innerHTML = '';
     cleanup = (routes[name] || home)(app, ...args) || null;

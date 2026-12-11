@@ -4,7 +4,7 @@ import { makeSquare, parseSquare } from 'chessops/util';
 import { makeBoardFen } from 'chessops/fen';
 import { fogSquares } from './variants.js';
 import { store } from './store.js';
-import { sfx, burst, land, shake } from './fx.js';
+import { sfx, burst, land, shake, clearLayer } from './fx.js';
 
 const CHAR = { pawn: 'P', knight: 'N', bishop: 'B', rook: 'R', queen: 'Q', king: 'K' };
 
@@ -121,7 +121,7 @@ export class VarBoard {
   }
 
   setUser(u) { this.user = u; this.sync(); }
-  clearFx() { this.fx.replaceChildren(); }
+  clearFx() { clearLayer(this.fx); }
 
   sync() {
     const g = this.game, pos = g.pos;

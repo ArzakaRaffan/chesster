@@ -18,7 +18,7 @@ self.addEventListener('fetch', (e) => {
   // the page itself: network first so a deploy shows up at once, the cached copy when offline
   if (e.request.mode === 'navigate') {
     e.respondWith(fetch(e.request)
-      .then((res) => { const copy = res.clone(); caches.open(CACHE).then((c) => c.put('index.html', copy)); return res; })
+      .then((res) => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put('index.html', copy)); } return res; })
       .catch(() => caches.match('index.html')));
     return;
   }

@@ -13,7 +13,7 @@ export const analysisHref = (fen) => `#/analysis/${encodeURIComponent(fen.replac
 
 const fenFromHash = (arg) => {
   if (!arg) return new Chess().fen();
-  const fen = decodeURIComponent(arg).replace(/_/g, '/');
+  const fen = arg.replace(/_/g, '/'); // the router already decoded it
   try { return new Chess(fen).fen(); } catch { return null; }
 };
 
