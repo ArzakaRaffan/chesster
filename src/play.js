@@ -280,13 +280,16 @@ export function mountGame(root, opts) {
       sfx('bad');
       board.setLayer('coach', entry.shapes);
       clock?.stop(); // nobody's time runs while you decide
+      const typing = document.activeElement === $('.kbd-move') ? $('.kbd-move') : null;
       const undo = await new Promise((resolve) => {
         talk(`<b>${L('Eits, tunggu!', 'Hold on!')}</b> ${entry.text}
           <div class="row"><button class="btn primary" data-r="1">${icon('shield')} ${L('Tarik langkah', 'Take it back')}${Number.isFinite(help.warn) ? ` (${help.warn})` : ''}</button>
           <button class="btn" data-r="0">${L('Lanjut aja', 'Play on')}</button></div>`, 'worried', 'warn');
         coachEl.querySelectorAll('[data-r]').forEach((b) => (b.onclick = () => resolve(b.dataset.r === '1')));
+        coachEl.querySelector('[data-r="1"]').focus({ preventScroll: true }); // keyboard: Enter takes it back, Tab then Enter plays on
       });
       if (gone) return;
+      typing?.focus({ preventScroll: true });
       board.setLayer('coach', []);
       clock?.start(undo ? myIdx : 1 - myIdx);
       if (undo) {

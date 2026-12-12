@@ -490,6 +490,7 @@ b, strong { font-weight: 650; }
 .iconbtn { border-radius: 0; background: transparent; border: 1px solid var(--line); color: var(--ink); font-family: var(--mono); }
 
 /* buttons, chips, tabs */
+:where(button, a, [tabindex]):focus-visible { outline: 2px solid var(--red); outline-offset: 2px; } /* keyboard focus reads as ink, not the browser's blue */
 .btn { border-radius: var(--r); background: var(--card); color: var(--ink); border: 1.5px solid var(--ink); box-shadow: none; font-weight: 600; transition: background .12s, color .12s; }
 .btn:hover:not(:disabled) { filter: none; background: var(--bg2); }
 .btn:active:not(:disabled) { transform: translateY(1px); box-shadow: none; }
