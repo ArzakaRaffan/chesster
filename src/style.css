@@ -750,6 +750,9 @@ b.due { font: 600 .66rem var(--mono); text-transform: uppercase; color: var(--pa
 .choice:disabled { cursor: default; opacity: .55; }
 .choice.ok:disabled { opacity: 1; }
 .coach .bubble p { margin: .4em 0 0; }
+/* a short panel scrolls the bubble: its buttons stay pinned at the bottom instead of sliding under the tools */
+.panel .bubble:has(> .row:last-child) { padding-bottom: 0; } /* sticky stops at the padding edge: text would peek under the row */
+.panel .bubble > .row:last-child { position: sticky; bottom: 0; z-index: 1; padding: 6px 0 2px; margin-top: 4px; background: var(--card); box-shadow: 0 -1px 0 var(--line); }
 .seg[data-k="level"] button { padding: 6px 2px; font: 600 .74rem var(--mono); }
 
 /* ---------- portrait (phones, tablets upright): bottom tab bar, stacked board ---------- */
@@ -857,6 +860,11 @@ b.due { font: 600 .66rem var(--mono); text-transform: uppercase; color: var(--pa
   .rush-hud > div { padding: 3px 4px; }
   .rush-hud b { font-size: 1.15rem; }
   .rush-hud .strikes { height: 1.3rem; }
+  /* the pinned button row stays one line: labels wrap inside the buttons instead */
+  .panel .bubble > .row:last-child { flex-wrap: nowrap; }
+  /* a decision (take-back offer) or the final card gets the room of the side lines while it's up */
+  .panel:has(> .coach.warn) > :is(.bot-line, .opening, .moves), .panel:has(> .coach:is(.win, .loss, .draw)) > :is(.bot-line, .opening) { display: none; }
+  .panel .bubble > .row:last-child > .btn { flex: 0 1 auto; min-width: 0; white-space: normal; text-align: center; line-height: 1.15; }
 }
 @media (orientation: landscape) and (max-height: 520px) {
   .coach { flex: 1 1 auto; }
