@@ -96,6 +96,7 @@ export function variantStamp(game, wrap) {
 
 /** #/party, #/party/play, #/party/hb, #/party/tour[/play] */
 export function partyScreen(app, sub, arg) {
+  dropStale(store.party);
   if (sub === 'play') return localGame(app);
   if (sub === 'hb') return hbGame(app);
   if (sub === 'four') return fourGame(app);
@@ -114,6 +115,14 @@ const HB = {
   online: { name: { id: '2 lawan 2, online', en: '2 vs 2 online' }, desc: { id: 'Tiap orang di HP-nya sendiri. Kamu dapat link, kirim ke 1 sampai 3 teman. Kursi yang kosong diisi bot.', en: 'Everyone on their own device. You get a link to send to one to three friends. Empty seats get a bot.' } },
 };
 const TOUR_LEVELS = ['easy', 'easy', 'medium', 'medium', 'hard'];
+
+// saved games can come from an older version or another device (account sync): drop what this build can't run
+function dropStale(p) {
+  const known = (g) => Object.hasOwn(VARIANT, g.variant) && Object.hasOwn(LEVEL, g.level);
+  if (p.cur && !known(p.cur)) p.cur = null;
+  if (p.hb && !(Object.hasOwn(HB, p.hb.preset) && Object.hasOwn(LEVEL, p.hb.level))) p.hb = null;
+  if (p.tour && !(Array.isArray(p.tour.order) && p.tour.order.every((v) => Object.hasOwn(VARIANT, v)))) p.tour = null;
+}
 
 function hub(app) {
   const p = store.party;
