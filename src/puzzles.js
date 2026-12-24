@@ -182,15 +182,16 @@ export function explainSolution(p, key) {
   return { text: `${th ? `<b>${L('Pola', 'Pattern')}: ${L(THEMES[th].name)}.</b> ` : ''}${m.text}`, shapes: p.moves.length <= 2 ? m.shapes : [] };
 }
 
-/** Why the move you tried fails: the engine finds their best answer and the coach words it. Never reveals the solution. */
-export async function explainMiss({ fen, uci }) {
+/** Why the move you tried fails: the engine finds their best answer and the coach words it. Never reveals the solution.
+ *  forcing: the position is a puzzle, where a quiet move is always wrong. */
+export async function explainMiss({ fen, uci }, forcing = true) {
   const g = new Chess(fen);
   g.move(uciToMove(uci));
   if (g.isStalemate()) return L('Itu <b>pat</b>: lawan nggak punya langkah tapi nggak diskak, hasilnya remis.', "That's <b>stalemate</b>: no legal move and no check, so it's a draw.");
   if (g.isGameOver()) return '';
   const after = await analyse(g.fen(), { depth: 10, movetime: 600 });
   const ex = explain(fen, uci, [{ move: uci }], after);
-  if (ex.kind !== 'reply') return ex.text;
+  if (ex.kind !== 'reply' || !forcing) return ex.text;
   const r = new Chess(g.fen()).move(uciToMove(after[0].move)).san;
   return L(`Langkah itu nggak memaksa apa-apa, jadi lawan bebas main (misalnya <b>${r}</b>). Di puzzle selalu ada langkah yang <b>memaksa</b>: skak, makan, atau ancaman besar.`, `That move forces nothing, so they're free to play on (say <b>${r}</b>). A puzzle always has a <b>forcing</b> move: a check, a capture, or a big threat.`);
 }
@@ -304,6 +305,8 @@ export function puzzleScreen(app, theme, firstId) {
             <div class="pz-stats"><span><b data-count="${solvedAll}">${solvedAll}</b>${L('selesai', 'solved')}</span><span><b data-count="${store.puzzleRating}">${store.puzzleRating}</b>rating</span></div>
           </div>
         </div>
+        <section class="pz-group"><h4 class="grid-head">${L('Dari game kamu', 'From your games')}</h4><div class="pz-rows"><a class="pz-row" href="#/mistakes" style="--c:var(--red)"><span class="tile-ic">${icon('reset')}</span>
+          <span class="pz-name"><b>${L('Salahmu sendiri', 'Your own mistakes')}</b><small>${L('Ambil game dari Lichess atau Chess.com, blundermu jadi puzzle.', 'Fetch your Lichess or Chess.com games and replay the blunders.')}</small></span><span></span></a></div></section>
         ${[[L('Dasar', 'Basics'), ['hangingPiece', 'trappedPiece', 'promotion', 'defensiveMove']],
           [L('Skakmat', 'Checkmate'), ['mateIn1', 'mateIn2', 'mateIn3', 'backRankMate']],
           [L('Taktik', 'Tactics'), ['fork', 'pin', 'skewer', 'discoveredAttack', 'doubleCheck', 'deflection', 'attraction', 'sacrifice']],

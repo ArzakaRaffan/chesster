@@ -2,7 +2,7 @@
 // an[i] = { s: [scores], m: [ucis], pv: [ucis], deep? } for position i, scores from the side to move,
 // mate folded in as +-100000 (see engine.js). s[1]/m[1] is the engine's second choice.
 import { Chess } from 'chess.js';
-import { winChance, classify, hanging, VALUE } from './coach.js';
+import { winChance, classify, hanging, explain, uciToMove, VALUE } from './coach.js';
 import { isBook } from './data/book.js';
 
 export const uciOf = (m) => m.from + m.to + (m.promotion || '');
@@ -104,3 +104,18 @@ export const terminal = (chess) => ({ s: [chess.isCheckmate() ? -100000 : 0], m:
 
 /** A cached analysis is usable only if every entry has the shape judge() reads. */
 export const validEntry = (e) => !!e && Array.isArray(e.s) && Number.isFinite(e.s[0]) && Array.isArray(e.m) && Array.isArray(e.pv);
+
+/**
+ * What kind of slip `mv` was, for the mistake finder: 'mated' | 'missedMate' | 'forked' | 'gave' | 'missedPiece' | 'quiet'.
+ * before/after = engine lines ({ move, score, mate, pv }) of the position it was played in and the one it led to.
+ */
+export function slipKind(mv, before, after) {
+  const [best] = before, [reply] = after;
+  if (reply?.mate > 0) return 'mated';
+  if (reply && missedMate(best.score, -reply.score)) return 'missedMate';
+  const { kind } = explain(mv.before, uciOf(mv), before, after);
+  if (kind === 'fork') return 'forked';
+  if (kind === 'capture') return 'gave';
+  const taken = new Chess(mv.before).move(uciToMove(best.move)).captured;
+  return taken && VALUE[taken] >= 3 ? 'missedPiece' : 'quiet';
+}

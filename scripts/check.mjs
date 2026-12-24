@@ -371,3 +371,19 @@ import { moveIdea, botLine, hintNudge } from '../src/coach.js';
   assert.doesNotMatch(hintNudge('2r1k3/8/8/1N6/8/8/8/4K3 w - - 0 1', 'b5d6'), /d6|Nd6/, 'the nudge never gives the move away');
 }
 console.log('ok: move ideas (bot plan lines, hint nudges)');
+
+// the kinds of slips in imported games (src/mistakes.js)
+import { slipKind } from '../src/grading.js';
+{
+  const kindOf = (sans, best, after) => {
+    const c = new Chess();
+    sans.forEach((s) => c.move(s));
+    return slipKind(c.history({ verbose: true }).at(-1), [{ score: 50, ...best }], [{ score: 50, ...after }]);
+  };
+  assert.equal(kindOf(['e4', 'e5', 'Bc4', 'Nc6', 'Qh5', 'Nf6'], { move: 'd8e7' }, { move: 'h5f7', mate: 1, score: 99999, pv: ['h5f7'] }), 'mated');
+  assert.equal(kindOf(['e4', 'e5', 'Bc4', 'Nc6', 'Qh5', 'Nf6', 'd3'], { move: 'h5f7', mate: 1, score: 99999 }, { move: 'f6h5', pv: ['f6h5'] }), 'missedMate');
+  assert.equal(kindOf(['e4', 'e5', 'Qh5', 'Nc6', 'Qg5'], { move: 'h5d1' }, { move: 'd8g5', pv: ['d8g5'] }), 'gave');
+  assert.equal(kindOf(['e4', 'e5', 'a3'], { move: 'g1f3' }, { move: 'g8f6', pv: ['g8f6'] }), 'quiet');
+  assert.equal(kindOf(['e4', 'd5', 'a3', 'Bh3', 'a4'], { move: 'g1h3' }, { move: 'g8f6', pv: ['g8f6'] }), 'missedPiece');
+}
+console.log('ok: kinds of slips in imported games');

@@ -66,6 +66,15 @@ function keep(key, an) {
   localStorage.setItem(CACHE, JSON.stringify(all));
 }
 
+/** Is `mv` as good as the engine's `best` (worth `score`), give or take some noise? */
+export async function goodEnough(mv, best, score) {
+  const c = new Chess(mv.after);
+  if (uciOf(mv) === best || c.isCheckmate()) return true;
+  if (c.isGameOver()) return false;
+  const [l] = await analyse(mv.after, QUICK);
+  return !!l && winChance(score) - winChance(-l.score) < 0.06;
+}
+
 /** Where to read the game from. 'last' prefers its printed clip so the analysis is cached once. */
 function holderOf(id) {
   const clips = store.clips || [];
@@ -113,7 +122,8 @@ function pasteScreen(app) {
   app.innerHTML = `<section class="page"><div class="page-head"><a href="#/play" class="back" aria-label="${L('Kembali', 'Back')}">${icon('left')}</a>
       <div class="grow"><p class="kicker">PGN · FEN</p><h1>${L('Analisis', 'Analysis')}</h1></div></div>
     <form class="pgn-form">
-      <p class="lede">${L('Tempel PGN dari game mana aja (Lichess, Chess.com, turnamen), terus Stockfish nilai tiap langkah.', 'Paste a PGN from any game (Lichess, Chess.com, a tournament) and Stockfish grades every move.')}</p>
+      <p class="lede">${L('Tempel PGN dari game mana aja (Lichess, Chess.com, turnamen), terus Stockfish nilai tiap langkah.', 'Paste a PGN from any game (Lichess, Chess.com, a tournament) and Stockfish grades every move.')}
+        <a class="link" href="#/mistakes">${L('Atau ambil langsung pakai username', 'Or fetch them by username')}</a></p>
       <label class="field">PGN<textarea name="pgn" rows="9" spellcheck="false" autocomplete="off"></textarea></label>
       <div class="field">${L('Kamu main sebagai', 'You played')}<div class="seg"><button type="button" class="on" data-c="white">${L('Putih', 'White')}</button><button type="button" data-c="black">${L('Hitam', 'Black')}</button></div></div>
       <p class="bad-note" hidden></p>
@@ -406,11 +416,7 @@ export function reviewScreen(app, id, gameId, side) {
       : L(`${botName} barusan main <b>${sans[j]}</b>. Cari langkah yang menghukumnya!`, `${botName} just played <b>${sans[j]}</b>. Find the move that punishes it!`)}${backBtn}`, 'think');
     board.onMove = async (mv) => {
       board.setUser(null);
-      let ok = uciOf(mv) === best || board.chess.isCheckmate();
-      if (!ok && !board.chess.isGameOver()) {
-        const [l] = await analyse(mv.after, QUICK);
-        ok = !!l && winChance(bestS) - winChance(-l.score) < 0.06;
-      }
+      const ok = await goodEnough(mv, best, bestS);
       if (gone || mode?.at !== at) return;
       if (ok) {
         stamp(board.wrap, L('BENAR!', 'CORRECT!'), 'good');

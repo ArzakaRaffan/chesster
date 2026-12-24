@@ -29,6 +29,7 @@ import { VARIANTS } from './variants.js';
 import { archiveScreen } from './watch.js';
 import { reviewScreen } from './review.js';
 import { analysisScreen } from './analysis.js';
+import { mistakesScreen } from './mistakes.js';
 import { pathScreen, currentUnit, dueUnits, dueRedo } from './path.js';
 import { UNITS } from './data/curriculum.js';
 import { ARCHIVE } from './data/archive.js';
@@ -71,6 +72,7 @@ function markNav() {
   if (name === 'paper') name = 'archive';
   if (name === 'review' || name === 'analysis' || name === 'leaderboard' || name === 'u') name = 'play';
   if (name === 'bug') name = 'party';
+  if (name === 'mistakes') name = 'puzzles';
   rail.querySelectorAll('nav a').forEach((a) => a.classList.toggle('on', a.dataset.r === name));
 }
 // Mute lives in the rail (and on the home hero on phones); everything else is in #/settings.
@@ -166,7 +168,7 @@ function home(el) {
   return null;
 }
 
-const routes = { '': home, path: pathScreen, play: playScreen, party: partyScreen, bug: bugScreen, online: onlineScreen, account: accountScreen, leaderboard: leaderboardScreen, u: profileScreen, puzzles: puzzleScreen, learn: learnScreen, climb: climbScreen, archive: archiveScreen, paper: paperScreen, review: reviewScreen, analysis: analysisScreen,
+const routes = { '': home, path: pathScreen, play: playScreen, party: partyScreen, bug: bugScreen, online: onlineScreen, account: accountScreen, leaderboard: leaderboardScreen, u: profileScreen, puzzles: puzzleScreen, learn: learnScreen, climb: climbScreen, archive: archiveScreen, paper: paperScreen, review: reviewScreen, analysis: analysisScreen, mistakes: mistakesScreen,
   settings: (el) => settingsScreen(el, (k) => { if (k === 'lang') { renderRail(); route(); } }) };
 
 // the browser percent-encodes the hash (a name like Андрей arrives as %D0%90...); a broken escape stays as typed

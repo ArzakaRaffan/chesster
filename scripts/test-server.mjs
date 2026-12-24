@@ -369,6 +369,41 @@ pr1.send({ t: 'seek', tc: '3+2' });
 assert.equal((await pr1.next('seeking')).tc, '3+2', 'only real time controls are queued');
 pr1.send({ t: 'cancel' });
 
+// --- games from Lichess and Chess.com (the sites answer from here, the rest is real) ---
+{
+  const real = globalThis.fetch, asked = [];
+  const sites = {
+    'https://api.chess.com/pub/player/dina/games/archives': { archives: ['2026/09', '2026/10', '2026/11', '2026/12'].map((m) => `https://api.chess.com/pub/player/dina/games/${m}`) },
+    'https://api.chess.com/pub/player/dina/games/2026/12': { games: [1, 2].map((n) => ({ url: `https://www.chess.com/game/live/${n}`, pgn: '1. e4 {[%clk 0:03:00]} 1... e5 0-1', rules: 'chess', time_class: 'blitz', end_time: n, white: { username: 'Dina', rating: 700 }, black: { username: 'Opp', rating: 710 } })) },
+    'https://api.chess.com/pub/player/dina/games/2026/11': { games: [{ url: 'x', pgn: '1. e4 e5 0-1', rules: 'bughouse', white: { username: 'Dina' }, black: { username: 'Opp' } }] },
+    'https://api.chess.com/pub/player/dina/games/2026/10': { games: [] },
+  };
+  globalThis.fetch = async (url, init) => {
+    const { hostname, pathname, href } = new URL(url);
+    if (hostname === '127.0.0.1') return real(url, init);
+    asked.push(href);
+    if (hostname === 'lichess.org') {
+      if (pathname.endsWith('/nobody')) return new Response('', { status: 404 });
+      return new Response(['standard', 'atomic'].map((variant, i) => JSON.stringify({ id: `g${i}`, variant, speed: 'rapid', createdAt: 5, moves: 'd4 d5', players: { white: { aiLevel: 3 }, black: { user: { name: 'Dina' }, rating: 900 } } })).join('\n'));
+    }
+    return Response.json(sites[href]);
+  };
+  const get = async (query) => { const r = await api(`/api/import?${query}`); return [r.status, await r.json()]; };
+  const [status, { games }] = await get('site=chesscom&player=Dina');
+  assert.equal(status, 200);
+  assert.deepEqual(games.map((g) => [g.url.at(-1), g.color, g.opp, g.elo, g.at]), [['2', 'white', 'Opp', 710, 2000], ['1', 'white', 'Opp', 710, 1000]], 'newest first, no variants');
+  assert.equal(asked.length, 4, 'the list and three months, not the fourth');
+  await get('site=chesscom&player=DINA');
+  assert.equal(asked.length, 4, 'the second time comes from memory');
+  assert.deepEqual((await get('site=lichess&player=dina'))[1].games, [{ pgn: 'd4 d5', color: 'black', opp: 'Stockfish 3', elo: '', speed: 'rapid', at: 5, url: 'https://lichess.org/g0' }]);
+  assert.deepEqual(await get('site=lichess&player=nobody'), [404, { error: 'no_player' }]);
+  for (const bad of ['site=constructor&player=dina', 'site=lichess&player=..%2F..%2Fx', 'site=lichess&player=a%3Fb', 'site=lichess', '']) assert.equal((await get(bad))[0], 400, `refused: ${bad}`);
+  let last;
+  for (let i = 0; i < 9; i++) last = await get(`site=lichess&player=player${i}`);
+  assert.deepEqual(last, [429, { error: 'slow_down' }], 'ten lookups in ten minutes per visitor');
+  globalThis.fetch = real;
+}
+
 // logout + delete
 assert.equal((await api('/api/auth/logout', { method: 'POST', body: {}, cookie: cb })).status, 200);
 assert.equal((await (await api('/api/me', { cookie: cb })).json()).user, null, 'logged out');
@@ -376,5 +411,5 @@ assert.equal((await api('/api/me/delete', { method: 'POST', body: {}, cookie: ca
 assert.equal((await api('/api/u/Alice_1')).status, 404, 'account deleted');
 
 console.log = log;
-console.log('ok: server security, email login, progress sync, matchmaking, legal-move checks, mate, invite, Elo, rematch, variants, fog of war, bughouse, hand & brain, four-player, room caps, delete');
+console.log('ok: server security, email login, progress sync, matchmaking, legal-move checks, mate, invite, Elo, rematch, variants, fog of war, bughouse, hand & brain, four-player, room caps, game import, delete');
 process.exit(0);
