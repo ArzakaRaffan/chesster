@@ -2,7 +2,7 @@
 // an[i] = { s: [scores], m: [ucis], pv: [ucis], deep? } for position i, scores from the side to move,
 // mate folded in as +-100000 (see engine.js). s[1]/m[1] is the engine's second choice.
 import { Chess } from 'chess.js';
-import { winChance, classify, hanging, explain, uciToMove, VALUE } from './coach.js';
+import { winChance, classify, hanging, explain, uciToMove, balance, VALUE } from './coach.js';
 import { isBook } from './data/book.js';
 
 export const uciOf = (m) => m.from + m.to + (m.promotion || '');
@@ -105,8 +105,20 @@ export const terminal = (chess) => ({ s: [chess.isCheckmate() ? -100000 : 0], m:
 /** A cached analysis is usable only if every entry has the shape judge() reads. */
 export const validEntry = (e) => !!e && Array.isArray(e.s) && Number.isFinite(e.s[0]) && Array.isArray(e.m) && Array.isArray(e.pv);
 
+/** Material the mover wins (or loses, below 0) in an engine line, counted at its last calm spot so half a trade never counts. */
+function materialAfter(fen, line) {
+  const c = new Chess(fen), me = c.turn(), start = balance(c, me);
+  let calm = 0, net = 0;
+  for (const uci of line) {
+    const mv = c.move(uciToMove(uci));
+    calm = mv.captured || mv.promotion || c.inCheck() ? 0 : calm + 1;
+    if (calm >= 2) net = balance(c, me) - start;
+  }
+  return net;
+}
+
 /**
- * What kind of slip `mv` was, for the mistake finder: 'mated' | 'missedMate' | 'forked' | 'gave' | 'missedPiece' | 'quiet'.
+ * What kind of slip `mv` was, for the mistake finder: 'mated' | 'missedMate' | 'forked' | 'gave' | 'tactic' | 'missedPiece' | 'quiet'.
  * before/after = engine lines ({ move, score, mate, pv }) of the position it was played in and the one it led to.
  */
 export function slipKind(mv, before, after) {
@@ -116,6 +128,6 @@ export function slipKind(mv, before, after) {
   const { kind } = explain(mv.before, uciOf(mv), before, after);
   if (kind === 'fork') return 'forked';
   if (kind === 'capture') return 'gave';
-  const taken = new Chess(mv.before).move(uciToMove(best.move)).captured;
-  return taken && VALUE[taken] >= 3 ? 'missedPiece' : 'quiet';
+  if (reply && materialAfter(mv.before, [uciOf(mv), ...reply.pv]) < 0) return 'tactic';
+  return materialAfter(mv.before, best.pv) >= 2 ? 'missedPiece' : 'quiet';
 }

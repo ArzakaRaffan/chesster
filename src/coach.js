@@ -39,7 +39,7 @@ function bigTargets(chess, sq, color) {
 }
 
 /** Material balance (no kings) from `color`'s side. */
-const balance = (chess, color) => {
+export const balance = (chess, color) => {
   let d = 0;
   for (const row of chess.board()) for (const p of row) if (p && p.type !== 'k') d += (p.color === color ? 1 : -1) * VALUE[p.type];
   return d;

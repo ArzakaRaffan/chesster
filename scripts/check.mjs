@@ -378,12 +378,15 @@ import { slipKind } from '../src/grading.js';
   const kindOf = (sans, best, after) => {
     const c = new Chess();
     sans.forEach((s) => c.move(s));
-    return slipKind(c.history({ verbose: true }).at(-1), [{ score: 50, ...best }], [{ score: 50, ...after }]);
+    return slipKind(c.history({ verbose: true }).at(-1), [{ score: 50, pv: [best.move], ...best }], [{ score: 50, ...after }]);
   };
   assert.equal(kindOf(['e4', 'e5', 'Bc4', 'Nc6', 'Qh5', 'Nf6'], { move: 'd8e7' }, { move: 'h5f7', mate: 1, score: 99999, pv: ['h5f7'] }), 'mated');
   assert.equal(kindOf(['e4', 'e5', 'Bc4', 'Nc6', 'Qh5', 'Nf6', 'd3'], { move: 'h5f7', mate: 1, score: 99999 }, { move: 'f6h5', pv: ['f6h5'] }), 'missedMate');
   assert.equal(kindOf(['e4', 'e5', 'Qh5', 'Nc6', 'Qg5'], { move: 'h5d1' }, { move: 'd8g5', pv: ['d8g5'] }), 'gave');
   assert.equal(kindOf(['e4', 'e5', 'a3'], { move: 'g1f3' }, { move: 'g8f6', pv: ['g8f6'] }), 'quiet');
-  assert.equal(kindOf(['e4', 'd5', 'a3', 'Bh3', 'a4'], { move: 'g1h3' }, { move: 'g8f6', pv: ['g8f6'] }), 'missedPiece');
+  assert.equal(kindOf(['e4', 'd5', 'a3', 'Bh3', 'a4'], { move: 'g1h3', pv: ['g1h3', 'd5e4', 'b1c3', 'g8f6'] }, { move: 'g8f6', pv: ['g8f6'] }), 'missedPiece');
+  // Noah's Ark trap: nothing hangs after Qxd4, but the pawns win the bishop
+  const ark = ['e4', 'e5', 'Nf3', 'Nc6', 'Bb5', 'a6', 'Ba4', 'd6', 'd4', 'b5', 'Bb3', 'Nxd4', 'Nxd4', 'exd4', 'Qxd4'];
+  assert.equal(kindOf(ark, { move: 'c2c3' }, { move: 'c7c5', pv: ['c7c5', 'd4d5', 'c8e6', 'd5c6', 'e6d7', 'c6d5', 'c5c4', 'b3c4', 'b5c4', 'e1g1', 'g8f6'] }), 'tactic');
 }
 console.log('ok: kinds of slips in imported games');

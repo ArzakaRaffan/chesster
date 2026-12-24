@@ -20,9 +20,10 @@ const SITES = { chesscom: 'Chess.com', lichess: 'Lichess' };
 const KINDS = {
   gave: { icon: 'target', c: 'var(--red)', theme: 'hangingPiece', name: ['Ninggalin bidak', 'Leaving pieces hanging'], tip: ['Sebelum jalan, cek dulu: habis ini bidak mana yang bisa dimakan?', 'Before you move, ask: what can they take after this?'] },
   forked: { icon: 'fork', c: 'var(--blue)', theme: 'fork', name: ['Kena garpu', 'Walking into forks'], tip: ['Lihat lompatan kuda lawan dulu, garpu paling sering dari situ.', 'Check where their knights can jump, most forks start there.'] },
+  tactic: { icon: 'burst', c: 'var(--pink)', theme: 'discoveredAttack', name: ['Kena taktik', 'Falling for tactics'], tip: ['Bidaknya baru ilang beberapa langkah lagi. Hitung skak dan makan lawan sampai habis.', 'You lose material a few moves later. Follow their checks and captures to the end.'] },
   mated: { icon: 'king', c: 'var(--purple)', theme: 'defensiveMove', name: ['Raja nggak aman', 'Leaving the king open'], tip: ['Cari semua skak yang lawan punya sebelum kamu nyerang.', 'Look for every check they have before you attack.'] },
   missedMate: { icon: 'queen', c: 'var(--orange)', theme: 'mateIn2', name: ['Skakmat kelewat', 'Missing checkmate'], tip: ['Kalau raja lawan terbuka, cek semua skak sampai habis.', 'When their king is open, look at every check to the end.'] },
-  missedPiece: { icon: 'bolt', c: 'var(--green)', theme: 'hangingPiece', name: ['Bidak gratis kelewat', 'Missing free pieces'], tip: ['Tiap lawan jalan, tanya: bidak mana yang barusan nggak dijaga lagi?', 'After each of their moves, ask: what did that stop defending?'] },
+  missedPiece: { icon: 'bolt', c: 'var(--green)', theme: 'hangingPiece', name: ['Kesempatan makan kelewat', 'Missing material'], tip: ['Tiap lawan jalan, tanya: bidak mana yang barusan nggak dijaga lagi?', 'After each of their moves, ask: what did that stop defending?'] },
   quiet: { icon: 'eye', c: 'var(--ink)', theme: 'mix', name: ['Kalah posisi', 'Losing the thread'], tip: ['Bukan soal bidak. Cari rencana lawan dulu, baru langkahmu.', 'No piece was lost. Find their plan first, then your move.'] },
 };
 const kindName = (kind) => L(...KINDS[kind].name);
