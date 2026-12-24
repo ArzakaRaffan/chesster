@@ -2,6 +2,7 @@
 // Start: node --experimental-sqlite server/index.js   (env: see deploy/.env.example)
 import http from 'node:http';
 import { authRoutes } from './auth.js';
+import { importRoutes } from './import.js';
 import { attach } from './play.js';
 import { env, ORIGIN, send, HttpError, limited, ipOf } from './util.js';
 
@@ -13,7 +14,7 @@ const server = http.createServer(async (req, res) => {
     // CSRF: anything that changes state must come from our own pages
     if (req.method !== 'GET' && req.method !== 'HEAD' && req.headers.origin !== ORIGIN) throw new HttpError(403, 'bad_origin');
     if (url.pathname === '/api/health') return send(res, 200, { ok: true });
-    if (!(await authRoutes(req, res, url))) throw new HttpError(404, 'not_found');
+    if (!(await importRoutes(req, res, url)) && !(await authRoutes(req, res, url))) throw new HttpError(404, 'not_found');
   } catch (e) {
     if (!(e instanceof HttpError)) console.error(req.method, url.pathname, e);
     if (!res.headersSent) send(res, e.status || 500, { error: e.code || 'server_error' });
