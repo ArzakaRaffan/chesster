@@ -1014,8 +1014,8 @@ cg-board square.fog { background: repeating-linear-gradient(135deg, rgba(29, 23,
 
 /* home: the fun pages strip under the main sections */
 .modes { grid-template-rows: 1fr 1fr auto; }
-.modes .tile.wide { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 14px; }
-.modes .tile.wide > p { flex: 1; min-width: 0; }
+.modes .tile.wide { grid-column: 1 / -1; flex-flow: row wrap; align-items: center; gap: 8px 14px; }
+.modes .tile.wide > p { flex: 1 1 60%; } /* leaves no room beside the text, so the icons and the count drop to a second line together */
 .party-strip { display: flex; gap: 8px; color: var(--red); }
 .party-strip .ic { width: 22px; height: 22px; stroke-width: 1.7; }
 
