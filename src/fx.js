@@ -243,7 +243,7 @@ export function confetti(n = 110) {
   const host = document.createElement('div');
   host.className = 'fx-confetti';
   document.body.append(host);
-  const cols = ['#1a1714', '#b3261e', '#f7f1e3', '#d9cfb8'];
+  const cols = ['#d5df6e', '#1f4a3b', '#e2574c', '#f4f3ef']; // club lime, felt, Pino's headband, paper
   const W = innerWidth, H = innerHeight;
   for (let i = 0; i < n; i++) {
     const p = document.createElement('i');

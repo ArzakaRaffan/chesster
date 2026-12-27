@@ -140,7 +140,7 @@ function hub(app) {
     : p.hb ? `<a class="btn primary" href="#/party/hb">${icon('continue')} ${L('Lanjut Hand & Brain', 'Resume Hand & Brain')}</a>`
     : p.four ? `<a class="btn primary" href="#/party/four">${icon('continue')} ${L('Lanjut Catur Berempat', 'Resume Four-Player Chess')}</a>` : '';
   app.innerHTML = `<section class="page party">
-    <div class="page-head"><div class="grow"><p class="kicker">${L('Halaman hiburan', 'The fun pages')}</p><h1>${L('Pesta Catur', 'Chess Party')}</h1></div>${resume}</div>
+    <div class="page-head"><div class="grow"><p class="kicker">${L('Varian dan 2v2', 'Variants and 2v2')}</p><h1>${L('Pesta Catur', 'Chess Party')}</h1></div>${resume}</div>
     <div class="setup">
       <div class="setup-left">
         <p class="party-lede">${L('Catur yang aturannya dibengkokin dikit. Main bareng teman di satu HP, lawan bot, atau kirim link ke teman. Tiap mode diam-diam ngelatih satu skill catur.', 'Chess with the rules bent a little. Play a friend on one phone, a bot, or send a friend a link. Every mode quietly trains one real chess skill.')}</p>

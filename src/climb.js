@@ -65,13 +65,12 @@ export function climbScreen(app, sub) {
     const fog = foe && k > rank + 1;
     return `<div class="sq ${k % 2 ? 'dark' : 'light'} ${here ? 'here' : ''} ${k < rank ? 'past' : ''} ${fog ? 'fog' : ''} ${k === rank + 1 ? 'next' : ''}">
       <span class="rk">${k}</span>
-      ${here ? `<span class="pino bob">${mascot(r?.hearts <= 0 ? 'sad' : 'happy', { crown: k === 8 })}</span>` : ''}
+      ${here ? `<span class="pino">${mascot(r?.hearts <= 0 ? 'sad' : 'happy', { crown: k === 8 })}</span>` : ''}
       ${k === 8 && !here ? `<span class="goal8">${icon('crown')}</span>` : ''}
       ${foe && k > rank ? `<span class="foe ${k === 8 ? 'boss' : ''}" style="--d:${k * 0.23}s">${avatar(foe.av)}<small>${k === 8 ? 'BOSS' : foe.elo}</small></span>` : ''}
       ${k < rank && k > 2 ? `<span class="beaten">${icon('check')}</span>` : ''}
     </div>`;
   }).join('');
-  const sparks = Array.from({ length: 12 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--t:${6 + (i % 5) * 1.7}s;--dl:${-i * 1.3}s;--s:${3 + (i % 3) * 2}px"></i>`).join('');
 
   let card;
   if (!r) {
@@ -85,7 +84,7 @@ export function climbScreen(app, sub) {
         <li>${L('Kalah duel = nyawa berkurang satu. Nyawa habis = run selesai. Remis = ulang duel.', 'Lose a duel, lose a life. Out of lives, the run ends. Draw = replay the duel.')}</li>
       </ul>
       <p class="muted">${L(`Rekor: baris ${store.bestFloor || 2}`, `Best: rank ${store.bestFloor || 2}`)}</p>
-      <button class="btn primary big shine" data-start>${icon('play')} ${L('Mulai run', 'Start run')}</button>`;
+      <button class="btn primary big" data-start>${icon('play')} ${L('Mulai run', 'Start run')}</button>`;
   } else {
     const foe = FLOORS[r.rank - 2];
     const finished = r.rank >= 8 || r.hearts <= 0;
@@ -96,12 +95,11 @@ export function climbScreen(app, sub) {
       ${r.stage === 'puzzle' ? `<p class="muted">${L('Pemanasan dulu. Kumpulin tameng dan hint buat duel.', 'Warm up first. Collect shields and hints for the duel.')}</p>` : ''}
       <div class="foe-card ${r.rank === 7 ? 'boss' : ''}">${avatar(foe.av)}<div><b>${foe.name}</b> <span class="chip">${icon('bolt')} ${foe.elo}</span>${r.rank === 7 ? ' <span class="chip boss-chip">BOSS</span>' : ''}
         <p class="taunt">${L(TAUNT[foe.id])}</p></div></div>
-      <a class="btn primary big shine" href="#/climb/play">${icon(r.stage === 'puzzle' ? 'puzzle' : 'swords')} ${r.stage === 'puzzle' ? L('Masuk ruang puzzle', 'Enter puzzle room') : r.pgn ? L('Lanjutkan duel', 'Continue duel') : L('Mulai duel', 'Start duel')}</a>`;
+      <a class="btn primary big" href="#/climb/play">${icon(r.stage === 'puzzle' ? 'puzzle' : 'swords')} ${r.stage === 'puzzle' ? L('Masuk ruang puzzle', 'Enter puzzle room') : r.pgn ? L('Lanjutkan duel', 'Continue duel') : L('Mulai duel', 'Start duel')}</a>`;
     card = `${hud(r)}${card}${finished ? `<button class="btn primary big" data-new>${icon('reset')} ${L('Run baru', 'New run')}</button>` : `<button class="btn subtle" data-quit>${L('Akhiri run', 'End run')}</button>`}`;
   }
 
-  app.innerHTML = `<section class="page"><div class="climb-wrap" style="--p:${(rank - 2) / 6}">
-    <div class="sky" aria-hidden="true">${sparks}</div>
+  app.innerHTML = `<section class="page"><div class="climb-wrap">
     <div class="file">${squares}</div>
     <div class="climb-side"><div class="card">${card}</div></div>
   </div></section>`;

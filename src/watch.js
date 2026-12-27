@@ -175,7 +175,7 @@ export function viewer(app, g) {
       <p class="muted small">${L('Posisi sekarang jadi awal game baru lawan bot pilihanmu (mode dibantu).', 'The current position starts a new game against a bot of your choice (assisted mode).')}</p>
       <div class="seg"><button data-v="white" class="${color === 'white' ? 'on' : ''}">${icon('king')}${L('Putih', 'White')}</button><button data-v="black" class="${color === 'black' ? 'on' : ''}">${icon('king', 'dark')}${L('Hitam', 'Black')}</button></div>
       <div class="pick">${ALL.map((b) => `<button data-id="${b.id}" class="${b === sel ? 'on' : ''}">${avatar(b.av)}<span>${b.name}</span><small class="muted">${b.elo}</small></button>`).join('')}</div>
-      <button class="btn primary big shine" data-go>${icon('play')} ${L('Mulai', 'Start')}</button></div>`;
+      <button class="btn primary big" data-go>${icon('play')} ${L('Mulai', 'Start')}</button></div>`;
     app.append(sheet);
     sheet.onclick = (e) => {
       if (e.target === sheet || e.target.closest('[data-close]')) return sheet.remove();

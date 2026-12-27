@@ -17,7 +17,7 @@ export function applyPrefs() {
 }
 dark.addEventListener('change', () => store.theme === 'auto' && applyPrefs());
 
-export const BOARDS = [['koran', { id: 'Koran', en: 'Newsprint' }], ['hijau', { id: 'Hijau', en: 'Green' }], ['biru', { id: 'Biru', en: 'Blue' }], ['abu', { id: 'Abu-abu', en: 'Grey' }]];
+export const BOARDS = [['koran', { id: 'Klub', en: 'Club' }], ['kayu', { id: 'Kayu', en: 'Wood' }], ['hijau', { id: 'Hijau', en: 'Green' }], ['biru', { id: 'Biru', en: 'Blue' }], ['abu', { id: 'Abu-abu', en: 'Grey' }]];
 const SAMPLE = 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4';
 
 // Chrome and Android hand us an install prompt to fire from a button; iPhone only has Share > Add to Home Screen

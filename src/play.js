@@ -540,7 +540,7 @@ function setup(app) {
         <div class="seg" data-k="help"><button data-v="1" class="${assisted ? 'on' : ''}">${icon('buoy')}${L('Dibantu', 'Assisted')}</button><button data-v="0" class="${assisted ? '' : 'on'}">${icon('fire')}${L('Tanpa bantuan', 'No help')}</button></div>
         <p class="muted small"><span class="help-note">${helpNote()}</span> <a class="link" href="#/leaderboard">${L('Klasemen', 'Standings')}</a> · <a class="link" href="#/review/new">${L('Analisis', 'Analysis')}</a></p>
       </div>
-      <button class="btn primary big shine" data-go>${icon('play')} ${L('Mulai main', 'Start game')}</button>`;
+      <button class="btn primary big" data-go>${icon('play')} ${L('Mulai main', 'Start game')}</button>`;
   };
   drawBots(); drawDetail();
   app.querySelector('.tabs').onclick = (e) => {
