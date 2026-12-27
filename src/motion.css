@@ -498,3 +498,13 @@ h1.paper-head { font-size: clamp(1.9rem, 5vw, 3.3rem); line-height: 1.04; letter
 .four-lobby:has(> .team:only-child) { grid-template-columns: 1fr; }
 .four-lobby .seat { box-shadow: inset 3px 0 0 var(--army); }
 @media (hover: none) { .bot:hover:not(.sel), .tile:hover, .mode:hover, .vcard:hover:not(.sel) { background: var(--card); } }
+
+/* #/mistakes: games from other sites */
+.ms-form { display: flex; align-items: flex-end; gap: 18px; flex-wrap: wrap; }
+.ms-form .field { flex: 0 1 260px; }
+.ms-form .field input { min-width: 0; width: 100%; text-transform: none; letter-spacing: 0; }
+.pz-page .ms-note { margin: 0; }
+.ms-results { display: flex; flex-direction: column; gap: 22px; }
+.ms-results .pz-side .link { align-self: flex-start; }
+button.pz-row { width: 100%; background: none; border-width: 0 0 1px; font: inherit; text-align: left; cursor: pointer; }
+button.chip { cursor: pointer; color: var(--text); }
