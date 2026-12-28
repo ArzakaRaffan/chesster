@@ -37,20 +37,21 @@ Target rating tiap tahap disesuaikan dengan Step 1–2 Steps Method (sampai ±80
 
 | Unit | Setelah unit ini kamu bisa… | Latihan | Ujian |
 |------|-----------------------------|---------|-------|
-| 6. Garpu | menyerang dua sasaran sekaligus | *fork* | 8/10 (+campuran) |
-| 7. Pin & tusuk sate | mengunci bidak dan menyerang lewat garis | *pin*, *skewer* | 8/10 |
-| 8. Serangan tersingkap | membuka garis serang dengan menggeser bidak | *discoveredAttack* | 8/10 |
-| 9. Mat baris belakang | memanfaatkan raja yang terkurung pionnya sendiri | *backRankMate* | 8/10 |
-| 10. Mat 2 langkah | menghitung dua langkah paksa ke depan | *mateIn2* | 8/10 |
+| 6. Apa maunya lawan? | melihat taktik lawan sebelum kejadian dan main langkah aman | posisi game asli satu langkah sebelum blunder, dinilai Stockfish | 8/10 langkah aman |
+| 7. Garpu | menyerang dua sasaran sekaligus | *fork* | 8/10 (+campuran) |
+| 8. Pin & tusuk sate | mengunci bidak dan menyerang lewat garis | *pin*, *skewer* | 8/10 |
+| 9. Serangan tersingkap | membuka garis serang dengan menggeser bidak | *discoveredAttack* | 8/10 |
+| 10. Mat baris belakang | memanfaatkan raja yang terkurung pionnya sendiri | *backRankMate* | 8/10 |
+| 11. Mat 2 langkah | menghitung dua langkah paksa ke depan | *mateIn2* | 8/10 |
 
 ### Tahap 3: Rencana (±850 → 1000+)
 "Tahu harus ngapain kalau nggak ada taktik."
 
 | Unit | Setelah unit ini kamu bisa… | Latihan | Ujian |
 |------|-----------------------------|---------|-------|
-| 11. Repertoar pembukaan | memainkan 1 pembukaan putih dan 1 pertahanan hitam beserta variasi dan jebakannya | jalur opening + variasi | hafal sempurna 3 jalur |
-| 12. Rencana di middlegame | mengenali struktur dan memilih rencana (serangan raja, pion lemah, lajur terbuka) | tantangan middlegame (dicek Stockfish) | lulus 4 tantangan |
-| 13. Akhir permainan | raja aktif, pion lolos, mat benteng | *endgame* + latihan Benteng | 8/10 + ★★ |
+| 12. Repertoar pembukaan | memainkan 1 pembukaan putih dan 1 pertahanan hitam beserta variasi dan jebakannya | jalur opening + variasi | hafal sempurna 3 jalur |
+| 13. Rencana di middlegame | mengenali struktur dan memilih rencana (serangan raja, pion lemah, lajur terbuka) | tantangan middlegame (dicek Stockfish) | lulus 4 tantangan |
+| 14. Akhir permainan | raja aktif, pion lolos, mat benteng | *endgame* + latihan Benteng | 8/10 + ★★ |
 
 ## 3. Ritme mingguan yang disarankan (±20 menit/hari)
 

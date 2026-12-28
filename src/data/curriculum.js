@@ -1,5 +1,5 @@
 // The learning path (see docs/KURIKULUM.md for the why). Each unit: learn (worked example) -> guided practice -> exam.
-// task.type: 'puzzles' (theme exam, 8/10), 'drills' (mate drills to N stars), 'lines' (opening lines memorised perfectly), 'middle' (middlegame challenges solved)
+// task.type: 'puzzles' (theme exam, 8/10), 'safety' (real positions before a blunder: play a safe move, 8/10), 'drills' (mate drills to N stars), 'lines' (opening lines memorised perfectly), 'middle' (middlegame challenges solved)
 export const STAGES = [
   { n: 1, name: { id: 'Fondasi', en: 'Foundations' }, range: '400 → 600', motto: { id: 'Berhenti kehilangan bidak gratis.', en: 'Stop giving away free pieces.' } },
   { n: 2, name: { id: 'Taktik', en: 'Tactics' }, range: '600 → 850', motto: { id: 'Menang bidak pakai pola.', en: 'Win material with patterns.' } },
@@ -17,6 +17,8 @@ export const UNITS = [
     title: { id: 'Mat dasar', en: 'Basic mates' }, goal: { id: 'Skakmat raja yang tinggal sendirian pakai ratu atau dua benteng.', en: 'Mate a lone king with a queen or two rooks.' } },
   { id: 'u5', stage: 1, lesson: 'opening', task: { type: 'lines', ids: ['italian', 'scholar', 'london', 'italian-black', 'qgd', 'scandi'], need: 2 },
     title: { id: 'Prinsip opening', en: 'Opening principles' }, goal: { id: 'Keluarin bidak, kuasai tengah, rokade. Plus cara nangkal Scholar\'s Mate.', en: "Develop, take the center, castle. And stop Scholar's Mate." } },
+  { id: 'threat', stage: 2, lesson: 'threats', task: { type: 'safety' },
+    title: { id: 'Apa maunya lawan?', en: 'What do they want?' }, goal: { id: 'Lihat taktik lawan sebelum kejadian, terus main langkah yang aman.', en: 'See their tactic coming and play a safe move.' } },
   { id: 'u6', stage: 2, lesson: 'fork', task: { type: 'puzzles', theme: 'fork' },
     title: { id: 'Garpu', en: 'Forks' }, goal: { id: 'Serang dua sasaran sekaligus.', en: 'Attack two targets at once.' } },
   { id: 'u7', stage: 2, lesson: 'pin', task: { type: 'puzzles', theme: 'pin', also: 'skewer' },

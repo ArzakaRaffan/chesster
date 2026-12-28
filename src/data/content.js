@@ -102,6 +102,27 @@ export const LESSONS = [
     practice: { openings: true },
   },
   {
+    id: 'threats',
+    title: { id: 'Apa Maunya Lawan?', en: 'What Do They Want?' },
+    tag: { id: 'Pertahanan', en: 'Defence' },
+    body: {
+      id: `<p>Di rating 600-700, kebanyakan game kalah bukan karena kamu nggak nemu taktik. Kalahnya karena <b>lawan</b> nemu taktik, dan kamu nggak lihat itu datang.</p>
+<p>Puzzle selalu punya jawaban buat kamu. Game beneran nggak gitu: sering banget tugasmu cuma <b>nggak ngasih apa-apa</b>.</p>
+<p>Tiap habis lawan jalan, tanya: <b>kalau sekarang giliran dia lagi, dia mau main apa?</b> Cari skak, makan, dan garpu dari sisi dia.</p>
+<p>Terus sebelum kamu jalan: <b>habis langkahku, apa yang berubah?</b> Bidak yang pindah bisa ninggalin bidak lain atau baris belakang tanpa penjaga.</p>
+<p>Di diagram, kuda hitam di d4 ngincer <b>Nc2+</b>: skak ke raja sekaligus nyerang benteng a1. Putih harus urus c2 sekarang, misalnya pakai rokade panjang atau Bd3.</p>
+<p>Latihan unit ini diambil dari game asli, satu langkah sebelum pemainnya blunder. Tugasmu: main langkah yang aman.</p>`,
+      en: `<p>Around 600-700, most games aren't lost because you missed a tactic. They're lost because <b>they</b> found one and you didn't see it coming.</p>
+<p>A puzzle always has a win for you. Real games don't: very often your whole job is to <b>give nothing away</b>.</p>
+<p>After every move they make, ask: <b>if it were their turn again, what would they play?</b> Look for their checks, captures and forks.</p>
+<p>Then before you move: <b>what does my move change?</b> A piece that moves can leave another piece, or the back rank, without a guard.</p>
+<p>In the diagram, the black knight on d4 wants <b>Nc2+</b>: check, and the rook on a1 hangs. White has to deal with c2 now, for example by castling long or with Bd3.</p>
+<p>The practice here comes from real games, one move before the player blundered. Your job: play a safe move.</p>`,
+    },
+    diagram: { fen: 'r3k2r/ppp2ppp/8/8/3n4/8/PP3PPP/R3KB1R w KQkq - 0 1', shapes: [{ orig: 'd4', dest: 'c2', brush: 'red' }, { orig: 'e1', brush: 'red' }, { orig: 'a1', brush: 'red' }] },
+    practice: {},
+  },
+  {
     id: 'fork',
     title: { id: 'Fork (Garpu)', en: 'The Fork' },
     tag: { id: 'Taktik', en: 'Tactics' },

@@ -18,6 +18,18 @@ for (const p of puzzles) {
   for (const u of p.moves) c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
 }
 
+// safety positions: stored moves are legal, the real blunder is not counted safe, the marked threat is an enemy piece
+const safety = JSON.parse(readFileSync(new URL('../src/data/safety.json', import.meta.url)));
+const after = (fen, u) => { const c = new Chess(fen); c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }); return c.fen(); };
+for (const s of safety) {
+  assert.ok(s.safe.length && !s.safe.includes(s.blunder), `${s.id} safe set`);
+  for (const u of s.safe) after(s.fen, u);
+  after(after(s.fen, s.blunder), s.punish);
+  for (const [u, r] of Object.entries(s.reply)) after(after(s.fen, u), r);
+  const c = new Chess(s.fen);
+  assert.notEqual(c.get(s.punish.slice(0, 2))?.color ?? c.turn(), c.turn(), `${s.id} threat piece`);
+}
+
 // coach
 assert.deepEqual(hanging(new Chess(LESSONS.find((l) => l.id === 'hanging').diagram.fen), 'b'), ['e5']);
 assert.equal(classify(0.35), 'blunder');
@@ -33,7 +45,7 @@ g.move('e4'); g.move('e5');
 const qmv = g.move('Qh5');
 assert.match(openingTip(g, qmv, new Set()), /Ratu keluar/);
 
-console.log(`ok: ${LESSONS.length} lessons, ${OPENINGS.length} openings, ${MATE_DRILLS.length} drills, ${puzzles.length} puzzles`);
+console.log(`ok: ${LESSONS.length} lessons, ${OPENINGS.length} openings, ${MATE_DRILLS.length} drills, ${puzzles.length} puzzles, ${safety.length} safety positions`);
 import { MASTER_GAMES } from '../src/data/content.js';
 for (const o of MASTER_GAMES) {
   const c = new Chess();

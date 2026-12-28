@@ -71,6 +71,21 @@ export const LESSON_STEPS = {
       options: [t('Ratu lemah di awal game', 'The queen is weak early on'), t('Lawan ngusir ratu sambil ngembangin bidak, kamu buang waktu', 'They chase it while developing, and you lose time'), t('Dilarang aturan', "It's against the rules")], answer: 1,
       why: t('Tiap kali ratumu diusir, lawan dapat bidak keluar gratis dan kamu jalan di tempat.', 'Every time your queen is chased, they develop for free and you stand still.') },
   },
+  threats: {
+    tries: [
+      { fen: '3r2k1/5ppp/8/8/3n4/8/5PPP/2Q2RK1 w - - 0 1', moves: ['Rd1', 'Qb2', 'Qc5', 'Qb1', 'Kh1', 'Qe3', 'Qc7', 'Qg5', 'Qa3', 'Qa1', 'Qc4', 'Qe1', 'Qd1', 'Re1'],
+        else: t('Belum aman. Lihat kuda d4: dari e2 dia skak rajamu <b>dan</b> nyerang ratu c1 sekaligus. Pindahin ratu ke petak aman, atau jaga e2.', 'Not safe yet. Look at the d4 knight: from e2 it checks your king <b>and</b> hits the c1 queen. Move the queen somewhere safe, or guard e2.'),
+        ask: t('Hitam barusan main …Nd4. <b>Dia mau apa?</b> Tangkal sebelum kejadian.', 'Black just played …Nd4. <b>What does it want?</b> Stop it before it happens.'),
+        why: t('Ancamannya Ne2+, garpu raja dan ratu. Kalau kamu nggak nanya "dia mau apa", ratumu hilang padahal kamu lagi unggul.', 'The threat was Ne2+, forking king and queen. Skip the "what do they want" question and the queen goes, even though you were winning.') },
+      { fen: '3r2k1/p4ppp/8/8/8/8/PR3PPP/6K1 w - - 0 1', moves: ['Kf1', 'g3', 'h4', 'g4', 'h3', 'f3', 'Rb1', 'f4'],
+        else: t('Belum aman. Benteng d8 ngincer <b>Rd1#</b>: rajamu kekurung pion sendiri. Kasih raja jalan keluar, atau jaga baris pertama.', 'Not safe yet. The d8 rook wants <b>Rd1#</b>: your king is boxed in by its own pawns. Give it an escape square, or guard the first rank.'),
+        ask: t('Nggak ada bidakmu yang diserang. Tapi hitam punya satu langkah yang langsung menang. Apa, dan gimana nangkalnya?', "Nothing of yours is attacked. But Black has one move that wins on the spot. What is it, and how do you stop it?"),
+        why: t('Rd1 itu mat. Ancaman nggak selalu berupa "bidakku diserang": cek juga skak dan mat dari sisi lawan.', 'Rd1 is mate. A threat isn\'t always "my piece is attacked": check their checks and mates too.') },
+    ],
+    quiz: { q: t('Kamu mau main Qxb7, makan pion gratis. Apa yang dicek terakhir sebelum jalan?', 'You want to play Qxb7 and grab a free pawn. What do you check last, before you move?'),
+      options: [t('Habis langkahku, lawan punya skak, makan, atau garpu apa?', 'After my move, what checks, captures or forks do they get?'), t('Langkahnya kelihatan keren atau nggak', 'Whether the move looks cool'), t('Udah berapa bidak yang aku makan', 'How many pieces I have taken so far')], answer: 0,
+      why: t('Bayangin langkahmu udah dimainkan, terus lihat papannya dari sisi lawan. Kebanyakan blunder ketahuan dalam 10 detik kalau kamu ngelakuin ini.', 'Picture your move already played, then look at the board from their side. Most blunders show up within 10 seconds if you do this.') },
+  },
   fork: {
     tries: [
       { fen: '2q3k1/8/8/5N2/8/8/8/6K1 w - - 0 1', moves: ['Ne7+'],

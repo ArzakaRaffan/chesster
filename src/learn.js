@@ -121,7 +121,7 @@ function lessonPage(app, l) {
       : pr.coords ? { href: '#/learn/coords', label: L('Latihan nama petak', 'Square-name drill') }
         : { href: '#/play', label: L('Latihan lawan bot', 'Practice vs a bot') };
   const nextL = LESSONS[LESSONS.indexOf(l) + 1];
-  const unit = UNITS.find((u) => u.lesson === l.id && u.task.type === 'puzzles');
+  const unit = UNITS.find((u) => u.lesson === l.id && ['puzzles', 'safety'].includes(u.task.type));
   const diags = [l.diagram, l.diagram2].filter(Boolean);
   if (!diags.length) diags.push({ fen: l.id === 'basicmate' ? MATE_DRILLS.find((d) => d.id === 'kq').fen : START, shapes: [] });
   // Worked example -> you play it (help fades) -> one concept question -> straight into practice.

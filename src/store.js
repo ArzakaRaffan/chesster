@@ -8,6 +8,7 @@ const defaults = () => ({
   puzzleAt: null,
   puzzleHistory: [], // [[time, rating], ...] for the chart
   solved: {},      // puzzleId -> true (solved first try) / false (failed)
+  safety: {},      // safety position id -> true (safe move first try) / false
   openings: {},    // openingId -> true
   mates: {},       // drillId -> stars
   lessons: {},     // lessonId -> true

@@ -1,4 +1,4 @@
-// Node-side Stockfish for verifying content: `analyse(fen, { depth, multipv })` -> [{ move, score }] (side-to-move POV).
+// Node-side Stockfish for verifying content: `analyse(fen, { depth, multipv })` -> [{ move, pv, score }] (side-to-move POV).
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -24,10 +24,11 @@ export async function analyse(fen, { depth = 18, multipv = 3 } = {}) {
   send(`setoption name MultiPV value ${multipv}`);
   send(`position fen ${fen}`);
   const done = until('bestmove', (line) => {
-    const sc = line.match(/ multipv (\d+) .*score (cp|mate) (-?\d+).* pv (\S+)/);
+    const sc = line.match(/ multipv (\d+) .*score (cp|mate) (-?\d+).* pv (.+)$/);
     if (!sc || !line.includes(` depth ${depth} `)) return;
     const v = +sc[3];
-    lines[+sc[1] - 1] = { move: sc[4], score: sc[2] === 'cp' ? v : v > 0 ? 100000 - v : -100000 - v };
+    const pv = sc[4].split(' ');
+    lines[+sc[1] - 1] = { move: pv[0], pv, score: sc[2] === 'cp' ? v : v > 0 ? 100000 - v : -100000 - v };
   });
   send(`go depth ${depth}`);
   await done;
