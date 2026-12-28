@@ -39,4 +39,5 @@ export const UNITS = [
 
 export const EXAM = { size: 10, pass: 8, mixed: 3 };
 export const GUIDED = { size: 5, shown: 2 }; // first `shown` puzzles reveal the piece to move (worked example), then fade
+export const REVIEW_SIZE = 6; // positions in one review session
 export const REVIEW_DAYS = [1, 3, 7, 14, 30];  // expanding spacing (Cepeda et al. 2008)

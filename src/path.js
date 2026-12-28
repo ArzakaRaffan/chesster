@@ -4,7 +4,7 @@ import { Board, gameHtml } from './board.js';
 import { Chess } from 'chess.js';
 import { uciToMove } from './coach.js';
 import { pickPuzzle, recordPuzzle, startPuzzle, bumpDaily, THEMES, explainSolution, explainMiss } from './puzzles.js';
-import { STAGES, UNITS, EXAM, GUIDED, REVIEW_DAYS } from './data/curriculum.js';
+import { STAGES, UNITS, EXAM, GUIDED, REVIEW_DAYS, REVIEW_SIZE } from './data/curriculum.js';
 import { OPENINGS, LESSONS } from './data/content.js';
 import { DEEP_LINES } from './data/openings.js';
 import { store, save } from './store.js';
@@ -60,25 +60,27 @@ function schedule(uid, ok) {
   r.due = addDays(REVIEW_DAYS[r.box]);
   store.review[uid] = r;
 }
-export const dueUnits = () => UNITS.filter((u) => u.task.type === 'puzzles' && store.review[u.id]?.due <= today());
+export const dueUnits = () => UNITS.filter((u) => ['puzzles', 'safety'].includes(u.task.type) && store.review[u.id]?.due <= today());
+const dueSafety = () => dueUnits().find((u) => u.task.type === 'safety');
 export const dueRedo = () => Object.entries(store.redo).filter(([, d]) => d <= today()).map(([id]) => id);
 /** Puzzles failed anywhere come back tomorrow (retrieval of exactly what was missed). */
 export function addRedo(id) { store.redo[id] = addDays(1); }
 
-/** #/path, #/path/guided/<id>, #/path/exam/<id>, #/path/review */
+/** #/path, #/path/guided/<id>, #/path/exam/<id>, #/path/review, #/path/review/<safety unit id> */
 export function pathScreen(app, sub, id) {
   // drill/line/middle units: passing is detected from progress elsewhere, so mark + schedule them here
   for (const u of UNITS) if (passed(u) && !prog(u).passed) { prog(u).passed = true; if (u.task.type === 'puzzles') schedule(u.id, true); save(); }
   const u = UNITS.find((x) => x.id === id);
-  if ((sub === 'guided' || sub === 'exam') && u?.task.type === 'safety') {
-    // the scored positions are big, so they load only when this unit opens
-    let stop = null, gone = false;
-    import('./data/safety.json').then((m) => { if (!gone) stop = runSafety(app, u, sub, m.default); });
-    return () => { gone = true; stop?.(); };
-  }
+  if ((sub === 'guided' || sub === 'exam') && u?.task.type === 'safety') return openSafety(app, u, sub);
   if (sub === 'guided' && u) return runSet(app, u, 'guided');
   if (sub === 'exam' && u) return runSet(app, u, 'exam');
-  if (sub === 'review') return runSet(app, null, 'review');
+  if (sub === 'review') {
+    // safety positions need their own runner: they run after the puzzle review, or alone when only they are due
+    const s = dueSafety();
+    const puzzlesDue = dueRedo().length > 0 || dueUnits().some((x) => x.task.type === 'puzzles');
+    if (s && (id === s.id || !puzzlesDue)) return openSafety(app, s, 'review');
+    return runSet(app, null, 'review');
+  }
   return overview(app);
 }
 
@@ -150,8 +152,8 @@ function buildSet(u, mode) {
   if (mode === 'review') {
     const items = dueRedo().slice(0, 2).map((pid) => ({ p: PUZZLES.find((x) => x.id === pid), redo: true })).filter((x) => x.p);
     used.push(...items.map((x) => x.p.id));
-    const units = dueUnits();
-    for (let i = 0; items.length < 6 && units.length; i++) { const v = units[i % units.length]; items.push({ p: take(v.task.theme, R - 50), unit: v.id }); }
+    const units = dueUnits().filter((v) => v.task.type === 'puzzles');
+    for (let i = 0; items.length < REVIEW_SIZE && units.length; i++) { const v = units[i % units.length]; items.push({ p: take(v.task.theme, R - 50), unit: v.id }); }
     return items.sort(() => Math.random() - 0.5);
   }
   const t = u.task;
@@ -175,16 +177,23 @@ function pickSafety(all, rating, used) {
   return list[Math.floor(Math.random() * Math.min(6, list.length))];
 }
 
+// the scored positions are big, so they load only when this unit opens
+function openSafety(app, u, mode) {
+  let stop = null, gone = false;
+  import('./data/safety.json').then((m) => { if (!gone) stop = runSafety(app, u, mode, m.default); });
+  return () => { gone = true; stop?.(); };
+}
+
 function runSafety(app, u, mode, all) {
-  const guided = mode === 'guided';
+  const guided = mode === 'guided', review = mode === 'review';
   const used = [];
-  const items = Array.from({ length: guided ? GUIDED.size : EXAM.size }, () => {
+  const items = Array.from({ length: guided ? GUIDED.size : review ? REVIEW_SIZE : EXAM.size }, () => {
     const s = pickSafety(all, store.puzzleRating - (guided ? 150 : 50), used);
     used.push(s.id);
     return s;
   });
   app.innerHTML = gameHtml({
-    panel: `<div class="panel-head"><a href="#/path" class="back" aria-label="${L('Kembali', 'Back')}">${icon('left')}</a><h2>${L(u.title)} · ${guided ? L('Latihan', 'Practice') : L('Tes', 'Test')}</h2></div>
+    panel: `<div class="panel-head"><a href="#/path" class="back" aria-label="${L('Kembali', 'Back')}">${icon('left')}</a><h2>${L(u.title)} · ${guided ? L('Latihan', 'Practice') : review ? 'Review' : L('Tes', 'Test')}</h2></div>
       <ol class="dots">${items.map(() => '<li></li>').join('')}</ol>
       ${guided ? `<div class="checklist"><b>${L('Sebelum jalan, cek:', 'Before you move, check:')}</b><span>1. ${L('Kalau lawan dapat giliran, dia main apa?', 'If it were their move, what would they play?')}</span><span>2. ${L('Langkahku ninggalin bidak atau petak tanpa jaga?', 'Does my move leave a piece or square unguarded?')}</span><span>3. ${L('Raja dan baris belakangku aman?', 'Are my king and back rank safe?')}</span></div>` : ''}
       <div class="coach"></div>
@@ -274,9 +283,15 @@ function runSafety(app, u, mode, all) {
       prog(u).guided = true; bumpDaily('learn'); save();
       html = `<h3>${L('Latihan selesai', 'Practice done')}</h3><p>${L(`${score}/${items.length} aman di percobaan pertama.`, `${score}/${items.length} safe on the first try.`)} ${L('Kalau udah yakin, ambil tesnya.', 'When you feel ready, take the exam.')}</p>
         <div class="row"><a class="btn primary" href="#/path/exam/${u.id}">${L('Ambil tes', 'Take the test')}</a><a class="btn" href="#/path/guided/${u.id}">${L('Latihan lagi', 'Practise again')}</a></div>`;
+    } else if (review) {
+      const clean = score === items.length; // same rule as puzzle review: the unit moves on only when every position was right
+      schedule(u.id, clean); bumpDaily('learn'); save();
+      const more = dueUnits().length > 0 || dueRedo().length > 0;
+      html = `<h3>${L('Review selesai', 'Review done')}: ${score}/${items.length}</h3><p>${clean ? L(`Semua aman. Unit ini balik lagi tanggal ${store.review[u.id].due}.`, `All safe. This unit comes back on ${store.review[u.id].due}.`) : L('Masih ada yang lolos. Unit ini balik besok.', 'Some slipped through. This unit comes back tomorrow.')}</p>
+        <div class="row"><a class="btn primary" href="#/path${more ? '/review' : ''}">${more ? L('Lanjut review', 'More review') : L('Ke Jalur Belajar', 'To the Learning Path')}</a></div>`;
     } else {
       const ok = score >= EXAM.pass;
-      if (ok) { prog(u).passed = true; stamp(board.wrap, L('LULUS', 'PASSED'), 'mate', { big: true, hold: 1400 }); confetti(90); sfx('win'); }
+      if (ok) { prog(u).passed = true; schedule(u.id, true); stamp(board.wrap, L('LULUS', 'PASSED'), 'mate', { big: true, hold: 1400 }); confetti(90); sfx('win'); }
       else sfx('lose');
       prog(u).best = Math.max(prog(u).best || 0, score);
       save();
@@ -395,8 +410,9 @@ function runSet(app, u, mode) {
       for (const r of results) if (r.unit) byUnit[r.unit] = (byUnit[r.unit] ?? true) && r.ok;
       for (const [uid, ok] of Object.entries(byUnit)) schedule(uid, ok);
       bumpDaily('learn'); save();
+      const safety = dueSafety(); // reviewed on its own runner, offered right after
       html = `<h3>${L('Review selesai', 'Review done')}: ${score}/${items.length}</h3><p>${L('Unit yang benar semua dijadwalkan lebih lama lagi. Yang masih salah balik besok.', 'Units you got fully right move to a longer gap. Anything missed comes back tomorrow.')}</p>
-        <div class="row"><a class="btn primary" href="#/path">${L('Ke Jalur Belajar', 'To the Learning Path')}</a></div>`;
+        <div class="row">${safety ? `<a class="btn primary" href="#/path/review/${safety.id}">${L(`Lanjut: ${L(safety.title)}`, `Next: ${L(safety.title)}`)}</a>` : `<a class="btn primary" href="#/path">${L('Ke Jalur Belajar', 'To the Learning Path')}</a>`}</div>`;
     }
     say(coachEl, html, score >= items.length * 0.8 ? 'wow' : 'think');
   }
