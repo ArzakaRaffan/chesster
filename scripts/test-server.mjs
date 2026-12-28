@@ -261,7 +261,9 @@ await until(q1, 'bug', (m) => m.seats[1] === null && m.seats[2]?.online);
 q3b.send({ t: 'bug-start' }); // only the host starts
 q1.send({ t: 'bug-start' });
 const [st1] = await Promise.all([q1, q2, q3b].map(async (c) => { for (;;) { const m = await c.next('bug'); if (m.started) return m; } }));
-assert.deepEqual([st1.seats[1], st1.clock], [{ bot: true }, [180000, 180000, 180000, 180000]], 'empty seat 1 became a bot');
+assert.deepEqual(st1.seats[1], { bot: true }, 'empty seat 1 became a bot');
+// white's clocks already run when the start goes out, so a slow machine can lose a millisecond or two before it's sent
+assert.ok(st1.clock.length === 4 && st1.clock.every((ms) => ms > 179_000 && ms <= 180_000), `full clocks at the start: ${st1.clock}`);
 q4.send({ t: 'bug-join', code: room.code });
 assert.equal((await q4.next('error')).code, 'bug_started');
 const moveOn = async (c, board) => { for (;;) { const m = await c.next('bug-move'); if (m.board === board) return m; } };
