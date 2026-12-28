@@ -32,7 +32,7 @@ export function archiveScreen(app, id) {
 
 function list(app) {
   app.innerHTML = `<section class="page">
-    <div class="page-head"><div class="grow"><p class="kicker">${L('Tonton ulang, coba langkahmu sendiri, lalu lanjutkan lawan bot', 'Replay, try your own moves, then play on vs a bot')}</p><h1>${L('Game Legendaris', 'Legendary Games')}</h1></div>
+    <div class="page-head"><div class="grow"><p class="kicker">${L('Tonton, coba, lanjutkan', 'Replay, try, play on')}</p><h1>${L('Game Legendaris', 'Legendary Games')}</h1></div>
       <div class="tabs"><button class="on">${icon('history')}${L('Game legendaris', 'Legendary games')}</button><a class="tab-link" href="#/paper">${icon('paper')}${L('Koranmu', 'Your paper')}${store.clips?.length ? ` (${store.clips.length})` : ''}</a></div></div>
     <div class="grid fill scroll stagger archive-grid">${ARCHIVE.map((a, i) => `<a class="tile" href="#/archive/${a.id}" style="--i:${i}">
       <span class="thumb">${miniBoard(fenAfter(a.pgn), { orientation: a.result === '0-1' ? 'black' : 'white' })}</span>

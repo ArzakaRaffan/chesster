@@ -421,6 +421,7 @@ ol.dots li.cur { background: var(--ink); } ol.dots li.ok { background: var(--gre
 .climb-side li { margin: 4px 0; }
 .climb-side h1 { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
 .climb-side.held { visibility: hidden; }
+.climb-side .card > .btn.big { position: sticky; bottom: 0; box-shadow: 0 0 0 8px var(--card); } /* the card scrolls on short phones; its main button stays in reach */
 .hud { display: flex; flex-wrap: wrap; gap: 6px; }
 .taunt { margin: 8px 0 0; padding: 8px 12px; border-radius: 4px 12px 12px 12px; background: var(--card2); font-weight: 600; font-size: .88rem; }
 .boss-chip { background: var(--red) !important; border-color: var(--red) !important; color: #fff !important; }
@@ -537,6 +538,7 @@ details.why li { break-inside: avoid; margin-bottom: 6px; }
 .step.done { background: var(--accent-soft); border-color: transparent; color: var(--accent-ink); }
 .step .ic { width: 12px; height: 12px; stroke-width: 3; }
 .step.off { border-color: var(--line); color: var(--muted); background: none; }
+.unit.locked .steps { display: none; } /* the same three pills on every locked unit were noise */
 
 /* opening families: one column per family, lines listed like a fixtures table */
 .grid .family { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 1.6fr); gap: 6px 26px; padding: 16px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); }
@@ -766,8 +768,8 @@ b.due { font: 700 .7rem var(--sans); color: #fff; background: var(--red); paddin
 .vtxt small { font-size: .74rem; line-height: 1.3; color: var(--muted); }
 .vwins { position: absolute; top: 12px; right: 12px; display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; border-radius: 99px; background: var(--hi); color: var(--on-hi); font: 700 .7rem var(--sans); }
 .vwins .ic { width: 12px; height: 12px; }
-.trip-thumb { display: grid; grid-template-columns: repeat(3, 1fr); place-items: center; aspect-ratio: 1; padding: 12%; border-radius: 6px; background: var(--card2); color: var(--accent-ink); }
-.trip-thumb .ic { width: 70%; height: auto; stroke-width: 1.6; }
+.trip-thumb { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 10% 8%; aspect-ratio: 1; padding: 14%; border-radius: 6px; background: var(--felt); color: var(--hi); }
+.trip-thumb .ic { width: 26%; height: auto; stroke-width: 1.7; }
 .vbadge { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 11px; background: color-mix(in srgb, var(--c, var(--accent)) 18%, transparent); color: var(--ink); }
 .vbadge .ic { width: 25px; height: 25px; }
 .vrules { margin: 0 0 6px; padding-left: 18px; }
@@ -832,6 +834,9 @@ cg-board square.fog { background: repeating-linear-gradient(135deg, rgba(14, 30,
 }
 /* phones: the five stops become one strip on top, so the card with the duel button keeps its room */
 @media (orientation: portrait) and (max-width: 599px) {
+  /* five tabs don't fit a phone row: icon over label, all visible, no sideways scroll */
+  .tabs.stack { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: 100%; }
+  .tabs.stack button { flex-direction: column; gap: 3px; padding: 6px 2px; font-size: .7rem; white-space: normal; text-align: center; line-height: 1.15; }
   .trip { grid-template-rows: auto minmax(0, 1fr); }
   .route { flex-direction: row; overflow-x: auto; gap: 4px; }
   .stop { flex: 1 0 62px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 2px; border-bottom: 0; text-align: center; }
@@ -852,8 +857,11 @@ cg-board square.fog { background: repeating-linear-gradient(135deg, rgba(14, 30,
 .pbar .av-slot { display: contents; }
 .pbar.team-0 { box-shadow: inset 3px 0 0 var(--blue); padding-left: 8px; }
 .pbar.team-1 { box-shadow: inset 3px 0 0 var(--red); padding-left: 8px; }
-.bug-thumb { display: flex; gap: 3px; width: 100%; }
-.bug-thumb > * { flex: 1; min-width: 0; }
+/* two boards overlapping in a square, so the card is as tall as the others */
+.bug-thumb { position: relative; display: block; aspect-ratio: 1; }
+.bug-thumb > .mini { position: absolute; width: 66%; }
+.bug-thumb > .mini:first-child { left: 0; top: 0; }
+.bug-thumb > .mini:last-child { right: 0; bottom: 0; box-shadow: 0 0 0 2px var(--card); }
 .pbar .name small.off, .seat small.off { color: var(--red); font-size: .7rem; }
 
 /* online room: two teams of two seats */

@@ -69,7 +69,7 @@ export function learnScreen(app, kind, id) {
   const TABS = [['lessons', 'book', L('Pelajaran', 'Lessons')], ['openings', 'knight', 'Opening'], ['middle', 'swords', 'Middlegame'], ['mates', 'king', L('Latihan Mat', 'Mate Drills')], ['masters', 'crown', L('Kelas Master', 'Master Class')]];
   app.innerHTML = `<section class="page">
     <div class="page-head"><h1 class="grow">${L('Belajar', 'Learn')}</h1>
-      <div class="tabs">${TABS.map(([k, ic, label]) => `<button data-t="${k}">${icon(ic)}${label}</button>`).join('')}</div></div>
+      <div class="tabs stack">${TABS.map(([k, ic, label]) => `<button data-t="${k}">${icon(ic)}${label}</button>`).join('')}</div></div>
     <div class="grid fill scroll stagger"></div></section>`;
   const grid = app.querySelector('.grid');
   const tile = (i, href, head, title, sub, foot = '', c = 'var(--green)') => `<a class="tile" href="${href}" style="--i:${i};--c:${c}">${head}
