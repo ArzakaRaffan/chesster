@@ -17,6 +17,7 @@ import { bumpDaily } from './puzzles.js';
 import { makeClock, tcOf, tcPicker, DEFAULT_TC } from './clock.js';
 import { printClip, rivalGreeting, rivalOf, recordText } from './paper.js';
 import { rate, rdNow, shown, keepRecent, RD_START } from './glicko.js';
+import { streamChat } from './stream.js';
 
 export const BOTS = [
   { id: 'kiki', elo: 250, name: 'Kiki', bio: { id: 'Umur 7 tahun, baru hafal cara jalan kuda. Pas buat pemanasan.', en: "Seven years old and just learned how the knight moves. Perfect warm-up." } },
@@ -53,7 +54,7 @@ export const findBot = (id, elo) => ALL.find((b) => b.id === id) || BOTS.find((b
 // Bot rating: Glicko like online, counted only for no-help games from the normal start.
 const BOT_RD = 50; // a bot's elo is an estimate, so it carries a little doubt too
 const skillScore = () => Math.round((store.puzzleRating + Math.max(store.bestBot, 400)) / 2);
-const isRated = (cur) => !!cur && !cur.assisted && !cur.fromArchive;
+const isRated = (cur) => !!cur && !cur.assisted && !cur.fromArchive && !cur.stream; // chat suggestions are help too
 /** { r, rd, n, at } with rd grown by the idle days; before the first rated game it starts from the home skill score. */
 export const botRating = () => (store.botRating ? { ...store.botRating, rd: rdNow(store.botRating.rd, store.botRating.at) } : { r: skillScore(), rd: RD_START, n: 0, at: null });
 function rateBot(elo, score) {
@@ -96,7 +97,7 @@ const sideName = (c) => (c === 'white' ? L('putih', 'White') : L('hitam', 'Black
 const restart = () => window.dispatchEvent(new HashChangeEvent('hashchange'));
 
 /**
- * opts: { bot, color: 'white'|'black', pgn?, help: { warn, hints, undo, threats, feedback }, intro?, greet?,
+ * opts: { bot, color: 'white'|'black', pgn?, help: { warn, hints, undo, threats, feedback }, stream?, intro?, greet?,
  *         onSave(pgn), onHelp(help), onEnd(result, { usedHelp }) -> optional html for the result card, endActions: [{ label, href?, fn? }] }
  * Returns a cleanup function.
  */
@@ -109,8 +110,8 @@ export function mountGame(root, opts) {
     top: `<div class="pbar opp">${avatar(bot.av)}<span class="name">${bot.name}</span><span class="elo">${bot.elo}</span><span class="mat"></span><span class="right"><span class="think"></span></span><span class="say" aria-live="polite"></span>${opts.clock?.base ? '<span class="clock"></span>' : ''}</div>`,
     bottom: `<div class="pbar me">${youAvatar()}<span class="name">${L('Kamu', 'You')}</span><span class="mat"></span><span class="right"></span>${opts.clock?.base ? '<span class="clock"></span>' : ''}</div>`,
     ev: help.feedback,
-    panel: `${help.feedback ? '<p class="bot-line" aria-live="polite"></p>' : ''}<div class="coach"></div>
-      <div class="tools">${tool('hint', 'bulb', 'Hint')}${help.threats ? tool('threat', 'eye', L('Ancaman', 'Threats')) : ''}${tool('undo', 'undo', 'Undo')}${tool('resign', 'flag', L('Nyerah', 'Resign'))}</div>
+    panel: `${help.feedback ? '<p class="bot-line" aria-live="polite"></p>' : ''}<div class="coach"></div>${opts.stream ? '<div class="chat"></div>' : ''}
+      <div class="tools">${opts.stream ? '' : tool('hint', 'bulb', 'Hint')}${help.threats ? tool('threat', 'eye', L('Ancaman', 'Threats')) : ''}${opts.stream ? '' : tool('undo', 'undo', 'Undo')}${tool('resign', 'flag', L('Nyerah', 'Resign'))}</div>
       <p class="opening"></p>
       ${moveInputHtml()}
       <ol class="moves"></ol>`,
@@ -119,6 +120,7 @@ export function mountGame(root, opts) {
   const coachEl = $('.coach');
   const board = new Board($('.board'), { orientation: color, premove: true });
   wireMoveInput($('.kbd-move'), board);
+  const chat = opts.stream ? streamChat($('.chat'), board, me) : null;
   const wrap = board.wrap;
   if (opts.pgn) { try { board.chess.loadPgn(opts.pgn); } catch { /* bad save -> new game */ } }
   board.sync();
@@ -189,10 +191,12 @@ export function mountGame(root, opts) {
     ol.scrollLeft = ol.scrollWidth;
     $('.me .right').innerHTML = Number.isFinite(help.warn) && help.feedback ? `<span class="chip shield" title="${L('Tameng blunder', 'Blunder shield')}">${icon('shield')} ${help.warn}</span>` : '';
     const btn = (a) => $(`[data-a=${a}]`);
-    btn('hint').querySelector('small').textContent = Number.isFinite(help.hints) ? help.hints : '';
-    btn('undo').querySelector('small').textContent = Number.isFinite(help.undo) ? help.undo : '';
-    btn('hint').disabled = (!help.hints && hintPly !== h.length) || over;
-    btn('undo').disabled = !help.undo || over || h.length < 2;
+    if (!opts.stream) { // streamer games have no hint or undo: chat is the help
+      btn('hint').querySelector('small').textContent = Number.isFinite(help.hints) ? help.hints : '';
+      btn('undo').querySelector('small').textContent = Number.isFinite(help.undo) ? help.undo : '';
+      btn('hint').disabled = (!help.hints && hintPly !== h.length) || over;
+      btn('undo').disabled = !help.undo || over || h.length < 2;
+    }
     btn('resign').disabled = over;
     if (btn('threat')) { btn('threat').disabled = over; btn('threat').classList.toggle('on', showThreats); }
   }
@@ -205,6 +209,7 @@ export function mountGame(root, opts) {
     board.setUser(color); // premoves stay allowed during the bot's turn
     if (board.chess.turn() === me) {
       pre = coachAnalyse(board.chess.fen());
+      chat?.turn(board.chess, pre);
       busy = false;
       board.playPremove();
       return;
@@ -233,7 +238,8 @@ export function mountGame(root, opts) {
     if (mv && quirky) stamp(wrap, 'BOTEZ GAMBIT?!', 'gold');
     if (mv && help.feedback) planLine(botLine(mv.before, mv.from + mv.to + (mv.promotion || '')));
     else if (mv && board.chess.inCheck() && !board.chess.isCheckmate()) stamp(wrap, L('SKAK!', 'CHECK!'), 'bad', { hold: 450 });
-    if (mv && !board.chess.isGameOver() && !help.feedback) { // assisted games have the plan line instead
+    if (mv && chat) chat.botMoved(mv, board.chess);
+    else if (mv && !board.chess.isGameOver() && !help.feedback) { // assisted games have the plan line instead
       if (mv.captured && VALUE[mv.captured] >= 3) quip('take', 0.7);
       else if (board.chess.inCheck()) quip('check', 0.4);
     }
@@ -269,6 +275,7 @@ export function mountGame(root, opts) {
     const entry = { ply, san: mv.san, cls, fenBefore: mv.before, best: best.move, bestScore: best.score, score: myScore };
     if (!['best', 'good', 'book'].includes(cls)) Object.assign(entry, explain(mv.before, uci, before, after, oppErred && cls === 'miss'));
     review[ply] = entry;
+    if (!mate) chat?.played({ uci, cls, mv });
     if (help.feedback) {
       setEval(myScore);
       if (!mate && board.chess.history().length === ply + 1) badge(board.fx, board.el, mv.to, board.orientation, cls, cls === 'book' ? bookSym : BADGE[cls]);
@@ -328,7 +335,7 @@ export function mountGame(root, opts) {
         talk(`<b>${head}.</b> ${entry.text}${tipHtml}`, mood, cls === 'blunder' ? 'bad' : '');
         board.setLayer('coach', entry.shapes);
       }
-    } else if (!mate) talk(L('Fokus! Review-nya nanti setelah game selesai.', "Focus! You'll get the review after the game."), 'think');
+    } else if (!mate && !chat) talk(L('Fokus! Review-nya nanti setelah game selesai.', "Focus! You'll get the review after the game."), 'think');
     render();
     saveGame();
     nextTurn();
@@ -373,6 +380,7 @@ export function mountGame(root, opts) {
     store.lastGame = { pgn: finalPgn, color, bot: bot.id, botName: bot.name, elo: bot.elo, result, why, startPly: opts.startPly || 0, date: new Date().toISOString().slice(0, 10) };
     save();
     endNote = opts.onEnd?.(result, { usedHelp, why, resigned, pgn: finalPgn, review: Object.values(review) }) || '';
+    if (chat) { chat.end(result); endNote += chat.summary(); }
     renderResult(result, why);
   }
 
@@ -476,8 +484,10 @@ export function mountGame(root, opts) {
     render();
   };
 
-  talk(opts.greet || (opts.pgn ? L('Lanjut game tadi. Semangat!', 'Picking up where you left off. You got this!')
-    : L(`Lawanmu <b>${bot.name}</b> (${bot.elo}). Kamu pegang <b>${sideName(color)}</b>. Gas!`, `You're facing <b>${bot.name}</b> (${bot.elo}). You have <b>${sideName(color)}</b>. Let's go!`)), 'happy');
+  const greet = opts.greet || (opts.pgn ? L('Lanjut game tadi. Semangat!', 'Picking up where you left off. You got this!')
+    : L(`Lawanmu <b>${bot.name}</b> (${bot.elo}). Kamu pegang <b>${sideName(color)}</b>. Gas!`, `You're facing <b>${bot.name}</b> (${bot.elo}). You have <b>${sideName(color)}</b>. Let's go!`));
+  if (chat) chat.say(greet); // on stream Pino talks in chat, the bubble waits for the result card
+  else talk(greet, 'happy');
   if (help.feedback) setEval(0);
   if (help.feedback && board.chess.turn() === me) planLine(board.chess.history().length ? L('Giliranmu, aku nunggu.', "Your move, I'm waiting.") : L('Kamu duluan. Aku siap!', "You go first. I'm ready!"));
   render();
@@ -488,27 +498,29 @@ export function mountGame(root, opts) {
   // leaving or refreshing mid-game keeps the time already spent, so walking away is no free thinking time
   const keepTime = () => { if (clock && !over && board.chess.history().length) saveGame(); };
   addEventListener('pagehide', keepTime);
-  return () => { keepTime(); removeEventListener('pagehide', keepTime); gone = true; clearTimeout(quipT); clock?.stop(); board.destroy(); };
+  return () => { keepTime(); removeEventListener('pagehide', keepTime); gone = true; clearTimeout(quipT); clock?.stop(); chat?.destroy(); board.destroy(); };
 }
 
 /** #/play (pick opponent) and #/play/game */
 export function playScreen(app, sub) {
-  return sub === 'game' ? playGame(app) : setup(app);
+  return sub === 'game' ? playGame(app) : setup(app, sub === 'stream');
 }
 
 let tab = 'bots';
-function setup(app) {
+function setup(app, streamFirst) {
   // your level, same formula as the home rank: puzzle rating and strongest bot beaten
   const me = skillScore();
   const fit = BOTS.find((b) => b.elo >= me - 60) || BOTS.at(-1);
-  let sel = findBot(store.lastBot) || fit, color = 'white', assisted = true, level = null, tc = store.lastTc ?? DEFAULT_TC;
+  let sel = findBot(store.lastBot) || fit, color = 'white', assisted = !streamFirst, stream = !!streamFirst, level = null, tc = store.lastTc ?? DEFAULT_TC;
   const levelsOf = (b) => LEVELS.filter((x) => x < b.elo - 100);
   const pickLevel = (b) => { const ls = levelsOf(b); return ls.length ? ls.reduce((a, x) => (Math.abs(x - me) < Math.abs(a - me) ? x : a)) : null; };
   if (sel.legend) level = pickLevel(sel);
   if (sel.legend) tab = 'legends';
   const crowns = store.crowns;
   const br = botRating();
-  const helpNote = () => (assisted
+  const helpNote = () => (stream
+    ? L('Kamu lagi live. Penonton di chat kasih saran langkah, ada yang jago, ada yang asal. Pilih sendiri mana yang bener. Nggak ngaruh ke rating.', "You're live. Chat suggests moves, some smart, some trolling. You decide who's right. Rating stays put.")
+    : assisted
     ? L('Hint, undo, peringatan blunder, panah ancaman, eval bar, dan masukan tiap langkah. Nggak ngaruh ke rating.', 'Hints, undo, blunder warnings, threat arrows, eval bar, and feedback on every move. Rating stays put.')
     : L(`Kayak game beneran. Pino diam sampai game selesai, lalu kasih review. Dihitung ke rating bot kamu (${shown(br.r, br.rd)}).`, `Like a real game. Pino stays quiet until the end, then reviews it. Counts toward your bot rating (${shown(br.r, br.rd)}).`));
   app.innerHTML = `<section class="page">
@@ -537,7 +549,7 @@ function setup(app) {
         <div class="seg" data-k="color"><button data-v="white" class="${color === 'white' ? 'on' : ''}">${icon('king')}${L('Putih', 'White')}</button><button data-v="black" class="${color === 'black' ? 'on' : ''}">${icon('king', 'dark')}${L('Hitam', 'Black')}</button><button data-v="random" class="${color === 'random' ? 'on' : ''}">${icon('dice')}${L('Acak', 'Random')}</button></div>
         ${sel.legend && levelsOf(sel).length ? `<p class="muted small">${L('Kekuatan lawan (opening & gayanya tetap sama)', 'Strength (same openings and style)')}</p><div class="seg" data-k="level">${levelsOf(sel).map((x) => `<button data-v="${x}" class="${level === x ? 'on' : ''}">${x}</button>`).join('')}<button data-v="" class="${level ? '' : 'on'}">${L('Asli', 'Full')}</button></div>` : ''}
         ${tcPicker(tc)}
-        <div class="seg" data-k="help"><button data-v="1" class="${assisted ? 'on' : ''}">${icon('buoy')}${L('Dibantu', 'Assisted')}</button><button data-v="0" class="${assisted ? '' : 'on'}">${icon('fire')}${L('Tanpa bantuan', 'No help')}</button></div>
+        <div class="seg" data-k="help"><button data-v="1" class="${assisted ? 'on' : ''}">${icon('buoy')}${L('Dibantu', 'Assisted')}</button><button data-v="0" class="${assisted || stream ? '' : 'on'}">${icon('fire')}${L('Tanpa bantuan', 'No help')}</button><button data-v="s" class="${stream ? 'on' : ''}">${icon('live')}${L('Streamer', 'Streamer')}</button></div>
         <p class="muted small"><span class="help-note">${helpNote()}</span> <a class="link" href="#/leaderboard">${L('Klasemen', 'Standings')}</a> · <a class="link" href="#/review/new">${L('Analisis', 'Analysis')}</a></p>
       </div>
       <button class="btn primary big" data-go>${icon('play')} ${L('Mulai main', 'Start game')}</button>`;
@@ -562,7 +574,7 @@ function setup(app) {
     const c = color === 'random' ? (Math.random() < 0.5 ? 'white' : 'black') : color;
     store.lastBot = sel.id;
     store.lastTc = tc;
-    store.current = { bot: sel.id, color: c, assisted, pgn: '', level, tc };
+    store.current = { bot: sel.id, color: c, assisted, stream, pgn: '', level, tc };
     save();
     location.hash = '#/play/game';
   };
@@ -579,7 +591,7 @@ function setup(app) {
     if (seg.dataset.k === 'color') color = b.dataset.v;
     else if (seg.dataset.k === 'tc') tc = b.dataset.v;
     else if (seg.dataset.k === 'level') { level = +b.dataset.v || null; drawDetail(); }
-    else { assisted = b.dataset.v === '1'; $('.help-note').textContent = helpNote(); }
+    else { assisted = b.dataset.v === '1'; stream = b.dataset.v === 's'; $('.help-note').textContent = helpNote(); }
   };
   return null;
 }
@@ -597,10 +609,10 @@ function playGame(app) {
   const tc = tcOf(cur.tc);
   let clipId = null;
   return mountGame(app, {
-    bot, color: cur.color, pgn: cur.pgn, help, startPly: cur.startPly || 0,
+    bot, color: cur.color, pgn: cur.pgn, help, stream: !!cur.stream, startPly: cur.startPly || 0,
     clock: tc?.base ? { ...tc, times: cur.clock } : null,
     intro: !cur.started,
-    greet: cur.started ? null : cur.fromArchive ? L(`Posisinya dari game legendaris. Sekarang kamu pegang <b>${sideName(cur.color)}</b> lawan <b>${bot.name}</b>. Bisa lebih bagus dari aslinya?`, `This position is from a legendary game. Now you have <b>${sideName(cur.color)}</b> against <b>${bot.name}</b>. Can you beat the original?`)
+    greet: cur.started ? null : cur.stream ? L(`Kamu <b>live</b> lawan <b>${bot.name}</b>, pegang <b>${sideName(cur.color)}</b>. Chat bakal ngasih saran. Ada yang jago, ada yang asal. Kamu yang mutusin.`, `You're <b>live</b> vs <b>${bot.name}</b> with <b>${sideName(cur.color)}</b>. Chat will backseat. Some of them know chess, some don't. You decide.`) : cur.fromArchive ? L(`Posisinya dari game legendaris. Sekarang kamu pegang <b>${sideName(cur.color)}</b> lawan <b>${bot.name}</b>. Bisa lebih bagus dari aslinya?`, `This position is from a legendary game. Now you have <b>${sideName(cur.color)}</b> against <b>${bot.name}</b>. Can you beat the original?`)
       : rivalGreeting(bot) && `${rivalGreeting(bot)} ${L(`Kamu pegang <b>${sideName(cur.color)}</b>.`, `You have <b>${sideName(cur.color)}</b>.`)}`,
     onSave: (pgn, times) => { cur.pgn = pgn; cur.clock = times; cur.started = true; save(); },
     onEnd: (result, { usedHelp, why, resigned, pgn, review }) => {
@@ -610,7 +622,7 @@ function playGame(app) {
         const d = rateBot(bot.elo, result === 'win' ? 1 : result === 'draw' ? 0.5 : 0);
         const { r, rd } = botRating();
         note = `<p class="rating-change">${L('Rating bot', 'Bot rating')}: <b>${shown(r, rd)}</b> <span class="${d >= 0 ? 'green' : 'red'}">(${d >= 0 ? '+' : ''}${d})</span></p>`;
-      } else if (!cur.fromArchive) note = `<p class="rating-change muted">${L('Mode dibantu, rating nggak berubah.', 'Assisted game, rating unchanged.')}</p>`;
+      } else if (!cur.fromArchive) note = `<p class="rating-change muted">${cur.stream ? L('Mode streamer, rating nggak berubah.', 'Streamer game, rating unchanged.') : L('Mode dibantu, rating nggak berubah.', 'Assisted game, rating unchanged.')}</p>`;
       if (!cur.fromArchive) clipId = printClip({ bot, color: cur.color, result, why, resigned, pgn, review, level: cur.level, startPly: cur.startPly || 0 });
       if (clipId && store.lastGame) store.lastGame.clip = clipId; // one analysis, cached on the clip
       store.games++;
@@ -618,7 +630,7 @@ function playGame(app) {
         store.wins++;
         if (!cur.fromArchive) {
           store.bestBot = Math.max(store.bestBot, bot.elo);
-          if (!cur.level) store.crowns[bot.id] = Math.max(store.crowns[bot.id] || 0, usedHelp ? 1 : 2);
+          if (!cur.level) store.crowns[bot.id] = Math.max(store.crowns[bot.id] || 0, usedHelp || cur.stream ? 1 : 2);
         }
       }
       save();
